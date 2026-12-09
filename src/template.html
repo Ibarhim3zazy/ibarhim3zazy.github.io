@@ -107,12 +107,19 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
   transform:translateY(30px);transition:transform .35s cubic-bezier(.2,.9,.3,1.15);box-shadow:0 -10px 40px rgba(0,0,0,.25)}
 .sheet.on .panel{transform:none}
 .panel h2{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;margin:0 4px 16px}
-.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:12.5px;font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:12px;font-weight:600}
 .opt{display:flex;flex-direction:column;align-items:center;gap:7px}
-.opt span{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:25px;color:#fff;background:var(--c);transition:transform .15s}
+.opt span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:25px;color:#fff;background:var(--c);transition:transform .15s}
 .opt:active span{transform:scale(.9)}
+.qr{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1)}
+.qr.on{grid-template-rows:1fr}
+.qr>div{overflow:hidden;display:flex;flex-direction:column;align-items:center}
+.qr img{width:min(220px,62vw);aspect-ratio:1;margin-top:18px;border-radius:20px;background:#fff;padding:8px;box-shadow:0 10px 30px -12px rgba(0,0,0,.35)}
+.qr a{margin-top:10px;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;opacity:.8}
+.opt.sel span{outline:3px solid var(--ink);outline-offset:3px}
 .url{margin-top:18px;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:16px;background:var(--tile);border:1px solid var(--line)}
 .url code{flex:1;min-width:0;font:600 13.5px ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.url .more{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .url button{padding:10px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px}
 
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
@@ -181,8 +188,10 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
       <a class="opt" id="sh-tg" target="_blank" rel="noopener"><span style="--c:#229ed9"><svg><use href="#i-tg"/></svg></span>Telegram</a>
       <a class="opt" id="sh-fb" target="_blank" rel="noopener"><span style="--c:#1877f2"><svg><use href="#i-fb"/></svg></span>Facebook</a>
       <button class="opt" id="sh-copy"><span style="--c:var(--ink);color:var(--bg)"><svg><use href="#i-link"/></svg></span>Copy link</button>
+      <button class="opt" id="sh-qr"><span style="--c:#ff7a45"><svg><use href="#i-qr"/></svg></span>QR code</button>
     </div>
-    <div class="url"><code id="sh-url"></code><button id="sh-copy2">Copy</button></div>
+    <div class="qr" id="qr"><div><img id="qr-img" alt="QR code for ibarhim3zazy.github.io" width="220" height="220"><a href="images/qr.png" download="Ibrahim-Azazy-QR.png">Save QR image</a></div></div>
+    <div class="url"><code id="sh-url"></code><button id="sh-copy2">Copy</button><button id="sh-more" class="more" hidden>More</button></div>
   </div>
 </div>
 
@@ -204,7 +213,12 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
   document.getElementById("sh-tg").href="https://t.me/share/url?url="+enc+"&text="+encodeURIComponent(NAME);
   document.getElementById("sh-fb").href="https://www.facebook.com/sharer/sharer.php?u="+enc;
   function openSheet(){sheet.classList.add("on");sheet.setAttribute("aria-hidden","false")}
-  function closeSheet(){sheet.classList.remove("on");sheet.setAttribute("aria-hidden","true")}
+  var qr=document.getElementById("qr"),qrBtn=document.getElementById("sh-qr");
+  function closeSheet(){sheet.classList.remove("on");sheet.setAttribute("aria-hidden","true");qr.classList.remove("on");qrBtn.classList.remove("sel")}
+  qrBtn.onclick=function(){
+    var img=document.getElementById("qr-img");if(!img.getAttribute("src"))img.src="images/qr.png";
+    qrBtn.classList.toggle("sel",qr.classList.toggle("on"));
+  };
   sheet.onclick=function(e){if(e.target===sheet)closeSheet()};
   sheet.querySelectorAll("a.opt").forEach(function(a){a.addEventListener("click",function(){setTimeout(closeSheet,300)})});
   document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
@@ -219,11 +233,9 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
   }
   document.getElementById("sh-copy").onclick=copy;
   document.getElementById("sh-copy2").onclick=copy;
-  document.getElementById("share").onclick=function(){
-    if(navigator.share&&matchMedia("(pointer:coarse)").matches){
-      navigator.share({title:NAME,url:PAGE}).catch(function(e){if(!e||e.name!=="AbortError")openSheet()});
-    }else openSheet();
-  };
+  var more=document.getElementById("sh-more");
+  if(navigator.share){more.hidden=false;more.onclick=function(){navigator.share({title:NAME,url:PAGE}).catch(function(){})}}
+  document.getElementById("share").onclick=openSheet;
 })();
 </script>
 </body>
