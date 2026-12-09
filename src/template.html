@@ -94,6 +94,14 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
 .hero{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
 .t-wa{animation-delay:.12s}.t-call{animation-delay:.18s}.t-mail{animation-delay:.24s}.soc{animation-delay:.3s}.act{animation-delay:.36s}
 
+[data-copy]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.s{position:relative;overflow:hidden}
+.hold::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:currentColor;opacity:.2;
+  transform-origin:left;animation:fill .45s linear forwards}
+.copied{animation:bump .35s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes bump{50%{transform:scale(1.05)}}
+.toast span{max-width:calc(100vw - 90px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,160%);
   background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:99px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;
   transition:transform .35s cubic-bezier(.2,.9,.3,1.25);z-index:9}
@@ -157,20 +165,20 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
   </section>
 
   <nav class="bento">
-    <a class="t t-wa" href="https://wa.me/201145452440" target="_blank" rel="noopener">
+    <a class="t t-wa" data-copy="01145452440" href="https://wa.me/201145452440" target="_blank" rel="noopener">
       <svg class="big"><use href="#i-wa"/></svg>
       <div><b>WhatsApp</b><small>Chat now</small></div>
       <span class="bub"><i></i><i></i><i></i></span>
     </a>
-    <a class="t t-call" href="tel:+201145452440"><svg><use href="#i-call"/></svg><div><b>Call</b><small>01145452440</small></div></a>
-    <a class="t t-mail" href="mailto:ebrahim3zazy@gmail.com"><svg><use href="#i-mail"/></svg><div><b>Email</b><small>ebrahim3zazy@gmail.com</small></div></a>
+    <a class="t t-call" data-copy="01145452440" href="tel:+201145452440"><svg><use href="#i-call"/></svg><div><b>Call</b><small>01145452440</small></div></a>
+    <a class="t t-mail" data-copy="ebrahim3zazy@gmail.com" href="mailto:ebrahim3zazy@gmail.com"><svg><use href="#i-mail"/></svg><div><b>Email</b><small>ebrahim3zazy@gmail.com</small></div></a>
 
     <div class="soc">
-      <a class="s" style="--c:#229ed9" href="https://t.me/Ibrahim3zazy" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram"><svg><use href="#i-tg"/></svg></a>
-      <a class="s" style="--c:#8b3dff" href="https://m.me/Ibrahim3zazy" target="_blank" rel="noopener" aria-label="Messenger" title="Messenger"><svg><use href="#i-ms"/></svg></a>
-      <a class="s" style="--c:#0a66c2" href="https://www.linkedin.com/in/ibrahim-azazy/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg><use href="#i-in"/></svg></a>
-      <a class="s" style="--c:#1877f2" href="https://www.facebook.com/Ibrahim3zazy/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg><use href="#i-fb"/></svg></a>
-      <a class="s s-gh" style="--c:#24292f" href="https://github.com/Ibarhim3zazy" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg><use href="#i-gh"/></svg></a>
+      <a class="s" style="--c:#229ed9" data-copy="https://t.me/Ibrahim3zazy" href="https://t.me/Ibrahim3zazy" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram"><svg><use href="#i-tg"/></svg></a>
+      <a class="s" style="--c:#8b3dff" data-copy="https://m.me/Ibrahim3zazy" href="https://m.me/Ibrahim3zazy" target="_blank" rel="noopener" aria-label="Messenger" title="Messenger"><svg><use href="#i-ms"/></svg></a>
+      <a class="s" style="--c:#0a66c2" data-copy="https://www.linkedin.com/in/ibrahim-azazy/" href="https://www.linkedin.com/in/ibrahim-azazy/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg><use href="#i-in"/></svg></a>
+      <a class="s" style="--c:#1877f2" data-copy="https://www.facebook.com/Ibrahim3zazy/" href="https://www.facebook.com/Ibrahim3zazy/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg><use href="#i-fb"/></svg></a>
+      <a class="s s-gh" style="--c:#24292f" data-copy="https://github.com/Ibarhim3zazy" href="https://github.com/Ibarhim3zazy" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg><use href="#i-gh"/></svg></a>
     </div>
 
     <div class="act">
@@ -200,7 +208,7 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
 (function(){
   var NAME="Eng. Ibrahim Azazy",PAGE="https://ibarhim3zazy.github.io/";
   var toast=document.getElementById("toast"),tmsg=document.getElementById("tmsg"),tt;
-  function say(m){tmsg.textContent=m;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove("on")},2000)}
+  function say(m,ms){tmsg.textContent=m;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove("on")},ms||2000)}
   document.getElementById("save").onclick=function(){
     var v="BEGIN:VCARD\r\nVERSION:3.0\r\nN:Azazy;Ibrahim;;Eng.;\r\nFN:"+NAME+"\r\nTEL;TYPE=CELL:+201145452440\r\nEMAIL;TYPE=INTERNET:ebrahim3zazy@gmail.com\r\nURL:"+PAGE+"\r\nEND:VCARD\r\n";
     var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([v],{type:"text/vcard"}));a.download="Ibrahim-Azazy.vcf";
@@ -221,15 +229,45 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
   sheet.onclick=function(e){if(e.target===sheet)closeSheet()};
   sheet.querySelectorAll("a.opt").forEach(function(a){a.addEventListener("click",function(){setTimeout(closeSheet,300)})});
   document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
-  function copy(){
+  function copyText(txt){
     var ok=false,ta=document.createElement("textarea");
-    ta.value=PAGE;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;opacity:0";
-    document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,PAGE.length);
+    ta.value=txt;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);
     try{ok=document.execCommand("copy")}catch(e){}
     ta.remove();
-    if(!ok&&navigator.clipboard){navigator.clipboard.writeText(PAGE).catch(function(){})}
-    closeSheet();say("Link copied");
+    if(!ok&&navigator.clipboard){navigator.clipboard.writeText(txt).catch(function(){})}
   }
+  function copy(){copyText(PAGE);closeSheet();say("Link copied")}
+
+  /* press & hold (or right-click) any contact to copy it */
+  var HOLD=450;
+  document.querySelectorAll("[data-copy]").forEach(function(el){
+    var t,fired=false,sx=0,sy=0;
+    el.setAttribute("draggable","false");
+    function done(){
+      fired=true;clearTimeout(t);el.classList.remove("hold");
+      var v=el.getAttribute("data-copy");copyText(v);
+      if(navigator.vibrate)navigator.vibrate(25);
+      el.classList.remove("copied");void el.offsetWidth;el.classList.add("copied");
+      say("Copied: "+v.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""));
+      try{localStorage.setItem("holdTip","1")}catch(e){}
+    }
+    function cancel(){clearTimeout(t);el.classList.remove("hold")}
+    el.addEventListener("pointerdown",function(e){
+      if(e.button!==0)return;fired=false;sx=e.clientX;sy=e.clientY;
+      el.classList.add("hold");t=setTimeout(done,HOLD);
+    });
+    el.addEventListener("pointermove",function(e){if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)cancel()});
+    ["pointerup","pointerleave","pointercancel"].forEach(function(ev){el.addEventListener(ev,cancel)});
+    el.addEventListener("click",function(e){if(fired){e.preventDefault();fired=false}});
+    el.addEventListener("contextmenu",function(e){e.preventDefault();if(!fired)done()});
+  });
+  /* one-time hint so people know it exists */
+  var seen=false;try{seen=localStorage.getItem("holdTip")}catch(e){}
+  if(!seen)setTimeout(function(){
+    say("Tip: press & hold any contact to copy it",3800);
+    try{localStorage.setItem("holdTip","1")}catch(e){}
+  },2600);
   document.getElementById("sh-copy").onclick=copy;
   var more=document.getElementById("sh-more");
   if(navigator.share){more.hidden=false;more.onclick=function(){navigator.share({title:NAME,url:PAGE}).catch(function(){})}}
