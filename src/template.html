@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2eee6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Eng. Ibrahim Azazy — WhatsApp, call, email and more.">
+<meta property="og:title" content="Eng. Ibrahim Azazy">
+<meta property="og:description" content="Tap to get in touch.">
+<meta property="og:image" content="https://ibarhim3zazy.github.io/let-start-now/images/hero.jpg">
+<link rel="icon" href="images/fav.png" type="image/png">
+<link rel="apple-touch-icon" href="images/apple-touch.jpg">
+<link rel="preload" as="image" href="images/hero.webp" type="image/webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.%40%20" rel="stylesheet">
+<title>Eng. Ibrahim Azazy</title>
+<style>
+:root{
+  --bg:#f2eee6; --ink:#121212; --soft:#6b665d; --tile:#fffdf8; --line:rgba(18,18,18,.08);
+  --wa:#1fbd5a; --wa-ink:#06301a; --sun:#ffd257; --r:26px;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e0e0f; --ink:#f4f1ea; --soft:#9a958c; --tile:#1a1a1c; --line:rgba(255,255,255,.08)}
+  .s-gh{--c:#e6edf3!important}
+  @media (hover:hover){.s-gh:hover{color:#121212!important}}
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.3 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100svh;display:grid;place-items:center;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+svg{width:1em;height:1em;fill:currentColor;flex:none}
+a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:none;cursor:pointer}
+
+.wrap{width:100%;max-width:460px;display:grid;gap:10px}
+
+/* ---------- hero ---------- */
+.hero{position:relative;height:clamp(250px,44svh,400px);border-radius:var(--r);overflow:hidden;background:#cfc7b8;isolation:isolate}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;
+  animation:zoom 1.6s cubic-bezier(.2,.7,.2,1) both}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72) 100%)}
+.hero h1{position:absolute;left:20px;right:20px;bottom:16px;z-index:2;color:#fff;font-family:var(--display);font-weight:800;
+  font-size:clamp(44px,13.5vw,64px);line-height:.86;letter-spacing:-.035em}
+.hero h1 small{display:inline-block;font-size:.3em;letter-spacing:.02em;font-weight:600;padding:.35em .8em;border-radius:99px;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);margin-bottom:.45em;-webkit-backdrop-filter:none}
+.hero h1 span{display:block;overflow:hidden}
+.hero h1 span i{display:block;font-style:normal;animation:up .9s cubic-bezier(.2,.8,.2,1) both}
+.hero h1 span:nth-of-type(2) i{animation-delay:.08s}
+.dot{position:absolute;top:16px;right:16px;z-index:2;width:12px;height:12px;border-radius:50%;background:#3ee07a;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#3ee07a;animation:ping 2s ease-out infinite}
+
+/* ---------- bento ---------- */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:86px 86px auto auto;gap:10px}
+.t{position:relative;border-radius:var(--r);padding:16px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+  background:var(--tile);border:1px solid var(--line);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1);animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.t:active{transform:scale(.96)}
+@media (hover:hover){.t:hover{transform:translateY(-3px) rotate(-.4deg)}}
+.t b{font-family:var(--display);font-weight:800;font-size:19px;letter-spacing:-.02em;line-height:1}
+.t small{font-size:12.5px;opacity:.7;display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .go{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;
+  background:rgba(255,255,255,.22);transition:transform .25s}
+@media (hover:hover){.t:hover .go{transform:rotate(-45deg)}}
+
+.t-wa{grid-column:span 4;grid-row:span 2;background:var(--wa);color:#fff;border:0}
+.t-wa .big{font-size:46px}
+.t-wa b{font-size:27px}
+.t-wa .bub{position:absolute;right:16px;bottom:18px;display:flex;gap:4px;padding:10px 12px;border-radius:16px 16px 4px 16px;background:#fff}
+.t-wa .bub i{width:6px;height:6px;border-radius:50%;background:var(--wa);animation:typing 1.2s ease-in-out infinite}
+.t-wa .bub i:nth-child(2){animation-delay:.15s}.t-wa .bub i:nth-child(3){animation-delay:.3s}
+.t-wa::before{content:"";position:absolute;width:220px;height:220px;right:-70px;top:-90px;border-radius:50%;background:rgba(255,255,255,.12)}
+
+.t-call{grid-column:span 2;background:var(--ink);color:var(--bg);border:0}
+.t-mail{grid-column:span 2;background:var(--sun);color:#121212;border:0}
+.t-call .go,.t-mail .go{display:none}
+.t-call svg,.t-mail svg{font-size:22px}
+
+.soc{grid-column:span 6;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.s{height:64px;border-radius:20px;display:grid;place-items:center;font-size:25px;background:var(--tile);border:1px solid var(--line);color:var(--c);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s,color .18s}
+.s:active{transform:scale(.92)}
+@media (hover:hover){.s:hover{background:var(--c);color:#fff;transform:translateY(-3px)}}
+
+.act{grid-column:span 6;display:grid;grid-template-columns:1fr 64px;gap:10px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.btn{height:58px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.01em;
+  transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.btn:active{transform:scale(.96)}
+.btn.save{background:var(--ink);color:var(--bg)}
+.btn.share{background:var(--tile);border:1px solid var(--line);font-size:20px}
+
+/* stagger */
+.hero{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.t-wa{animation-delay:.12s}.t-call{animation-delay:.18s}.t-mail{animation-delay:.24s}.soc{animation-delay:.3s}.act{animation-delay:.36s}
+
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,160%);
+  background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:99px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;
+  transition:transform .35s cubic-bezier(.2,.9,.3,1.25);z-index:9}
+.toast.on{transform:translate(-50%,0)}
+
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes up{from{transform:translateY(105%)}}
+@keyframes zoom{from{transform:scale(1.12)}}
+@keyframes ping{to{transform:scale(2.6);opacity:0}}
+@keyframes typing{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* desktop: side by side */
+@media (min-width:860px){
+  .wrap{max-width:900px;grid-template-columns:1fr 1.15fr;gap:14px;align-items:stretch}
+  .hero{height:auto;min-height:480px}
+  .bento{gap:14px;grid-template-rows:112px 112px auto auto;align-self:center}
+  .soc,.act{gap:14px}
+  .s{height:76px;font-size:28px}
+  .btn{height:64px}
+}
+</style>
+</head>
+<body>
+%SPRITE%
+<main class="wrap">
+  <section class="hero">
+    <picture>
+      <source srcset="images/hero.webp" type="image/webp">
+      <img src="images/hero.jpg" alt="Eng. Ibrahim Azazy" width="560" height="700" fetchpriority="high">
+    </picture>
+    <span class="dot" title="Available"></span>
+    <h1><small>Eng.</small><span><i>Ibrahim</i></span><span><i>Azazy</i></span></h1>
+  </section>
+
+  <nav class="bento">
+    <a class="t t-wa" href="https://wa.me/201145452440" target="_blank" rel="noopener">
+      <svg class="big"><use href="#wa"/></svg>
+      <div><b>WhatsApp</b><small>Chat now</small></div>
+      <span class="bub"><i></i><i></i><i></i></span>
+    </a>
+    <a class="t t-call" href="tel:+201145452440"><svg><use href="#call"/></svg><div><b>Call</b><small>01145452440</small></div></a>
+    <a class="t t-mail" href="mailto:ebrahim3zazy@gmail.com"><svg><use href="#mail"/></svg><div><b>Email</b><small>ebrahim3zazy@gmail.com</small></div></a>
+
+    <div class="soc">
+      <a class="s" style="--c:#229ed9" href="https://t.me/Ibrahim3zazy" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram"><svg><use href="#tg"/></svg></a>
+      <a class="s" style="--c:#8b3dff" href="https://m.me/Ibrahim3zazy" target="_blank" rel="noopener" aria-label="Messenger" title="Messenger"><svg><use href="#ms"/></svg></a>
+      <a class="s" style="--c:#0a66c2" href="https://www.linkedin.com/in/ibrahim-azazy/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg><use href="#in"/></svg></a>
+      <a class="s" style="--c:#1877f2" href="https://www.facebook.com/Ibrahim3zazy/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg><use href="#fb"/></svg></a>
+      <a class="s s-gh" style="--c:#24292f" href="https://github.com/Ibarhim3zazy" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg><use href="#gh"/></svg></a>
+    </div>
+
+    <div class="act">
+      <button class="btn save" id="save"><svg><use href="#card"/></svg>Save contact</button>
+      <button class="btn share" id="share" aria-label="Share" title="Share"><svg><use href="#share"/></svg></button>
+    </div>
+  </nav>
+</main>
+
+<div class="toast" id="toast"><svg><use href="#check"/></svg><span id="tmsg"></span></div>
+
+<script>
+(function(){
+  var NAME="Eng. Ibrahim Azazy",PAGE="https://ibarhim3zazy.github.io/let-start-now/";
+  var toast=document.getElementById("toast"),tmsg=document.getElementById("tmsg"),tt;
+  function say(m){tmsg.textContent=m;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove("on")},2000)}
+  document.getElementById("save").onclick=function(){
+    var v="BEGIN:VCARD\r\nVERSION:3.0\r\nN:Azazy;Ibrahim;;Eng.;\r\nFN:"+NAME+"\r\nTEL;TYPE=CELL:+201145452440\r\nEMAIL;TYPE=INTERNET:ebrahim3zazy@gmail.com\r\nURL:"+PAGE+"\r\nEND:VCARD\r\n";
+    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([v],{type:"text/vcard"}));a.download="Ibrahim-Azazy.vcf";
+    document.body.appendChild(a);a.click();a.remove();say("Contact saved — open it to add");
+  };
+  document.getElementById("share").onclick=function(){
+    if(navigator.share){navigator.share({title:NAME,url:PAGE}).catch(function(){});return}
+    (navigator.clipboard?navigator.clipboard.writeText(PAGE):Promise.reject()).then(function(){say("Link copied")},function(){say(PAGE)});
+  };
+})();
+</script>
+</body>
+</html>
