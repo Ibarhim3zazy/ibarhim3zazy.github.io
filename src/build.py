@@ -8,7 +8,7 @@ from fontTools.pens.transformPen import TransformPen
 
 ICONS = {
     "fa-brands-400.ttf": {"wa": 0xF232, "tg": 0xF2C6, "ms": 0xF39F, "in": 0xF0E1, "fb": 0xF39E, "gh": 0xF09B},
-    "fa-solid-900.ttf": {"call": 0xF095, "mail": 0xF0E0, "card": 0xF2BB, "share": 0xF1E0, "check": 0xF00C, "link": 0xF0C1, "qr": 0xF029},
+    "fa-solid-900.ttf": {"call": 0xF095, "mail": 0xF0E0, "card": 0xF2BB, "share": 0xF1E0, "check": 0xF00C, "qr": 0xF029},
 }
 
 symbols = []

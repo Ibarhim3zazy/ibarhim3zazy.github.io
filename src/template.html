@@ -107,9 +107,9 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
   transform:translateY(30px);transition:transform .35s cubic-bezier(.2,.9,.3,1.15);box-shadow:0 -10px 40px rgba(0,0,0,.25)}
 .sheet.on .panel{transform:none}
 .panel h2{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;margin:0 4px 16px}
-.opts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:12px;font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:12.5px;font-weight:600}
 .opt{display:flex;flex-direction:column;align-items:center;gap:7px}
-.opt span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:25px;color:#fff;background:var(--c);transition:transform .15s}
+.opt span{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:25px;color:#fff;background:var(--c);transition:transform .15s}
 .opt:active span{transform:scale(.9)}
 .qr{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1)}
 .qr.on{grid-template-rows:1fr}
@@ -187,11 +187,10 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
       <a class="opt" id="sh-wa" target="_blank" rel="noopener"><span style="--c:#1fbd5a"><svg><use href="#i-wa"/></svg></span>WhatsApp</a>
       <a class="opt" id="sh-tg" target="_blank" rel="noopener"><span style="--c:#229ed9"><svg><use href="#i-tg"/></svg></span>Telegram</a>
       <a class="opt" id="sh-fb" target="_blank" rel="noopener"><span style="--c:#1877f2"><svg><use href="#i-fb"/></svg></span>Facebook</a>
-      <button class="opt" id="sh-copy"><span style="--c:var(--ink);color:var(--bg)"><svg><use href="#i-link"/></svg></span>Copy link</button>
       <button class="opt" id="sh-qr"><span style="--c:#ff7a45"><svg><use href="#i-qr"/></svg></span>QR code</button>
     </div>
     <div class="qr" id="qr"><div><img id="qr-img" alt="QR code for ibarhim3zazy.github.io" width="220" height="220"><a href="images/qr.png" download="Ibrahim-Azazy-QR.png">Save QR image</a></div></div>
-    <div class="url"><code id="sh-url"></code><button id="sh-copy2">Copy</button><button id="sh-more" class="more" hidden>More</button></div>
+    <div class="url"><code id="sh-url"></code><button id="sh-copy">Copy</button><button id="sh-more" class="more" hidden>More</button></div>
   </div>
 </div>
 
@@ -232,7 +231,6 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
     closeSheet();say("Link copied");
   }
   document.getElementById("sh-copy").onclick=copy;
-  document.getElementById("sh-copy2").onclick=copy;
   var more=document.getElementById("sh-more");
   if(navigator.share){more.hidden=false;more.onclick=function(){navigator.share({title:NAME,url:PAGE}).catch(function(){})}}
   document.getElementById("share").onclick=openSheet;
