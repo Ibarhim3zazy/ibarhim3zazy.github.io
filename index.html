@@ -240,10 +240,11 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
   function copy(){copyText(PAGE);closeSheet();say("Link copied")}
 
   /* press & hold (or right-click) any contact to copy it */
-  var HOLD=450;
+  var HOLD=450,MOUSE=matchMedia("(hover:hover) and (pointer:fine)").matches;
   document.querySelectorAll("[data-copy]").forEach(function(el){
     var t,fired=false,sx=0,sy=0;
     el.setAttribute("draggable","false");
+    if(MOUSE){var nm=el.getAttribute("aria-label")||el.querySelector("b").textContent;el.title=nm+" — right-click to copy"}
     function done(){
       fired=true;clearTimeout(t);el.classList.remove("hold");
       var v=el.getAttribute("data-copy");copyText(v);
@@ -254,7 +255,7 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
     }
     function cancel(){clearTimeout(t);el.classList.remove("hold")}
     el.addEventListener("pointerdown",function(e){
-      if(e.button!==0)return;fired=false;sx=e.clientX;sy=e.clientY;
+      fired=false;if(e.button!==0||e.pointerType==="mouse")return;sx=e.clientX;sy=e.clientY;
       el.classList.add("hold");t=setTimeout(done,HOLD);
     });
     el.addEventListener("pointermove",function(e){if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)cancel()});
@@ -265,7 +266,7 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
   /* one-time hint so people know it exists */
   var seen=false;try{seen=localStorage.getItem("holdTip")}catch(e){}
   if(!seen)setTimeout(function(){
-    say("Tip: press & hold any contact to copy it",3800);
+    say(MOUSE?"Tip: right-click any contact to copy it":"Tip: press & hold any contact to copy it",3800);
     try{localStorage.setItem("holdTip","1")}catch(e){}
   },2600);
   document.getElementById("sh-copy").onclick=copy;
