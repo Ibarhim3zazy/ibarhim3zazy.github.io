@@ -1,149 +1,351 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" href="images/icon.png" type="image/x-icon">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="css/style.css" />
-    <!-- <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous"> -->
-    <link rel="stylesheet" href="css/all.min.css">
-    <link
-      href="https://fonts.googleapis.com/css?family=Dosis:400,500,600,700&display=swap"
-      rel="stylesheet"
-    />
-    <title>Ibrahim3zazy</title>
-  </head>
-  <body>
-    
-    <div class="container">
-      <div class="card">
-        <div class="card-bio">
-          <div class="img-wrapper">
-            <img src="images/personal.jpg" alt="Person" />
-          </div>
-          <div class="person-info">
-            <h3>Ibrahim 3zazy</h3>
-            <p>Back-End developer | Laravel</p>
-          </div>
-          <!-- <a href="files/IbrahimAzazy_PHP_Laravel_CV.pdf" class="card-cv" target="_blank"><i class="fa-solid fa-circle-down card-cv-icon-download"></i>Download CV</a> -->
-          
-          <button class="card-btn">
-            <span class="card-btn-contact">Press Here</span>
-            <i class="fas fa-angle-up"></i>
-          </button>
-        </div>
-        <div class="card-contact">
-          <h4>My Contacts</h4>
-        </div>
-        <div class="card-social email">
-          <div class="icon-wrapper" onclick="Ibrahim_mail()">
-            <i class="fas fa-envelope"></i>
-          </div>
-          <div class="contact-details" onclick="Ibrahim_mail()">
-            <h4>Email</h4>
-            <p>ebrahim3zazy@gmail.com</p>
-          </div>
-          <div class="contact-details-icon-container buttons">
-            <span><i class="fa-regular fa-copy contact-details-icon btn" id="success" onclick="Ibrahim_mail(true)" title="copy email address"></i></span>
-          </div>
-        </div>
-        <div class="card-social fb">
-          <div class="icon-wrapper" onclick="Ibrahim_messenger()">
-            <i class="fa-brands fa-facebook-messenger"></i>
-          </div>
-          <div class="contact-details" onclick="Ibrahim_messenger()">
-            <h4>Messenger</h4>
-            <p>@Ibrahim3zazy</p>
-          </div>
-          <div class="contact-details-icon-container buttons">
-            <span><i class="fa-regular fa-copy contact-details-icon btn" id="success" onclick="Ibrahim_messenger(true)" title="copy messenger link"></i></span>
-          </div>
-        </div>
-        <div class="card-social Whatsapp">
-          <div class="icon-wrapper" onclick="Ibrahim_whatsapp()">
-            <i class="fa-brands fa-whatsapp"></i>
-          </div>
-          <div class="contact-details" onclick="Ibrahim_whatsapp()">
-            <h4>Whatsapp</h4>
-            <p>01145452440</p>
-          </div>
-          <div class="contact-details-icon-container buttons">
-            <span><i class="fa-regular fa-copy contact-details-icon btn" id="success" onclick="Ibrahim_whatsapp(true)" title="copy phone number"></i></span>
-          </div>
-        </div>
-        <div class="card-social telegram">
-          <div class="icon-wrapper" onclick="Ibrahim_telegram()">
-            <i class="fa-brands fa-telegram"></i>
-          </div>
-          <div class="contact-details" onclick="Ibrahim_telegram()">
-            <h4>Telegram</h4>
-            <p>01145452440</p>
-          </div>
-          <div class="contact-details-icon-container buttons">
-            <span><i class="fa-regular fa-copy contact-details-icon btn" id="success" onclick="Ibrahim_telegram(true)" title="copy telegram link"></i></span>
-          </div>
-        </div>
-        <div class="card-social facebook">
-          <div class="icon-wrapper" onclick="Ibrahim_facebook()">
-            <i class="fa-brands fa-facebook"></i>
-          </div>
-          <div class="contact-details" onclick="Ibrahim_facebook()">
-            <h4>facebook</h4>
-            <p>Ibrahim 3zazy</p>
-          </div>
-          <div class="contact-details-icon-container buttons">
-            <span><i class="fa-regular fa-copy contact-details-icon btn" id="success" onclick="Ibrahim_facebook(true)" title="copy facebook account link"></i></span>
-          </div>
-        </div>
-        <div class="card-social linkedin">
-          <div class="icon-wrapper">
-            <i class="fa-brands fa-linkedin" onclick="Ibrahim_linkedin()"></i>
-          </div>
-          <div class="contact-details" onclick="Ibrahim_linkedin()">
-            <h4>Linkedin</h4>
-            <p>Ibrahim 3zazy</p>
-          </div>
-          <div class="contact-details-icon-container buttons">
-            <span><i class="fa-regular fa-copy contact-details-icon btn" id="success" onclick="Ibrahim_linkedin(true)" title="copy linkedin account link"></i></span>
-          </div>
-        </div>
-        <div class="card-social github">
-          <div class="icon-wrapper" onclick="Ibrahim_github()">
-            <i class="fa-brands fa-github"></i>
-          </div>
-          <div class="contact-details" onclick="Ibrahim_github()">
-            <h4>github</h4>
-            <p>Ibrahim 3zazy</p>
-          </div>
-          <div class="contact-details-icon-container buttons">
-            <span><i class="fa-regular fa-copy contact-details-icon btn" id="success" onclick="Ibrahim_github(true)" title="copy github account link"></i></span>
-          </div>
-        </div>
-        <!-- <div class="card-social sarhne">
-          <div class="icon-wrapper">
-            <i class="fa-solid fa-user-secret" onclick="Ibrahim_sarhne()"></i>
-          </div>
-          <div class="contact-details" onclick="Ibrahim_sarhne()">
-            <h4>sarhne</h4>
-            <p>azazi</p>
-          </div>
-          <div class="contact-details-icon-container buttons">
-            <span><i class="fa-regular fa-copy contact-details-icon btn" id="success" onclick="Ibrahim_sarhne(true)" title="copy sarhne link"></i></span>
-          </div>
-        </div> -->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07060f" />
+  <meta name="description" content="Eng. Ibrahim Azazy — get in touch." />
+  <meta property="og:title" content="Eng. Ibrahim Azazy" />
+  <meta property="og:description" content="Tap to get in touch — WhatsApp, call, email and more." />
+  <meta property="og:image" content="https://ibarhim3zazy.github.io/let-start-now/images/personal.jpg" />
+  <link rel="icon" href="images/icon.png" type="image/png" />
+  <link rel="stylesheet" href="css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>Eng. Ibrahim Azazy</title>
+  <style>
+    :root{
+      --bg:#07060f;
+      --glass:rgba(255,255,255,.055);
+      --glass-2:rgba(255,255,255,.09);
+      --line:rgba(255,255,255,.12);
+      --text:#f4f2ff;
+      --muted:rgba(244,242,255,.62);
+      --a1:#7c5cff; --a2:#22d3ee; --a3:#f472b6;
+      --wa:#25d366; --call:#38bdf8; --mail:#f59e0b;
+      --radius:28px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%}
+    body{
+      font-family:"Outfit",system-ui,sans-serif;background:var(--bg);color:var(--text);
+      min-height:100svh;display:grid;place-items:center;overflow-x:hidden;
+      padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
+    }
+
+    /* ---------- living background ---------- */
+    .bg{position:fixed;inset:0;z-index:-2;overflow:hidden}
+    .blob{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:.55;mix-blend-mode:screen;animation:float 22s ease-in-out infinite}
+    .blob.b1{background:var(--a1);top:-20vmax;left:-15vmax}
+    .blob.b2{background:var(--a2);bottom:-25vmax;right:-20vmax;animation-delay:-7s;animation-duration:26s}
+    .blob.b3{background:var(--a3);top:30%;left:40%;width:40vmax;height:40vmax;opacity:.35;animation-delay:-13s;animation-duration:30s}
+    @keyframes float{
+      0%,100%{transform:translate(0,0) scale(1)}
+      33%{transform:translate(8vmax,6vmax) scale(1.15)}
+      66%{transform:translate(-6vmax,4vmax) scale(.9)}
+    }
+    .grid{position:fixed;inset:0;z-index:-1;pointer-events:none;
+      background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+      background-size:44px 44px;
+      mask-image:radial-gradient(ellipse at center,#000 20%,transparent 75%);
+      -webkit-mask-image:radial-gradient(ellipse at center,#000 20%,transparent 75%)}
+    canvas#stars{position:fixed;inset:0;z-index:-1;pointer-events:none}
+    .spot{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:-1;
+      background:radial-gradient(circle,rgba(124,92,255,.18),transparent 60%);transform:translate(-50%,-50%);left:50%;top:40%}
+
+    /* ---------- card ---------- */
+    .card{
+      position:relative;width:100%;max-width:430px;padding:34px 22px 22px;border-radius:var(--radius);
+      background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.025));
+      border:1px solid var(--line);
+      backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
+      box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12);
+      transition:transform .25s ease-out;
+      animation:rise .9s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .card::before{ /* animated border glow */
+      content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+      background:conic-gradient(from var(--ang),transparent 0 70%,var(--a2),var(--a1),var(--a3),transparent 95%);
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+      animation:spin 6s linear infinite;
+    }
+    @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+    @keyframes spin{to{--ang:360deg}}
+    @keyframes rise{from{opacity:0;transform:translateY(40px) scale(.96)}to{opacity:1;transform:none}}
+
+    /* ---------- avatar ---------- */
+    .avatar{position:relative;width:128px;height:128px;margin:0 auto 18px}
+    .avatar .ring{position:absolute;inset:-6px;border-radius:50%;
+      background:conic-gradient(from var(--ang),var(--a1),var(--a2),var(--a3),var(--a1));animation:spin 4s linear infinite}
+    .avatar .ring.glow{filter:blur(18px);opacity:.75}
+    .avatar .pic{position:absolute;inset:0;border-radius:50%;overflow:hidden;border:4px solid var(--bg);background:#1a1830}
+    .avatar img{width:100%;height:100%;object-fit:cover;object-position:35% 0;transform:scale(1.7);transform-origin:50% 30%}
+    .status{position:absolute;right:6px;bottom:8px;width:20px;height:20px;border-radius:50%;background:var(--wa);border:4px solid var(--bg);z-index:2}
+    .status::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--wa);animation:ping 1.8s ease-out infinite}
+    @keyframes ping{from{transform:scale(.8);opacity:1}to{transform:scale(2.2);opacity:0}}
+
+    h1{
+      text-align:center;font-size:clamp(26px,7vw,32px);font-weight:800;letter-spacing:-.5px;line-height:1.2;min-height:1.2em;
+      background:linear-gradient(90deg,#fff 0%,#c9bfff 25%,#7ee8fa 50%,#fff 75%,#c9bfff 100%);background-size:200% auto;
+      -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;
+      margin-bottom:26px;
+    }
+    h1 .typed::after{content:"";display:inline-block;width:3px;height:.9em;margin-left:3px;vertical-align:-2px;background:var(--a2);animation:blink 1s steps(1) infinite}
+    h1.done .typed::after{display:none}
+    @keyframes shine{to{background-position:-200% center}}
+    @keyframes blink{50%{opacity:0}}
+
+    /* ---------- primary actions ---------- */
+    .primary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+    .pbtn{
+      --c:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;
+      padding:16px 6px 14px;border-radius:20px;text-decoration:none;color:var(--text);
+      background:var(--glass);border:1px solid var(--line);cursor:pointer;font:inherit;
+      transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s,border-color .2s,box-shadow .2s;
+      opacity:0;animation:pop .6s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    .pbtn i{font-size:24px;color:var(--c);filter:drop-shadow(0 0 12px color-mix(in srgb,var(--c) 60%,transparent))}
+    .pbtn span{font-size:13px;font-weight:600;letter-spacing:.2px}
+    .pbtn:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--c) 55%,transparent);
+      background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:0 14px 30px -12px color-mix(in srgb,var(--c) 70%,transparent)}
+    .pbtn:active{transform:scale(.95)}
+    .pbtn.wa{--c:var(--wa)} .pbtn.call{--c:var(--call)} .pbtn.mail{--c:var(--mail)}
+    .pbtn.wa{background:linear-gradient(160deg,rgba(37,211,102,.22),rgba(37,211,102,.06));border-color:rgba(37,211,102,.4)}
+    .pbtn.wa::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.25),transparent 70%);transform:translateX(-120%);animation:sweep 3.2s ease-in-out 1.5s infinite}
+    @keyframes sweep{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+    @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
+
+    /* ---------- link list ---------- */
+    .links{display:flex;flex-direction:column;gap:8px}
+    .row{
+      --c:#fff;position:relative;display:flex;align-items:center;gap:14px;padding:10px;border-radius:18px;
+      background:var(--glass);border:1px solid var(--line);color:var(--text);text-decoration:none;overflow:hidden;cursor:pointer;
+      transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s,background .2s;
+      opacity:0;animation:pop .6s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    .row::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
+      background:radial-gradient(220px circle at var(--x,50%) var(--y,50%),color-mix(in srgb,var(--c) 22%,transparent),transparent 70%)}
+    .row:hover::before{opacity:1}
+    .row:hover{transform:translateX(4px);border-color:color-mix(in srgb,var(--c) 45%,transparent)}
+    .row:active{transform:scale(.98)}
+    .ico{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px;color:#fff;
+      background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 60%,#000));
+      box-shadow:0 8px 20px -8px var(--c)}
+    .meta{flex:1;min-width:0;position:relative}
+    .meta b{display:block;font-weight:600;font-size:15px}
+    .meta small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .copy{position:relative;flex:none;width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+      color:var(--muted);display:grid;place-items:center;cursor:pointer;font-size:14px;transition:all .2s;z-index:2}
+    .copy:hover{color:#fff;background:rgba(255,255,255,.12)}
+    .copy.ok{color:var(--wa);border-color:var(--wa)}
+    .r-tg{--c:#29a9eb} .r-ms{--c:#a855f7} .r-fb{--c:#1877f2} .r-in{--c:#0a66c2} .r-gh{--c:#6e7681}
+
+    /* ---------- footer actions ---------- */
+    .foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .fbtn{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border-radius:16px;border:1px solid var(--line);
+      font:600 14px "Outfit",sans-serif;color:var(--text);cursor:pointer;background:var(--glass);transition:all .2s;
+      opacity:0;animation:pop .6s cubic-bezier(.2,.8,.2,1) forwards}
+    .fbtn:hover{background:var(--glass-2);transform:translateY(-2px)}
+    .fbtn.save{background:linear-gradient(135deg,var(--a1),#5b8cff);border-color:transparent;box-shadow:0 12px 30px -10px var(--a1)}
+    .fbtn.save:hover{filter:brightness(1.1)}
+
+    /* ---------- toast ---------- */
+    .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,200%);
+      display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:rgba(20,18,40,.85);
+      border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-weight:500;font-size:14px;
+      box-shadow:0 20px 40px -10px rgba(0,0,0,.6);transition:transform .45s cubic-bezier(.2,.9,.3,1.3);z-index:50;white-space:nowrap}
+    .toast i{color:var(--wa)}
+    .toast.show{transform:translate(-50%,0)}
+
+    /* ---------- QR modal ---------- */
+    .modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,4,12,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+      opacity:0;pointer-events:none;transition:opacity .3s;z-index:40;padding:16px}
+    .modal.open{opacity:1;pointer-events:auto}
+    .qrbox{background:#fff;color:#111;border-radius:26px;padding:22px;text-align:center;transform:scale(.85);transition:transform .35s cubic-bezier(.2,.9,.3,1.3);max-width:300px;width:100%}
+    .modal.open .qrbox{transform:none}
+    .qrbox img{width:100%;aspect-ratio:1;display:block;border-radius:12px}
+    .qrbox p{margin-top:12px;font-weight:600;font-size:15px}
+    .qrbox small{color:#666;font-size:12px}
+
+    .spark{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:60}
+
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}}
+    @media (max-width:360px){.pbtn span{font-size:12px}.card{padding:28px 16px 16px}}
+  </style>
+</head>
+<body>
+  <div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+  <div class="grid"></div>
+  <canvas id="stars"></canvas>
+  <div class="spot" id="spot"></div>
+
+  <main class="card" id="card">
+    <div class="avatar">
+      <div class="ring glow"></div>
+      <div class="ring"></div>
+      <div class="pic"><img src="images/personal.jpg" alt="Eng. Ibrahim Azazy" /></div>
+      <span class="status" title="Available"></span>
+    </div>
+
+    <h1 id="name"><span class="typed"></span></h1>
+
+    <div class="primary">
+      <a class="pbtn wa" href="https://wa.me/201145452440" target="_blank" rel="noopener" style="animation-delay:.35s">
+        <i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span>
+      </a>
+      <a class="pbtn call" href="tel:+201145452440" style="animation-delay:.45s">
+        <i class="fa-solid fa-phone"></i><span>Call</span>
+      </a>
+      <a class="pbtn mail" href="mailto:ebrahim3zazy@gmail.com" style="animation-delay:.55s">
+        <i class="fa-solid fa-envelope"></i><span>Email</span>
+      </a>
+    </div>
+
+    <div class="links">
+      <div class="row r-tg" data-href="https://t.me/Ibrahim3zazy">
+        <span class="ico"><i class="fa-brands fa-telegram"></i></span>
+        <span class="meta"><b>Telegram</b><small>@Ibrahim3zazy</small></span>
+        <button class="copy" aria-label="Copy Telegram link"><i class="fa-regular fa-copy"></i></button>
+      </div>
+      <div class="row r-ms" data-href="https://m.me/Ibrahim3zazy">
+        <span class="ico"><i class="fa-brands fa-facebook-messenger"></i></span>
+        <span class="meta"><b>Messenger</b><small>@Ibrahim3zazy</small></span>
+        <button class="copy" aria-label="Copy Messenger link"><i class="fa-regular fa-copy"></i></button>
+      </div>
+      <div class="row r-in" data-href="https://www.linkedin.com/in/ibrahim-azazy/">
+        <span class="ico"><i class="fa-brands fa-linkedin-in"></i></span>
+        <span class="meta"><b>LinkedIn</b><small>in/ibrahim-azazy</small></span>
+        <button class="copy" aria-label="Copy LinkedIn link"><i class="fa-regular fa-copy"></i></button>
+      </div>
+      <div class="row r-fb" data-href="https://www.facebook.com/Ibrahim3zazy/">
+        <span class="ico"><i class="fa-brands fa-facebook-f"></i></span>
+        <span class="meta"><b>Facebook</b><small>/Ibrahim3zazy</small></span>
+        <button class="copy" aria-label="Copy Facebook link"><i class="fa-regular fa-copy"></i></button>
+      </div>
+      <div class="row r-gh" data-href="https://github.com/Ibarhim3zazy">
+        <span class="ico"><i class="fa-brands fa-github"></i></span>
+        <span class="meta"><b>GitHub</b><small>@Ibarhim3zazy</small></span>
+        <button class="copy" aria-label="Copy GitHub link"><i class="fa-regular fa-copy"></i></button>
       </div>
     </div>
-<!-- start toast section -->
-<ul class="notifications"></ul>
-<!-- <div class="buttons">
-  <button class="btn" id="error">Error</button>
-  <button class="btn" id="warning">Warning</button>
-  <button class="btn" id="info">Info</button>
-  <button class="btn" id="success">Success</button>
-  <button class="btn" id="random">Random</button>
-</div> -->
-<!-- end toast section -->
 
-    <script src="js/script.js"></script>
-  </body>
+    <div class="foot">
+      <button class="fbtn save" id="save" style="animation-delay:1.2s"><i class="fa-solid fa-address-card"></i>Save Contact</button>
+      <button class="fbtn" id="share" style="animation-delay:1.3s"><i class="fa-solid fa-qrcode"></i>Share</button>
+    </div>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="qrbox">
+      <img id="qr" alt="QR code" />
+      <p>Scan to connect</p>
+      <small>tap anywhere to close</small>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><i class="fa-solid fa-circle-check"></i><span id="toastMsg">Copied!</span></div>
+
+  <script>
+  (() => {
+    const PHONE = "+201145452440", EMAIL = "ebrahim3zazy@gmail.com", NAME = "Eng. Ibrahim Azazy";
+    const PAGE = "https://ibarhim3zazy.github.io/let-start-now/";
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* typing name */
+    const h1 = document.getElementById("name"), t = h1.querySelector(".typed");
+    if (reduce) { t.textContent = NAME; h1.classList.add("done"); }
+    else { let i = 0; setTimeout(function type(){ t.textContent = NAME.slice(0, ++i); if (i < NAME.length) setTimeout(type, 55 + Math.random()*45); else setTimeout(()=>h1.classList.add("done"), 1200); }, 450); }
+
+    /* rows: stagger + open on tap + hover spotlight */
+    document.querySelectorAll(".row").forEach((r, i) => {
+      r.style.animationDelay = (0.65 + i * 0.09) + "s";
+      r.tabIndex = 0; r.setAttribute("role", "link");
+      const open = () => window.open(r.dataset.href, "_blank", "noopener");
+      r.addEventListener("click", open);
+      r.addEventListener("keydown", e => { if (e.key === "Enter" && e.target === r) open(); });
+      r.addEventListener("pointermove", e => { const b = r.getBoundingClientRect(); r.style.setProperty("--x", e.clientX - b.left + "px"); r.style.setProperty("--y", e.clientY - b.top + "px"); });
+    });
+
+    /* toast */
+    const toast = document.getElementById("toast"), tm = document.getElementById("toastMsg"); let tt;
+    const say = msg => { tm.textContent = msg; toast.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("show"), 2200); };
+
+    /* confetti */
+    const burst = (x, y) => {
+      if (reduce) return;
+      const cols = ["#7c5cff","#22d3ee","#f472b6","#25d366","#f59e0b"];
+      for (let i = 0; i < 18; i++) {
+        const s = document.createElement("span"); s.className = "spark"; s.style.left = x + "px"; s.style.top = y + "px";
+        s.style.background = cols[i % cols.length]; document.body.appendChild(s);
+        const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+        s.animate([{ transform: "translate(0,0) rotate(0)", opacity: 1 },
+                   { transform: `translate(${Math.cos(a)*d}px,${Math.sin(a)*d - 30}px) rotate(${Math.random()*540}deg)`, opacity: 0 }],
+                  { duration: 700 + Math.random()*300, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => s.remove();
+      }
+    };
+
+    /* copy */
+    const copyText = async txt => {
+      try { await navigator.clipboard.writeText(txt); }
+      catch { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+    };
+    document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", async e => {
+      e.stopPropagation();
+      await copyText(b.closest(".row").dataset.href);
+      b.classList.add("ok"); b.innerHTML = '<i class="fa-solid fa-check"></i>';
+      setTimeout(() => { b.classList.remove("ok"); b.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 1500);
+      burst(e.clientX, e.clientY); say("Link copied");
+    }));
+
+    /* save contact (vCard) */
+    document.getElementById("save").addEventListener("click", e => {
+      const v = ["BEGIN:VCARD","VERSION:3.0","N:Azazy;Ibrahim;;Eng.;","FN:" + NAME,
+        "TEL;TYPE=CELL:" + PHONE, "EMAIL;TYPE=INTERNET:" + EMAIL,
+        "URL:" + PAGE, "END:VCARD"].join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([v], { type: "text/vcard" })); a.download = "Ibrahim-Azazy.vcf";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      burst(e.clientX, e.clientY); say("Contact ready to save");
+    });
+
+    /* share: native sheet on phones, QR on desktop */
+    const modal = document.getElementById("modal"), qr = document.getElementById("qr");
+    document.getElementById("share").addEventListener("click", async () => {
+      if (navigator.share && matchMedia("(pointer:coarse)").matches) {
+        try { await navigator.share({ title: NAME, url: PAGE }); } catch {}
+        return;
+      }
+      if (!qr.getAttribute("src")) qr.src = "https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=10&data=" + encodeURIComponent(PAGE);
+      modal.classList.add("open"); copyText(PAGE); say("Page link copied");
+    });
+    modal.addEventListener("click", () => modal.classList.remove("open"));
+    addEventListener("keydown", e => e.key === "Escape" && modal.classList.remove("open"));
+
+    /* 3D tilt + spotlight follow (mouse only) */
+    const card = document.getElementById("card"), spot = document.getElementById("spot");
+    if (!reduce && matchMedia("(pointer:fine)").matches) {
+      addEventListener("pointermove", e => {
+        spot.style.left = e.clientX + "px"; spot.style.top = e.clientY + "px";
+        const b = card.getBoundingClientRect(), cx = b.left + b.width/2, cy = b.top + b.height/2;
+        const rx = Math.max(-1, Math.min(1, (e.clientY - cy) / b.height)) * -5, ry = Math.max(-1, Math.min(1, (e.clientX - cx) / b.width)) * 5;
+        card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+      });
+      document.addEventListener("pointerleave", () => card.style.transform = "");
+    }
+
+    /* starfield */
+    const cv = document.getElementById("stars"), g = cv.getContext("2d"); let W, H, stars = [];
+    const size = () => { const d = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d;
+      cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
+      stars = Array.from({ length: Math.round(innerWidth * innerHeight / 9000) }, () => ({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.3*d + .3, s: Math.random()*.25 + .05, p: Math.random()*6.28 })); };
+    size(); addEventListener("resize", size);
+    const draw = tm => { g.clearRect(0, 0, W, H);
+      for (const s of stars) { s.y -= s.s; if (s.y < 0) { s.y = H; s.x = Math.random()*W; }
+        g.globalAlpha = .35 + .45 * Math.sin(tm/900 + s.p); g.fillStyle = "#fff"; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.28); g.fill(); }
+      if (!reduce) requestAnimationFrame(draw); };
+    requestAnimationFrame(draw);
+  })();
+  </script>
+</body>
 </html>
