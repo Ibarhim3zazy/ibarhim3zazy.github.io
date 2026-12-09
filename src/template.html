@@ -38,19 +38,17 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
 .wrap{width:100%;max-width:460px;display:grid;gap:10px}
 
 /* ---------- hero ---------- */
-.hero{position:relative;height:clamp(250px,44svh,400px);border-radius:var(--r);overflow:hidden;background:#cfc7b8;isolation:isolate}
-.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;
-  animation:zoom 1.6s cubic-bezier(.2,.7,.2,1) both}
-.hero::after{content:"";position:absolute;inset:0;z-index:1;
-  background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72) 100%)}
-.hero h1{position:absolute;left:20px;right:20px;bottom:16px;z-index:2;color:#fff;font-family:var(--display);font-weight:800;
-  font-size:clamp(44px,13.5vw,64px);line-height:.86;letter-spacing:-.035em}
-.hero h1 small{display:inline-block;font-size:.3em;letter-spacing:.02em;font-weight:600;padding:.35em .8em;border-radius:99px;
-  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);margin-bottom:.45em;-webkit-backdrop-filter:none}
-.hero h1 span{display:block;overflow:hidden}
+.hero{position:relative;display:flex;align-items:center;gap:16px;padding:12px;border-radius:var(--r);
+  background:var(--tile);border:1px solid var(--line)}
+.ph{position:relative;flex:none;width:clamp(108px,34vw,150px);aspect-ratio:4/5;border-radius:20px;overflow:hidden;background:#cfc7b8}
+.ph img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block;animation:zoom 1.6s cubic-bezier(.2,.7,.2,1) both}
+.hero h1{min-width:0;font-family:var(--display);font-weight:800;font-size:clamp(36px,11.5vw,54px);line-height:.88;letter-spacing:-.04em}
+.hero h1 small{display:inline-block;font-size:max(13px,.32em);letter-spacing:.02em;font-weight:600;padding:.3em .85em;border-radius:99px;
+  background:var(--ink);color:var(--bg);margin-bottom:.5em}
+.hero h1 span{display:block;overflow:hidden;padding-bottom:.06em}
 .hero h1 span i{display:block;font-style:normal;animation:up .9s cubic-bezier(.2,.8,.2,1) both}
-.hero h1 span:nth-of-type(2) i{animation-delay:.08s}
-.dot{position:absolute;top:16px;right:16px;z-index:2;width:12px;height:12px;border-radius:50%;background:#3ee07a;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.hero h1 span:nth-of-type(2) i{animation-delay:.08s;color:var(--wa)}
+.dot{position:absolute;top:10px;right:10px;width:12px;height:12px;border-radius:50%;background:#3ee07a;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#3ee07a;animation:ping 2s ease-out infinite}
 
 /* ---------- bento ---------- */
@@ -111,7 +109,9 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
 /* desktop: side by side */
 @media (min-width:860px){
   .wrap{max-width:900px;grid-template-columns:1fr 1.15fr;gap:14px;align-items:stretch}
-  .hero{height:auto;min-height:480px}
+  .hero{flex-direction:column;align-items:flex-start;justify-content:space-between;padding:14px 14px 26px}
+  .ph{width:100%;aspect-ratio:auto;height:330px}
+  .hero h1{font-size:60px;padding-left:8px}
   .bento{gap:14px;grid-template-rows:112px 112px auto auto;align-self:center}
   .soc,.act{gap:14px}
   .s{height:76px;font-size:28px}
@@ -123,11 +123,13 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
 %SPRITE%
 <main class="wrap">
   <section class="hero">
-    <picture>
-      <source srcset="images/hero.webp" type="image/webp">
-      <img src="images/hero.jpg" alt="Eng. Ibrahim Azazy" width="560" height="700" fetchpriority="high">
-    </picture>
-    <span class="dot" title="Available"></span>
+    <div class="ph">
+      <picture>
+        <source srcset="images/hero.webp" type="image/webp">
+        <img src="images/hero.jpg" alt="Eng. Ibrahim Azazy" width="560" height="700" fetchpriority="high">
+      </picture>
+      <span class="dot" title="Available"></span>
+    </div>
     <h1><small>Eng.</small><span><i>Ibrahim</i></span><span><i>Azazy</i></span></h1>
   </section>
 

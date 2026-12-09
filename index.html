@@ -38,19 +38,17 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
 .wrap{width:100%;max-width:460px;display:grid;gap:10px}
 
 /* ---------- hero ---------- */
-.hero{position:relative;height:clamp(250px,44svh,400px);border-radius:var(--r);overflow:hidden;background:#cfc7b8;isolation:isolate}
-.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;
-  animation:zoom 1.6s cubic-bezier(.2,.7,.2,1) both}
-.hero::after{content:"";position:absolute;inset:0;z-index:1;
-  background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72) 100%)}
-.hero h1{position:absolute;left:20px;right:20px;bottom:16px;z-index:2;color:#fff;font-family:var(--display);font-weight:800;
-  font-size:clamp(44px,13.5vw,64px);line-height:.86;letter-spacing:-.035em}
-.hero h1 small{display:inline-block;font-size:.3em;letter-spacing:.02em;font-weight:600;padding:.35em .8em;border-radius:99px;
-  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);margin-bottom:.45em;-webkit-backdrop-filter:none}
-.hero h1 span{display:block;overflow:hidden}
+.hero{position:relative;display:flex;align-items:center;gap:16px;padding:12px;border-radius:var(--r);
+  background:var(--tile);border:1px solid var(--line)}
+.ph{position:relative;flex:none;width:clamp(108px,34vw,150px);aspect-ratio:4/5;border-radius:20px;overflow:hidden;background:#cfc7b8}
+.ph img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block;animation:zoom 1.6s cubic-bezier(.2,.7,.2,1) both}
+.hero h1{min-width:0;font-family:var(--display);font-weight:800;font-size:clamp(36px,11.5vw,54px);line-height:.88;letter-spacing:-.04em}
+.hero h1 small{display:inline-block;font-size:max(13px,.32em);letter-spacing:.02em;font-weight:600;padding:.3em .85em;border-radius:99px;
+  background:var(--ink);color:var(--bg);margin-bottom:.5em}
+.hero h1 span{display:block;overflow:hidden;padding-bottom:.06em}
 .hero h1 span i{display:block;font-style:normal;animation:up .9s cubic-bezier(.2,.8,.2,1) both}
-.hero h1 span:nth-of-type(2) i{animation-delay:.08s}
-.dot{position:absolute;top:16px;right:16px;z-index:2;width:12px;height:12px;border-radius:50%;background:#3ee07a;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.hero h1 span:nth-of-type(2) i{animation-delay:.08s;color:var(--wa)}
+.dot{position:absolute;top:10px;right:10px;width:12px;height:12px;border-radius:50%;background:#3ee07a;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#3ee07a;animation:ping 2s ease-out infinite}
 
 /* ---------- bento ---------- */
@@ -111,7 +109,9 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
 /* desktop: side by side */
 @media (min-width:860px){
   .wrap{max-width:900px;grid-template-columns:1fr 1.15fr;gap:14px;align-items:stretch}
-  .hero{height:auto;min-height:480px}
+  .hero{flex-direction:column;align-items:flex-start;justify-content:space-between;padding:14px 14px 26px}
+  .ph{width:100%;aspect-ratio:auto;height:330px}
+  .hero h1{font-size:60px;padding-left:8px}
   .bento{gap:14px;grid-template-rows:112px 112px auto auto;align-self:center}
   .soc,.act{gap:14px}
   .s{height:76px;font-size:28px}
@@ -123,11 +123,13 @@ a,button{color:inherit;text-decoration:none;font:inherit;border:0;background:non
 <svg style="display:none" aria-hidden="true"><symbol id="wa" viewBox="0 0 448 512"><path d="M381 97Q315 33 224 32Q162 33 112 62Q62 92 32 142Q3 192 2 254Q2 314 31 365L0 480L118 449Q167 476 224 476Q286 475 336 446Q387 416 417 366Q447 316 448 254Q448 209 430 169Q413 129 381 97ZM224 439Q173 438 130 413L123 409L53 427L72 359L68 352Q40 307 39 254Q41 176 94 124Q146 71 224 70Q300 70 354 124Q409 178 411 254Q408 332 355 385Q302 437 224 439ZM325 301Q320 298 306 291Q292 285 287 283Q280 278 275 285Q271 290 266 297Q260 304 257 307Q253 313 245 308Q221 297 203 283Q185 269 170 242Q166 236 173 230Q178 226 186 212Q188 207 185 202Q184 201 181 192Q178 184 174 174Q170 166 168 161Q162 149 157 152Q156 152 156 152Q151 152 145 152Q139 151 130 158Q130 159 129 160Q124 164 118 175Q112 186 111 205Q112 225 121 242Q130 258 133 262Q133 262 134 262Q134 263 135 264Q140 273 165 300Q189 327 228 346Q254 357 268 360Q283 362 295 360Q304 358 316 351Q328 344 332 334Q339 312 336 307Q334 304 328 302Q326 301 325 301Z"/></symbol><symbol id="tg" viewBox="0 0 496 512"><path d="M248 8Q179 9 123 42Q67 75 34 131Q1 187 0 256Q1 325 34 381Q67 437 123 470Q179 503 248 504Q317 503 373 470Q429 437 462 381Q495 325 496 256Q495 187 462 131Q429 75 373 42Q317 9 248 8ZM363 177Q361 197 356 231Q351 264 345 298Q339 332 335 355Q329 381 318 380Q302 380 287 368Q283 365 279 362Q262 351 250 342Q238 334 223 325Q208 314 211 307Q213 299 223 291Q226 288 229 285Q230 283 240 275Q256 260 275 241Q295 223 297 218Q298 217 296 214Q293 212 291 213Q287 214 186 283Q171 293 159 292Q152 292 141 289Q130 287 121 283Q118 282 115 282Q94 277 94 267Q95 260 112 253Q221 206 257 191Q307 170 325 164Q344 157 349 157Q354 157 359 160Q362 163 363 167Q363 172 363 177Z"/></symbol><symbol id="ms" viewBox="0 0 512 512"><path d="M257 8Q149 10 80 76Q10 143 8 249Q8 303 29 348Q49 394 86 427Q91 430 92 437Q93 444 94 463Q94 472 94 485Q95 496 103 501Q112 506 122 502Q137 496 147 491Q167 482 174 480Q180 478 185 480Q263 500 336 477Q408 455 455 396Q502 337 504 249Q502 143 433 76Q364 10 257 8ZM406 193 333 309Q323 323 308 325Q293 328 279 319L221 275Q212 269 203 275L124 335Q116 340 109 334Q103 328 107 319L180 203Q190 189 205 187Q221 184 234 193L292 237Q301 243 310 237L389 178Q397 172 404 178Q410 184 406 193Z"/></symbol><symbol id="in" viewBox="0 0 448 512"><path d="M100 448H7V149H100ZM54 108Q31 107 16 92Q1 77 0 54Q2 22 27 7Q52 -7 81 7Q107 23 108 54Q107 77 92 92Q77 107 54 108ZM448 448H355V302Q357 275 349 250Q341 225 307 223Q272 224 261 247Q250 270 251 300V448H158V149H248V190H249Q258 171 280 157Q303 142 337 141Q405 143 428 182Q450 222 448 284V448Z"/></symbol><symbol id="fb" viewBox="0 0 320 512"><path d="M279 288 293 195H204V135Q204 115 216 101Q227 86 257 85H297V6Q296 6 274 3Q253 0 225 0Q170 0 137 32Q105 64 104 125V195H23V288H104V512H204V288Z"/></symbol><symbol id="gh" viewBox="0 0 496 512"><path d="M166 397Q165 401 161 401Q155 401 155 397Q156 394 160 394Q165 394 166 397ZM135 393Q134 396 139 398Q144 399 145 396Q146 392 141 391Q136 390 135 393ZM179 391Q174 392 174 396Q175 399 180 399Q185 397 185 394Q184 391 179 391ZM245 8Q138 10 70 78Q2 146 0 252Q1 337 47 401Q93 465 170 491Q188 492 187 479Q187 475 187 464Q187 441 187 418Q185 418 168 420Q150 421 130 416Q110 410 102 388Q102 386 94 372Q86 359 74 351Q72 350 66 343Q59 337 76 336Q77 335 90 340Q103 344 114 362Q132 389 153 389Q175 389 187 383Q191 359 203 349Q159 347 126 327Q93 308 91 238Q91 218 97 205Q102 192 114 180Q112 174 110 156Q108 138 117 112Q135 109 159 123Q184 136 186 139Q186 139 186 139Q216 130 249 130Q281 130 312 139Q312 138 325 130Q337 122 353 116Q369 109 381 112Q390 138 388 156Q386 174 383 180Q395 192 402 205Q409 218 409 238Q408 286 392 309Q375 331 349 339Q323 347 294 349Q310 360 311 395Q311 432 311 461Q311 474 311 479Q310 492 328 491Q404 465 450 401Q495 337 496 252Q495 182 462 127Q428 72 372 40Q315 9 245 8ZM97 353Q95 355 98 358Q101 361 103 359Q105 357 102 354Q100 351 97 353ZM86 345Q86 347 89 349Q92 350 93 348Q94 346 91 344Q88 343 86 345ZM119 380Q117 383 120 387Q124 390 127 388Q128 385 125 381Q121 378 119 380ZM107 366Q105 368 107 372Q110 375 113 374Q115 372 113 368Q110 364 107 366Z"/></symbol><symbol id="call" viewBox="0 0 512 512"><path d="M511 387 488 488Q481 511 457 512Q330 511 227 449Q124 388 63 285Q1 182 0 55Q1 31 24 24L125 1Q149 -3 161 19L207 127Q215 149 198 164L145 207Q170 259 211 300Q252 341 304 367L348 313Q363 296 385 304L493 350Q514 363 511 387Z"/></symbol><symbol id="mail" viewBox="0 0 512 512"><path d="M464 64Q484 65 498 78Q511 92 512 112Q511 136 493 150L275 314Q256 326 237 314L19 150Q1 136 0 112Q1 92 14 78Q28 65 48 64H464ZM218 339Q235 352 256 352Q277 352 294 339L512 176V384Q511 411 493 429Q475 447 448 448H64Q37 447 19 429Q1 411 0 384V176L218 339Z"/></symbol><symbol id="card" viewBox="0 0 576 512"><path d="M512 32H64Q37 33 19 51Q1 69 0 96V416Q1 443 19 461Q37 479 64 480H512Q539 479 557 461Q575 443 576 416V96Q575 69 557 51Q539 33 512 32ZM176 128Q203 129 221 147Q239 165 240 192Q239 219 221 237Q203 255 176 256Q149 255 131 237Q113 219 112 192Q113 165 131 147Q149 129 176 128ZM272 384H80Q65 383 64 368Q65 334 87 311Q110 289 144 288H208Q242 289 265 311Q287 334 288 368Q287 383 272 384ZM496 320H368Q353 319 352 304Q353 289 368 288H496Q511 289 512 304Q511 319 496 320ZM496 256H368Q353 255 352 240Q353 225 368 224H496Q511 225 512 240Q511 255 496 256ZM496 192H368Q353 191 352 176Q353 161 368 160H496Q511 161 512 176Q511 191 496 192Z"/></symbol><symbol id="share" viewBox="0 0 448 512"><path d="M448 127Q447 168 420 195Q393 222 352 223Q312 223 285 197L191 244Q192 247 191 251Q191 253 191 256Q191 258 191 260Q192 264 191 268L285 315Q312 289 352 288Q393 289 420 316Q447 343 448 384Q447 425 420 452Q393 479 352 480Q311 479 284 452Q257 425 256 384Q256 377 257 372L163 325Q136 351 96 352Q55 351 28 324Q1 297 0 256Q1 215 28 188Q55 161 96 160Q136 161 163 187L257 140Q256 133 256 128Q257 87 284 60Q311 33 352 32Q393 33 420 60Q447 87 448 128V127ZM95 287Q125 285 127 255Q127 242 118 233Q109 224 95 223Q82 224 73 233Q64 242 63 255Q64 269 73 278Q82 287 95 287ZM352 95Q338 96 329 105Q320 114 320 127Q320 141 329 150Q338 159 352 159Q366 159 375 150Q384 141 384 127Q384 114 375 105Q366 96 352 95ZM352 416Q366 416 375 407Q384 398 384 384Q384 370 375 361Q366 352 352 352Q338 352 329 361Q320 370 320 384Q320 398 329 407Q338 416 352 416Z"/></symbol><symbol id="check" viewBox="0 0 448 512"><path d="M439 105Q448 115 448 128Q448 141 439 151L183 407Q173 416 160 416Q147 416 137 407L9 279Q0 269 0 256Q0 243 9 233Q19 224 32 224Q45 224 55 233L159 339L393 105Q403 96 416 96Q429 96 439 105Z"/></symbol></svg>
 <main class="wrap">
   <section class="hero">
-    <picture>
-      <source srcset="images/hero.webp" type="image/webp">
-      <img src="images/hero.jpg" alt="Eng. Ibrahim Azazy" width="560" height="700" fetchpriority="high">
-    </picture>
-    <span class="dot" title="Available"></span>
+    <div class="ph">
+      <picture>
+        <source srcset="images/hero.webp" type="image/webp">
+        <img src="images/hero.jpg" alt="Eng. Ibrahim Azazy" width="560" height="700" fetchpriority="high">
+      </picture>
+      <span class="dot" title="Available"></span>
+    </div>
     <h1><small>Eng.</small><span><i>Ibrahim</i></span><span><i>Azazy</i></span></h1>
   </section>
 
