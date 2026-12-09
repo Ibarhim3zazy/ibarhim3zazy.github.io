@@ -8,7 +8,7 @@ from fontTools.pens.transformPen import TransformPen
 
 ICONS = {
     "fa-brands-400.ttf": {"wa": 0xF232, "tg": 0xF2C6, "ms": 0xF39F, "in": 0xF0E1, "fb": 0xF39E, "gh": 0xF09B},
-    "fa-solid-900.ttf": {"call": 0xF095, "mail": 0xF0E0, "card": 0xF2BB, "share": 0xF1E0, "check": 0xF00C},
+    "fa-solid-900.ttf": {"call": 0xF095, "mail": 0xF0E0, "card": 0xF2BB, "share": 0xF1E0, "check": 0xF00C, "link": 0xF0C1},
 }
 
 symbols = []
@@ -19,7 +19,7 @@ for fname, glyphs in ICONS.items():
         g = gs[cmap[code]]
         pen = SVGPathPen(gs, ntos=lambda v: ("%.1f" % v).rstrip("0").rstrip("."))
         g.draw(TransformPen(pen, (1, 0, 0, -1, 0, asc)))
-        symbols.append(f'<symbol id="{name}" viewBox="0 0 {g.width} 512"><path d="{pen.getCommands()}"/></symbol>')
+        symbols.append(f'<symbol id="i-{name}" viewBox="0 0 {g.width} 512"><path d="{pen.getCommands()}"/></symbol>')
 
 sprite = '<svg style="display:none" aria-hidden="true">' + "".join(symbols) + "</svg>"
 html = open("src/template.html", encoding="utf-8").read().replace("%SPRITE%", sprite)
