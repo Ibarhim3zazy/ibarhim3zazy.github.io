@@ -593,7 +593,7 @@ input[type="date"], input[type="month"], input[type="time"] { min-width: 0; max-
   #nav .brand { order: -2; }
   #toast { bottom: 28px; inset-inline-start: 248px; }
   .paybar { bottom: 22px; inset-inline-start: 232px; }
-  body:has(#nav:not([hidden])) .overlay { align-items: center; padding-inline-start: 232px; }
+  body:has(#nav:not([hidden])) .overlay, body:has(#nav:not([hidden])) .folder-back { align-items: center; padding-inline-start: 232px; }
   .overlay { align-items: center; }
   .sheet { border-radius: 22px; max-height: 88vh; max-height: 88dvh; padding-bottom: 20px; }
   .item:hover, .tile:hover { filter: brightness(1.04); }
