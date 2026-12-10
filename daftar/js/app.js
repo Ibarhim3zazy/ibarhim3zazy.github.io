@@ -1681,7 +1681,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.24</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.25</p>`;
   };
 
   V.outings = () => {
@@ -1693,7 +1693,7 @@
         /* With debts on, "still owes" comes from the debts themselves. */
         const owes = p => o.toDebts && o.debts && o.debts[p.id] ? debtRemaining(Store.get(o.debts[p.id]) || { amount: 0 }) > 0 : !p.paid;
         const unpaid = others.filter(owes);
-        const status = !others.length ? 'لوحدك' : payer ? `${esc(payer.name)} دفع الحساب` : unpaid.length ? `${unpaid.length} لسه ما دفعوش` : 'الكل دفع ✓';
+        const status = !others.length ? 'لوحدك' : payer ? `اللي دفع: ${esc(payer.name)}` : unpaid.length ? `${unpaid.length} لسه ما دفعوش` : 'الكل دفع ✓';
         return `<button class="item" data-a="go" data-to="outing/${esc(o.id)}"><span class="ico">🍕</span><span class="grow"><span class="t" style="display:block">${esc(o.title)}</span><span class="s" style="display:block">${esc(dateLabel(o.date))} · ${status}</span></span><span class="amt">${money(c.total)}</span></button>`;
       }).join('')}</div>` : `<div class="card empty"><b>قسّم الحساب بالعدل</b>احكي اللي حصل بصوتك، أو اكتب البنود وحدد مين أكل إيه<br><button class="btn" data-a="voiceOuting">🎙️ احكيها بصوتك</button> <button class="btn ghost" data-a="newOuting">بإيدك</button></div>`}`;
   };
@@ -3032,7 +3032,7 @@
       if (lines.length && !st.eachOwn) row('📒', lines.join('<br>'));
     } else if (st.payer) {
       const pn = esc(nameOf(st.payer));
-      row('💳', `${pn} دفع الحساب`);
+      row('💳', `اللي دفع الحساب: ${pn}`);
       if (st.myShare) row('📒', st.myShare === 'debt' ? `🤝 عليك لـ ${pn} ${moneyText(shareOf('me'))} <small>هيتسجل في الديون (عليا)</small>` : st.myShare === 'cash' ? `<span class="vo-ok">✓ اديته نصيبك ${moneyText(shareOf('me'))}${st.accountId ? ` من ${esc(acc(st.accountId))}` : ''}</span>` : `🎁 ${pn} عزمك <small>نصيبك هيتسجل في المصاريف من غير ما فلوس تطلع منك</small>`);
     }
     return rows.join('');
@@ -3064,8 +3064,8 @@
     const qs = voQuestions(st);
     out.innerHTML = `<div class="section-head" style="margin-top:4px"><h2>فهمت كده</h2></div><div class="vo-draft">${voDraft(st)}</div>
       ${qs.length ? `<div class="section-head" style="margin-top:14px"><h2>محتاج أعرف</h2><span class="muted small">${qs.length}</span></div>
-        <div class="stack">${qs.map(x => `<div class="vo-q" data-q="${x.id}">${x.html}</div>`).join('')}</div>
-        <div class="shop-add" style="margin-top:10px"><span class="dictate-wrap"><input class="input" data-vo-answer placeholder="رد بصوتك أو اكتب الرد هنا" autocomplete="off" aria-label="ردك على السؤال"><button type="button" class="dictate-btn" data-a="dictate" aria-label="رد بصوتك">${svg('mic')}</button></span><button type="button" class="btn ghost" data-a="voAnswer">رد</button></div>` : ''}
+        <div class="stack">${qs.map(x => `<div class="vo-q" data-q="${x.id}">${x.html}</div>`).join('')}</div>` : ''}
+      ${qs.length || st.items.length || st.people.length ? `<div class="shop-add" style="margin-top:10px"><span class="dictate-wrap"><input class="input" data-vo-answer placeholder="${qs.length ? 'رد بصوتك أو اكتب الرد هنا' : 'فيه حاجة غلط؟ قولها، زي «سامي ماكلش بيتزا» أو «شيل العصير»'}" autocomplete="off" aria-label="${qs.length ? 'ردك على السؤال' : 'صحّح حاجة'}"><button type="button" class="dictate-btn" data-a="dictate" aria-label="اتكلم">${svg('mic')}</button></span><button type="button" class="btn ghost" data-a="voAnswer">${qs.length ? 'رد' : 'صحّح'}</button></div>` : ''}
       <button type="button" class="btn block" style="margin-top:14px" data-a="voCreate" ${qs.length ? 'disabled' : ''}>${qs.length ? 'جاوب على الأسئلة اللي فوق الأول' : 'اعمل الخروجة ✓'}</button>
       <p class="muted xs" style="margin-top:6px">بعد ما تتعمل تقدر تعدّل أي حاجة فيها من صفحتها.</p>`;
     const ans = out.querySelector('[data-vo-answer]');
@@ -3082,6 +3082,38 @@
     voPaint();
   }
 
+  /* A short picture of what was understood, to tell the user what a correction changed. */
+  function voSnap(st) {
+    const nm = k => k === 'me' ? 'أنا' : ((st.people.find(p => p.key === k) || {}).name || k);
+    return {
+      people: st.people.map(p => p.name),
+      items: st.items.map(it => ({ name: it.name, qty: it.qty, price: it.price, on: it.eaters === 'all' ? 'الكل' : it.eaters.map(nm).join(' و') })),
+      payer: st.payer ? nm(st.payer) : '', myShare: st.myShare || '', svc: st.svc || 0, tax: st.tax || 0,
+      acc: st.accountId ? ((Store.get(st.accountId) || {}).name || '') : '',
+      status: Object.fromEntries(st.people.map(p => [p.name, st.status[p.key] || '']))
+    };
+  }
+  function voDiff(a, b) {
+    const out = [];
+    b.people.filter(n => !a.people.includes(n)).forEach(n => out.push(`ضفت ${n}`));
+    a.people.filter(n => !b.people.includes(n)).forEach(n => out.push(`شيلت ${n}`));
+    const left = [...a.items];
+    b.items.forEach(it => {
+      const i = left.findIndex(x => x.name === it.name);
+      if (i < 0) { out.push(`ضفت ${it.name} ${moneyText(it.qty * it.price)}`); return; }
+      const was = left.splice(i, 1)[0];
+      if (was.qty * was.price !== it.qty * it.price || was.qty !== it.qty) out.push(`${it.name} بقت ${it.qty > 1 ? it.qty + ' × ' : ''}${moneyText(it.price)}`);
+      if (was.on !== it.on) out.push(`${it.name} بقت على ${it.on}`);
+    });
+    left.forEach(x => out.push(`شيلت ${x.name}`));
+    if (a.payer !== b.payer && b.payer) out.push(`اللي دفع: ${b.payer}`);
+    if (a.myShare !== b.myShare && b.myShare) out.push(b.myShare === 'debt' ? 'نصيبك هيتسجل دين عليك' : b.myShare === 'cash' ? 'نصيبك اديته في ساعتها' : 'اتعزمت');
+    if (a.svc !== b.svc) out.push(`الخدمة ${b.svc}%`);
+    if (a.tax !== b.tax) out.push(`الضريبة ${b.tax}%`);
+    if (a.acc !== b.acc && b.acc) out.push(`من ${b.acc}`);
+    Object.keys(b.status).forEach(n => { if (a.status[n] !== b.status[n] && b.status[n]) out.push(b.status[n] === 'debt' ? `${n} عليه دين` : `${n} دفع في ساعتها`); });
+    return out.slice(0, 4);
+  }
   function outingText(o) {
     const c = computeOuting(o);
     return [`🍕 حساب ${o.title}`, '', ...(o.items || []).map(i => `• ${i.name}${i.qty > 1 ? ' ×' + i.qty : ''}: ${moneyText(i.price * i.qty)}`), '',
@@ -4096,7 +4128,21 @@
         : q === 'payer' && words <= 2 ? (/(دفع|حاسب|عزم)/.test(n) ? s : /^(انا|ana)$/.test(n) ? 'انا دفعت' : s + ' دفع الحساب')
           : q === 'account' && words <= 3 ? (/^من /.test(n) ? s : 'من ' + s)
             : s;
+      /* Like a conversation: say back what changed; if nothing did, say so and keep the story clean. */
+      const before = voSnap(voState()), oldText = VO.text;
       voAddText(text);
+      const after = voSnap(voState());
+      const said = voDiff(before, after);
+      if (said.length) toast('✓ ' + said.join('، '), 3500);
+      else {
+        VO.text = oldText;
+        const ta = sheetRoot.querySelector('[data-vo-text]');
+        if (ta) ta.value = VO.text;
+        voPaint();
+        const box = sheetRoot.querySelector('[data-vo-answer]');
+        if (box) box.value = s;
+        toast('مفهمتش ده. قوله بطريقة تانية، زي «سامي ماكلش بيتزا»، أو صلّحه في الحكاية فوق', 4500);
+      }
     },
     voSet(d) { VO.over[d.f] = d.v; voPaint(); },
     voStatus(d) { VO.over.status[d.k] = d.v; voPaint(); },

@@ -1727,7 +1727,21 @@
     "اللي لسه مارجّعتوش": "what you haven't returned yet",
     "لو رجّعته الرصيد هيبقى": "If you return it, the balance will be",
     "موجود قبل كده في البنود": "is already in your categories",
-    "اكتب اسم البند": "Type the item name"
+    "اكتب اسم البند": "Type the item name",
+    "فيه حاجة غلط؟ قولها، زي «سامي ماكلش بيتزا» أو «شيل العصير»": "Something wrong? Say it, like «Sami didn't have pizza» or «remove the juice»",
+    "صحّح حاجة": "Correct something",
+    "صحّح": "Correct",
+    "اتكلم": "Speak",
+    "مفهمتش ده. قوله بطريقة تانية، زي «سامي ماكلش بيتزا»، أو صلّحه في الحكاية فوق": "I didn't get that. Say it another way, like «Sami didn't have pizza», or fix it in the story above",
+    "نصيبك هيتسجل دين عليك": "your share will be a debt on you",
+    "نصيبك اديته في ساعتها": "you paid your share on the spot",
+    "اتعزمت": "you were treated",
+    "اللي دفع:": "Paid by:",
+    "بقت على": "now on",
+    "عليه دين": "owes",
+    "ضفت": "Added",
+    "شيلت": "Removed",
+    "اللي دفع الحساب:": "Bill paid by:"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
