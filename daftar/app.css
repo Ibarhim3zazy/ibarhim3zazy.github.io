@@ -598,3 +598,20 @@ input[type="date"], input[type="month"], input[type="time"] { min-width: 0; max-
   .sheet { border-radius: 22px; max-height: 88vh; max-height: 88dvh; padding-bottom: 20px; }
   .item:hover, .tile:hover { filter: brightness(1.04); }
 }
+
+/* Sync: easy to find */
+.iconbtn.cloud { position: relative; font-size: 19px; }
+.iconbtn.cloud .dot { top: 9px; inset-inline-end: 7px; }
+.iconbtn.cloud.ok .dot { background: var(--good); }
+.iconbtn.cloud.busy .dot { background: var(--warn); animation: cloudPulse 1s ease-in-out infinite; }
+.iconbtn.cloud.warn .dot { background: var(--bad); }
+@keyframes cloudPulse { 50% { opacity: .3; } }
+.set-sec[data-keep="set-sync"] { border-color: color-mix(in srgb, var(--accent, var(--good)) 45%, var(--line)); }
+.sync-perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sync-perks li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.6; }
+.sync-perks li span { flex: 0 0 auto; min-width: 28px; text-align: center; }
+.sync-welcome { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 12px; text-align: start; border: 1px solid var(--line); cursor: pointer; font: inherit; color: inherit; }
+.sync-welcome .ico { font-size: 24px; }
+.sync-welcome b { display: block; font-size: 15px; }
+.sync-welcome small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.sync-welcome .chev { color: var(--muted); font-size: 20px; }

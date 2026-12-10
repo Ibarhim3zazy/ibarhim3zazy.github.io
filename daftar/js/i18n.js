@@ -1847,7 +1847,19 @@
     "✓ كلمة السر اتغيرت. ادخل بيها على أجهزتك التانية": "✓ Password changed. Sign in with it on your other devices",
     "يلا اظبط": "Yalla Ezbot",
     "الملف ده مش نسخة من يلا اظبط": "This file isn't a Yalla Ezbot backup",
-    "☁️ بياناتك متزامنة على حسابك، فمش محتاج نسخة. النسخة هنا لو حبيت ملف تحتفظ بيه.": "☁️ Your data is synced to your account, so you don't need a backup. Make one here if you want a file to keep."
+    "☁️ بياناتك متزامنة على حسابك، فمش محتاج نسخة. النسخة هنا لو حبيت ملف تحتفظ بيه.": "☁️ Your data is synced to your account, so you don't need a backup. Make one here if you want a file to keep.",
+    "موبايلك وكمبيوترك واللينك على النت، كلهم نفس البيانات": "Your phone, computer and the web link all share the same data",
+    "بتتزامن لوحدها بعد كل حاجة تسجلها، من غير ما تدوس حاجة": "Syncs by itself after everything you record, no button needed",
+    "مقفولة بكلمة سرك قبل ما تطلع، محدش يقدر يقراها غيرك": "Locked with your password before it leaves, nobody else can read it",
+    "لو الموبايل ضاع أو اتمسح، بياناتك مستنياك": "If your phone is lost or wiped, your data is waiting for you",
+    "مش شغالة · تتعمل في دقيقة": "Off · takes a minute to set up",
+    "المزامنة شغالة": "Sync is on",
+    "بيزامن": "Syncing",
+    "المزامنة محتاجة تبص عليها": "Sync needs a look",
+    "☁️ المزامنة على النت": "☁️ Online sync",
+    "مصاريفك كلها في مكان واحد. شغال من غير نت، ولو عملت حساب يتزامن على كل أجهزتك.": "All your spending in one place. Works offline, and with an account it syncs across all your devices.",
+    "عندك حساب؟": "Have an account?",
+    "ادخل وهات بياناتك من موبايلك أو كمبيوترك التاني": "Sign in and bring your data from your other phone or computer"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

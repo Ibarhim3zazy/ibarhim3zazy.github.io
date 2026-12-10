@@ -396,7 +396,9 @@
 
   /* ---------- shared bits ---------- */
   const periodBar = () => `<div class="period"><button data-a="periodShift" data-n="-1" aria-label="الشهر اللي فات">›</button><b>${esc(periodLabel(curP()))}</b><button data-a="periodShift" data-n="1" aria-label="الشهر الجاي" ${S.offset >= 0 ? 'disabled' : ''}>‹</button></div>`;
-  const topbar = (title, back, extra) => `<header class="topbar">${back ? `<button class="iconbtn back" data-a="goBack" aria-label="رجوع">${svg('back')}</button>` : ''}<h1>${esc(title)}</h1>${extra || ''}</header>`;
+  /* Text the user typed: shown as is, never run through the English translation. */
+  const raw = s => `<bdi data-raw>${esc(s)}</bdi>`;
+  const topbar = (title, back, extra) => `<header class="topbar">${back ? `<button class="iconbtn back" data-a="goBack" aria-label="رجوع">${svg('back')}</button>` : ''}<h1>${title && title.html ? title.html : esc(title)}</h1>${extra || ''}</header>`;
 
   function txItem(t) {
     if (t.kind === 'amana') {
@@ -414,7 +416,7 @@
     const isT = t.kind === 'transfer';
     const c = isT ? { name: 'تحويل', emoji: '🔁' } : catOf(t.catId);
     const bits = [];
-    if (isT) bits.push(esc((Store.get(t.accountId) || {}).name || '') + ' ← ' + esc((Store.get(t.toAccountId) || {}).name || ''));    if (t.note) bits.push(esc(t.note));
+    if (isT) bits.push(esc((Store.get(t.accountId) || {}).name || '') + ' ← ' + esc((Store.get(t.toAccountId) || {}).name || ''));    if (t.note) bits.push(raw(t.note));
     const srcTag = { voice: '🎙️ بالصوت', sms: '🏦 من البنك', outing: '🍕 خروجة', commitment: '🔔 التزام', recurring: '🔁 متكرر' }[t.source];
     return `<button class="item" data-a="editTx" data-id="${esc(t.id)}"><span class="ico">${esc(c.emoji)}</span><span class="grow"><span class="t" style="display:block">${esc(c.name)} ${srcTag ? `<span class="tag">${srcTag}</span>` : ''}${t.photoId ? ' <span class="tag">📎</span>' : ''}</span><span class="s" style="display:block">${bits.join(' · ') || '&nbsp;'}</span></span><span class="amt ${t.kind === 'income' ? 'in' : ''}">${money(t.amount, t.kind === 'income' ? '+' : '')}</span></button>`;
   }
@@ -630,7 +632,7 @@
     /* Latest recorded first, even when it was entered with an older date. */
     const recent = allTx().filter(t => t.date <= today() && t.kind !== 'amana').sort((a, b) => Store.createdOf(b) - Store.createdOf(a)).slice(0, 6);
     const noticeHtml = homeNotices(notices);
-    return `${topbar('يلا اظبط', false, notices.length > 1 ? `<button class="iconbtn bell" data-a="showNotices" aria-label="التنبيهات (${notices.length})">🔔<span class="dot"></span></button>` : '')}
+    return `${topbar('يلا اظبط', false, cloudBtn() + (notices.length > 1 ? `<button class="iconbtn bell" data-a="showNotices" aria-label="التنبيهات (${notices.length})">🔔<span class="dot"></span></button>` : ''))}
       <section class="hero">
         <div class="label">مصاريف ${esc(periodLabel(p))}</div>
         <div class="big">${money(spent)}</div>
@@ -767,7 +769,7 @@
   V.shopping = () => {
     const list = Store.all('shop').sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || Store.createdOf(b) - Store.createdOf(a));
     const open = list.filter(s => !s.done), done = list.filter(s => s.done);
-    const row = s => `<div class="item ${s.done ? 'done' : ''}"><button class="row grow" data-a="toggleShop" data-id="${esc(s.id)}" role="checkbox" aria-checked="${!!s.done}"><span class="tick">✓</span><span class="grow"><span class="t" style="display:block">${esc(s.name)}</span></span></button><button class="iconbtn" style="box-shadow:none;background:none" data-a="delShop" data-id="${esc(s.id)}" aria-label="احذف ${esc(s.name)}">✕</button></div>`;
+    const row = s => `<div class="item ${s.done ? 'done' : ''}"><button class="row grow" data-a="toggleShop" data-id="${esc(s.id)}" role="checkbox" aria-checked="${!!s.done}"><span class="tick">✓</span><span class="grow"><span class="t" style="display:block">${raw(s.name)}</span></span></button><button class="iconbtn" style="box-shadow:none;background:none" data-a="delShop" data-id="${esc(s.id)}" aria-label="احذف ${esc(s.name)}">✕</button></div>`;
     return `${topbar('قايمة المشتريات', true, open.length ? `<button class="iconbtn" data-a="shareShop" aria-label="شارك القايمة">📤</button>` : '')}
       <form class="shop-add" data-f="addShop"><input class="input" name="name" placeholder="إيه اللي ناقص؟" aria-label="اسم الحاجة" autocomplete="off" required><button class="btn">زوّد</button></form>
       ${open.length ? `<div class="list">${open.map(row).join('')}</div>` : (done.length ? '' : '<div class="card empty"><b>القايمة فاضية</b>اكتب اللي ناقصك، وشطّب وانت بتشتري</div>')}
@@ -1323,7 +1325,7 @@
     const row = p => {
       const parts = show === 'mine' ? [['good', p.mine]] : show === 'theirs' ? [['bad', p.theirs]] : [['good', p.mine], ['bad', p.theirs]].filter(x => x[1]);
       const amts = parts.map(([tone, v]) => `<span class="pamt ${tone}"><small>${tone === 'good' ? 'ليا' : 'عليا'}</small>${money(v)}</span>`).join('');
-      return `<button class="item" data-a="go" data-to="person/${esc(encodeURIComponent(p.key))}"><span class="avatar" style="width:40px;height:40px;font-size:16px;margin:0" aria-hidden="true">${esc(String(p.name).trim().charAt(0))}</span><span class="grow"><span class="t" style="display:block">${esc(p.name)}</span><span class="s" style="display:block">${p.last ? esc(dateLabel(p.last)) : ''}</span></span><span class="pamts">${amts}</span></button>`;
+      return `<button class="item" data-a="go" data-to="person/${esc(encodeURIComponent(p.key))}"><span class="avatar" style="width:40px;height:40px;font-size:16px;margin:0" aria-hidden="true">${esc(String(p.name).trim().charAt(0))}</span><span class="grow"><span class="t" style="display:block">${raw(p.name)}</span><span class="s" style="display:block">${p.last ? esc(dateLabel(p.last)) : ''}</span></span><span class="pamts">${amts}</span></button>`;
     };
     const tabs = `<div class="segs" role="radiogroup" aria-label="الديون" style="margin-bottom:12px">${[['all', 'الكل'], ['mine', `ليا${nMine ? ` (${nMine})` : ''}`], ['theirs', `عليا${nTheirs ? ` (${nTheirs})` : ''}`]].map(([k, t]) => `<label><input type="radio" name="debtTab" value="${k}" data-c="setDebtFilter" ${show === k ? 'checked' : ''}>${t}</label>`).join('')}</div>`;
     const head = show === 'mine' ? `<div class="stat"><div class="muted small">ليك عند الناس</div><div class="v good">${money(lent)}</div></div>`
@@ -1339,7 +1341,7 @@
       ${settled.length ? `<details class="section more-opts" data-keep="debts-done" ${S.open && S.open.has('debts-done') ? 'open' : ''}><summary>خالصين (${settled.length})</summary><div class="list">${settled.map(p => personRow(p.key, p.name, netTag(0, 0), p.last)).join('')}</div></details>` : ''}`;
   };
   /* One line per person, the same on the debts and amanat pages: it opens everything with them. */
-  const personRow = (key, name, tags, last, to = 'person') => `<button class="item" data-a="go" data-to="${to}/${esc(encodeURIComponent(key))}"><span class="avatar" style="width:40px;height:40px;font-size:16px;margin:0" aria-hidden="true">${esc(String(name).trim().charAt(0))}</span><span class="grow"><span class="t" style="display:block">${esc(name)}</span><span class="s" style="display:block">${tags}${last ? ` <span class="muted">· ${esc(dateLabel(last))}</span>` : ''}</span></span><span class="chev" aria-hidden="true">‹</span></button>`;
+  const personRow = (key, name, tags, last, to = 'person') => `<button class="item" data-a="go" data-to="${to}/${esc(encodeURIComponent(key))}"><span class="avatar" style="width:40px;height:40px;font-size:16px;margin:0" aria-hidden="true">${esc(String(name).trim().charAt(0))}</span><span class="grow"><span class="t" style="display:block">${raw(name)}</span><span class="s" style="display:block">${tags}${last ? ` <span class="muted">· ${esc(dateLabel(last))}</span>` : ''}</span></span><span class="chev" aria-hidden="true">‹</span></button>`;
 
   /* Everything with one person: debts and amanat side by side. They're different things with different names,
      but they add up into one position: what they have of mine (ليا ديون + أمانتي عنده) and what I have of theirs. */
@@ -1375,7 +1377,7 @@
     const other = oMine || oTheirs ? `<button class="item other-side" data-a="go" data-to="${isA ? 'person' : 'personam'}/${esc(encodeURIComponent(key))}"><span class="ico">${isA ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isA ? 'ديون' : 'أمانات'} مع ${esc(P.name)}</span><span class="s" style="display:block">${[oMine ? `${isA ? 'ليا' : 'أمانتي عنده'} ${moneyText(oMine)}` : '', oTheirs ? `${isA ? 'عليا' : 'أمانته عندي'} ${moneyText(oTheirs)}` : ''].filter(Boolean).join(' · ')}</span></span><span class="chev" aria-hidden="true">‹</span></button>` : '';
     const act = (a, ico, label) => `<button class="pact" data-a="${a}" data-key="${esc(key)}" data-mode="${isA ? 'a' : 'd'}"><span class="pact-ico">${ico}</span>${label}</button>`;
     const label = isA ? (net > 0 ? 'أمانتك عنده' : net < 0 ? 'أمانته عندك' : 'الأمانات') : (net > 0 ? 'ليك عنده' : net < 0 ? 'عليك ليه' : 'الديون');
-    return `${topbar(P.name, true, `<div class="row" style="gap:8px"><button class="iconbtn" data-a="go" data-to="${isA ? 'personamlog' : 'personlog'}/${esc(encodeURIComponent(key))}" aria-label="السجل">📜</button><button class="iconbtn" data-a="renamePerson" data-key="${esc(key)}" aria-label="الاسم والإعدادات">✏️</button></div>`)}
+    return `${topbar({ html: raw(P.name) }, true, `<div class="row" style="gap:8px"><button class="iconbtn" data-a="go" data-to="${isA ? 'personamlog' : 'personlog'}/${esc(encodeURIComponent(key))}" aria-label="السجل">📜</button><button class="iconbtn" data-a="renamePerson" data-key="${esc(key)}" aria-label="الاسم والإعدادات">✏️</button></div>`)}
       <section class="hero"><div class="label">${label}</div><div class="big">${net ? money(Math.abs(net)) : 'خالصين ✓'}</div>
         ${chips && mine && theirs ? `<div class="pchips">${chips}</div>` : ''}</section>
       <div class="pacts">
@@ -1410,7 +1412,7 @@
     ev.forEach(e => { run += e.change; e.after = run; });
     const after = v => mode === 'a' ? (v > 0 ? `بعدها أمانتك عنده ${moneyText(v)}` : v < 0 ? `بعدها أمانته عندك ${moneyText(-v)}` : 'بعدها مفيش أمانات')
       : (v > 0 ? `بعدها ليك ${moneyText(v)}` : v < 0 ? `بعدها عليك ${moneyText(-v)}` : 'بعدها خالصين');
-    return `${topbar(`${mode === 'a' ? 'سجل الأمانات' : 'السجل'} · ${P.name}`, true)}
+    return `${topbar({ html: `${esc(mode === 'a' ? 'سجل الأمانات' : 'السجل')} · ${raw(P.name)}` }, true)}
       ${ev.length ? `<div class="list">${ev.reverse().map(e => `<button class="item" data-a="${e.a}" data-id="${esc(e.id)}"><span class="ico">${e.ico}</span><span class="grow"><span class="t" style="display:block">${e.t[1] ? `<span class="tag ${e.t[1]}">${e.t[0]}</span>` : esc(e.t[0])} ${money(e.amount)}</span><span class="s" style="display:block">${esc(dateLabel(e.date))} · ${esc(e.where)} · ${esc(after(e.after))}</span></span></button>`).join('')}</div>` : '<div class="card empty">لسه مفيش حاجة هنا</div>'}`;
   }
   V.personlog = param => personLogView(param, 'd');
@@ -1682,6 +1684,7 @@
     const lastB = d.lastBackup ? `آخر نسخة ${esc(dateLabel(Logic.ymd(new Date(d.lastBackup).getFullYear(), new Date(d.lastBackup).getMonth() + 1, new Date(d.lastBackup).getDate())))}` : 'لسه ما اتاخدتش نسخة';
     return `${topbar('الإعدادات', true)}
       <div class="set-list">
+      ${(() => { const x = syncSection(); return x ? sec('sync', '☁️', 'المزامنة على النت', x.sub, x.body) : ''; })()}
       ${sec('lang', '🌐', 'اللغة', (window.I18N && I18N.lang === 'en') ? 'English' : 'عربي', `<div class="segs" role="radiogroup" aria-label="اللغة">${[['ar', 'عربي'], ['en', 'English']].map(([k, t]) => `<label><input type="radio" name="appLang" value="${k}" data-c="setLang" ${((window.I18N && I18N.lang) || 'ar') === k ? 'checked' : ''}><span data-raw>${t}</span></label>`).join('')}</div><p class="muted small">التقارير بتسألك على لغتها كل مرة تطلعها.</p>`)}
       ${sec('money', '💱', 'العملة وبداية الشهر', `${esc(h.currency || 'EGP')} · الشهر بيبدأ يوم ${h.startDay || 1}`, `<form data-f="saveHousehold" class="stack">
         <div class="two"><label class="f">العملة<select name="currency">${Object.entries(CURRENCIES).map(([k, v]) => `<option value="${k}" ${h.currency === k ? 'selected' : ''}>${k} (${v})</option>`).join('')}</select></label>
@@ -1693,13 +1696,12 @@
       ${sec('lock', '🔒', 'قفل التطبيق', d.pinHash ? 'مقفول برقم سري' : 'مفتوح', `<div class="stack"><div class="btnrow">${d.pinHash ? '<button class="btn ghost" data-a="setPin">غيّر الرقم</button><button class="btn danger" data-a="removePin">شيل القفل</button>' : '<button class="btn" data-a="setPin">اقفل برقم سري</button>'}</div>
         <p class="muted small" style="margin:0">الرقم السري بيقفل الشاشة بس، ومفيش طريقة نرجّعه لو نسيته غير مسح بيانات التطبيق.</p></div>`)}
       ${!Native ? '' : sec('rem', '🔔', 'التنبيهات', r.on ? `شغالة · ${esc(timeText(r.hour, r.minute))}` : 'مقفولة', remindersForm())}
-      ${(() => { const x = syncSection(); return x ? sec('sync', '☁️', 'المزامنة على النت', x.sub, x.body) : ''; })()}
       ${sec('backup', '💾', 'النسخ الاحتياطي', lastB, `<div class="stack"><p class="small muted" style="margin:0">${syncedOk() ? '☁️ بياناتك متزامنة على حسابك، فمش محتاج نسخة. النسخة هنا لو حبيت ملف تحتفظ بيه.' : 'بياناتك على الموبايل ده بس. لو مسحت التطبيق أو غيّرت الموبايل من غير نسخة، هتضيع.'}</p>
         <div class="btnrow"><button class="btn" data-a="exportBackup">💾 خد نسخة كاملة</button><button class="btn ghost" data-a="importFile">♻️ استرجع نسخة</button></div>
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">يلا اظبط · إصدار 4.31</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">يلا اظبط · إصدار 4.32</p>`;
   };
 
   V.outings = () => {
@@ -1712,7 +1714,7 @@
         const owes = p => o.toDebts && o.debts && o.debts[p.id] ? debtRemaining(Store.get(o.debts[p.id]) || { amount: 0 }) > 0 : !p.paid;
         const unpaid = others.filter(owes);
         const status = !others.length ? 'لوحدك' : payer ? `اللي دفع: ${esc(payer.name)}` : unpaid.length ? `${unpaid.length} لسه ما دفعوش` : 'الكل دفع ✓';
-        return `<button class="item" data-a="go" data-to="outing/${esc(o.id)}"><span class="ico">🍕</span><span class="grow"><span class="t" style="display:block">${esc(o.title)}</span><span class="s" style="display:block">${esc(dateLabel(o.date))} · ${status}</span></span><span class="amt">${money(c.total)}</span></button>`;
+        return `<button class="item" data-a="go" data-to="outing/${esc(o.id)}"><span class="ico">🍕</span><span class="grow"><span class="t" style="display:block">${raw(o.title)}</span><span class="s" style="display:block">${esc(dateLabel(o.date))} · ${status}</span></span><span class="amt">${money(c.total)}</span></button>`;
       }).join('')}</div>` : `<div class="card empty"><b>قسّم الحساب بالعدل</b>احكي اللي حصل بصوتك، أو اكتب البنود وحدد مين أكل إيه<br><button class="btn" data-a="voiceOuting">🎙️ احكيها بصوتك</button> <button class="btn ghost" data-a="newOuting">بإيدك</button></div>`}`;
   };
 
@@ -1737,7 +1739,7 @@
       if (payer !== 'me') return `<div class="item"><span class="grow"><span class="t" style="display:block">${esc(p.name)}</span><span class="s" style="display:block">بيحاسب ${esc(payerName)}</span></span><span class="amt">${money(share)}</span></div>`;
       return `<button class="item" data-a="outPaid" data-id="${esc(id)}" data-p="${esc(p.id)}" role="checkbox" aria-checked="${!!p.paid}"><span class="tick ${p.paid ? 'on' : ''}">✓</span><span class="grow"><span class="t" style="display:block">${esc(p.name)}</span><span class="s" style="display:block">${p.paid ? 'دفع' : 'لسه ما دفعش'}</span></span><span class="amt">${money(share)}</span></button>`;
     };
-    return `${topbar(o.title, true, `<button class="iconbtn" data-a="shareOuting" data-id="${esc(id)}" aria-label="شارك">📤</button>`)}
+    return `${topbar({ html: raw(o.title) }, true, `<button class="iconbtn" data-a="shareOuting" data-id="${esc(id)}" aria-label="شارك">📤</button>`)}
       <div class="card pad stack">
         <div class="section-head"><h2>مين خرج؟</h2></div>
         <div class="people-pick">${people.map(p => `<span class="pp on">${esc(p.name)}${p.id !== 'me' ? ` <button data-a="outDelPerson" data-id="${esc(id)}" data-p="${esc(p.id)}" aria-label="شيل ${esc(p.name)}">✕</button>` : ''}</span>`).join('')}</div>
@@ -1769,7 +1771,8 @@
 
   /* ---------- onboarding ---------- */
   function viewWelcome() {
-    return `<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>يلا اظبط</h1><p class="muted">مصاريفك كلها في مكان واحد، من غير نت ومن غير حساب.</p></div>
+    return `<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>يلا اظبط</h1><p class="muted">مصاريفك كلها في مكان واحد. شغال من غير نت، ولو عملت حساب يتزامن على كل أجهزتك.</p></div>
+      ${syncE && syncE.ready() ? `<button class="card pad sync-welcome" data-a="syncAuth" data-m="in"><span class="ico">☁️</span><span class="grow"><b>عندك حساب؟</b><small>ادخل وهات بياناتك من موبايلك أو كمبيوترك التاني</small></span><span class="chev" aria-hidden="true">‹</span></button>` : ''}
       <form class="card pad stack" data-f="createHousehold">
         <div class="two"><label class="f">العملة<select name="currency">${Object.entries(CURRENCIES).map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join('')}</select></label>
         <label class="f">شهرك بيبدأ يوم<select name="startDay">${Array.from({ length: 28 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label></div>
@@ -1777,7 +1780,6 @@
         <label class="f">ميزانية الشهر (اختياري)<input name="budget" inputmode="decimal" placeholder="13000"></label>
         <button class="btn block">يلا نبدأ</button>
       </form>
-      ${syncE && syncE.ready() ? `<button class="btn ghost block" style="margin-top:12px" data-a="syncAuth" data-m="in">☁️ عندي حساب مزامنة، هات بياناتي</button>` : ''}
       <div class="btnrow" style="margin-top:12px"><button class="btn ghost" data-a="importFile">استرجع نسخة احتياطية</button><button class="btn ghost" data-a="demo">جرّب ببيانات تجريبية</button></div>`;
   }
 
@@ -3173,7 +3175,11 @@
   function syncSection() {
     const st = syncE ? syncE.status() : { ready: false };
     if (!st.ready) return '';
-    const body = !st.signedIn ? `<div class="stack"><p class="small muted" style="margin:0">اعمل حساب، وكل اللي بتسجله يتزامن لوحده على موبايلك وكمبيوترك. بياناتك بتتقفل على جهازك بكلمة السر قبل ما تطلع، ومحدش يقدر يقراها غيرك.</p>
+    const body = !st.signedIn ? `<div class="stack"><ul class="sync-perks">
+          <li><span>📱💻</span>موبايلك وكمبيوترك واللينك على النت، كلهم نفس البيانات</li>
+          <li><span>⚡</span>بتتزامن لوحدها بعد كل حاجة تسجلها، من غير ما تدوس حاجة</li>
+          <li><span>🔐</span>مقفولة بكلمة سرك قبل ما تطلع، محدش يقدر يقراها غيرك</li>
+          <li><span>🛟</span>لو الموبايل ضاع أو اتمسح، بياناتك مستنياك</li></ul>
         <div class="btnrow"><button class="btn" data-a="syncAuth" data-m="up">اعمل حساب</button><button class="btn ghost" data-a="syncAuth" data-m="in">عندي حساب</button></div></div>`
       : `<div class="stack"><p class="small" style="margin:0">${esc(st.email)}<br><span class="muted">${esc(syncLine(st))}</span></p>
         ${st.needLogin ? `<button class="btn block" data-a="syncAuth" data-m="in">ادخل تاني</button>` : `<button class="btn block" data-a="syncNow">☁️ زامن دلوقتي</button>`}
@@ -3189,7 +3195,25 @@
               ${canBack ? `<button class="linkbtn" data-a="syncRestore" data-i="${i}">رجّع ${esc(conflictVal(f, c.other))}</button>` : ''}</div>`;
           }).join('')}<button class="linkbtn" data-a="syncClearConf">تمام، شيل القايمة دي</button></div></details>` : ''}
         <div class="btnrow"><button class="btn ghost" data-a="syncPw">غيّر كلمة السر</button><button class="btn ghost" data-a="syncOut">اطلع من الحساب</button></div></div>`;
-    return { sub: st.signedIn ? `${st.email} · ${syncLine(st).replace(/^✓ /, '')}` : 'مقفولة', body };
+    return { sub: st.signedIn ? `${st.email} · ${syncLine(st).replace(/^✓ /, '')}` : 'مش شغالة · تتعمل في دقيقة', body };
+  }
+  /* The cloud on the home top bar: always there, so sync is easy to find. Green dot = synced, red = needs a look. */
+  function cloudState() {
+    const st = syncE ? syncE.status() : null;
+    if (!st || !st.ready) return null;
+    if (!st.signedIn) return 'off';
+    if (st.needLogin || (st.error && st.error !== 'offline')) return 'warn';
+    return st.running ? 'busy' : 'ok';
+  }
+  function cloudBtn() {
+    const s = cloudState();
+    if (!s) return '';
+    const label = { off: 'المزامنة على النت', ok: 'المزامنة شغالة', busy: 'بيزامن', warn: 'المزامنة محتاجة تبص عليها' }[s];
+    return `<button class="iconbtn cloud ${s}" data-a="syncSheet" aria-label="${label}">☁️${s === 'off' ? '' : '<span class="dot"></span>'}</button>`;
+  }
+  function syncSheet() {
+    const x = syncSection(); if (!x) return;
+    openSheet('☁️ المزامنة على النت', x.body);
   }
   function syncAuthSheet(mode, email) {
     const up = mode === 'up';
@@ -3286,6 +3310,8 @@
       if (st.needLogin && !lastNeed) toast(st.error === 'key-changed' ? '🔑 كلمة السر اتغيرت من جهاز تاني. ادخل بالجديدة من الإعدادات' : '🔑 المزامنة محتاجة تدخل حسابك تاني (من الإعدادات)', 5000);
       lastNeed = st.needLogin;
       if (S.route === 'settings' && !sheetOpen) render();
+      const cb = document.querySelector('.topbar .iconbtn.cloud');
+      if (cb) cb.outerHTML = cloudBtn();
     });
     addEventListener('online', () => syncE.schedule(400));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - syncE.status().lastSync > 30000) syncE.schedule(300); });
@@ -4427,6 +4453,7 @@
     exportBackup() { shareFile(`yalla-ezbot-backup-${today()}.txt`, Store.exportData()); Store.setDevice({ lastBackup: Date.now() }); render(); },
     importFile() { document.getElementById('importer').click(); },
     syncAuth: d => syncAuthSheet(d.m),
+    syncSheet: () => syncSheet(),
     syncNow: async () => { const st = await syncE.syncNow(); if (st.error) toast(st.error === 'offline' ? SYNC_ERR.offline : 'المزامنة وقفت: ' + st.error, 4000); else toast('✓ متزامن'); },
     syncForgot() {
       const email = (sheetRoot.querySelector('input[name=email]') || {}).value || '';
