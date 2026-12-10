@@ -55,16 +55,22 @@
   }
   const createdOf = r => (r && (r.createdAt || idStamp(r.id) || r.updatedAt)) || 0;
 
+  /* Sync listens for local changes; records that came from the server are applied without telling it. */
+  const changeHooks = [];
+  const changed = () => changeHooks.forEach(f => { try { f(); } catch (e) { } });
+
   function put(rec) {
     rec.id = rec.id || uid(rec.type);
     rec.updatedAt = stamp();
     rec.createdAt = rec.createdAt || idStamp(rec.id) || rec.updatedAt;
     records.set(rec.id, rec);
     persist([rec]);
+    changed();
     return rec;
   }
   function putMany(list) {
     list.forEach(r => { r.id = r.id || uid(r.type); r.updatedAt = stamp(); r.createdAt = r.createdAt || idStamp(r.id) || r.updatedAt; records.set(r.id, r); });
+    changed();
     return persist(list);
   }
   function del(id) {
@@ -73,7 +79,21 @@
     const tomb = { id, type: r.type, deleted: true, updatedAt: stamp() };
     records.set(id, tomb);
     persist([tomb]);
+    changed();
   }
+  /* For sync: every record that can travel (tombstones too, never this device's own settings). */
+  const syncable = r => r && r.type !== 'device' && TYPES.has(r.type);
+  function rawAll() { const out = []; for (const r of records.values()) if (syncable(r)) out.push(r); return out; }
+  const raw = id => records.get(id) || null;
+  /** Records from the server: stored as they are, keeping their own updatedAt. */
+  function applyRemote(list) {
+    const ok = list.filter(syncable);
+    ok.forEach(r => { records.set(r.id, r); lastStamp = Math.max(lastStamp, Number(r.updatedAt) || 0); });
+    return persist(ok);
+  }
+  /** Sync's own bookkeeping, kept on this device only (never exported or synced). */
+  const syncState = () => records.get('sync') || { id: 'sync', type: 'device' };
+  const setSyncState = s => { const d = { ...s, id: 'sync', type: 'device' }; records.set('sync', d); return persist([d]); };
 
   const household = () => records.get('household') && !records.get('household').deleted ? records.get('household') : null;
   const device = () => records.get('device') || { id: 'device', type: 'device' };
@@ -96,7 +116,7 @@
     if (!data || data.app !== 'daftar' || !Array.isArray(data.records)) throw new Error('الملف ده مش نسخة من دفتري.');
     if (data.version !== 1) throw new Error('الملف من إصدار أحدث. حدّث التطبيق الأول.');
     let added = 0, updated = 0;
-    const changed = [];
+    const touched = [];
     for (const inc of data.records) {
       if (!inc || typeof inc.id !== 'string' || !TYPES.has(inc.type) || inc.id === 'device') continue;
       if (inc.type === 'household' && inc.id !== 'household') continue;
@@ -109,11 +129,12 @@
       if ('amount' in rec) { rec.amount = Math.round(Number(rec.amount)) || 0; }
       if (!rec.deleted && rec.type === 'tx' && !/^\d{4}-\d{2}-\d{2}$/.test(String(rec.date))) continue;
       records.set(rec.id, rec);
-      changed.push(rec);
+      touched.push(rec);
       lastStamp = Math.max(lastStamp, when);
       if (cur) updated++; else if (!rec.deleted) added++;
     }
-    await persist(changed);
+    await persist(touched);
+    if (touched.length) changed();
     return { added, updated, kind: data.kind };
   }
 
@@ -129,6 +150,7 @@
 
   root.Store = {
     load, all, get, put, putMany, createdOf, del, uid, household, device, setDevice, exportData, importData, wipe,
+    rawAll, raw, applyRemote, syncState, setSyncState, stamp, onChange: f => changeHooks.push(f),
     onError: f => listeners.push(f)
   };
 })(typeof window !== 'undefined' ? window : globalThis);

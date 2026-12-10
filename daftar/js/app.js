@@ -164,6 +164,8 @@
   /* On a computer, Esc closes the open sheet like the phone's back button. */
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && (sheetOpen || pickerEl || calcEl || tilesHeld) && !e.defaultPrevented) { e.preventDefault(); history.back(); } });
   window.addEventListener('popstate', () => {
+    /* Changes that came from another device while a sheet was open show once it closes. */
+    setTimeout(() => { if (S.renderLater && !sheetOpen && !calcEl && !pickerEl) { S.renderLater = false; render(); } }, 0);
     if (ignorePop) {
       ignorePop--;
       if (!ignorePop && afterClose) { const run = afterClose; afterClose = null; run(); }
@@ -1424,8 +1426,8 @@
     return { ...recurringDue({ day: p.day, nextMonth: p.nextMonth }), total };
   }
   const setPlan = patch => Store.put({ ...hh(), fundPlan: { ...fundPlan(), ...patch } });
-  function postDistribution(date, rows, accountId) {
-    rows.filter(r => r.amount > 0).forEach(r => Store.put({ type: 'fundmove', fundId: r.fundId, amount: r.amount, accountId: accountId || null, date, note: 'التوزيع الشهري', plan: monthKey(date) }));
+  function postDistribution(date, rows, accountId, auto) {
+    rows.filter(r => r.amount > 0).forEach(r => Store.put({ ...(auto ? { id: `fundmove_plan_${r.fundId}_${monthKey(date)}` } : {}), type: 'fundmove', fundId: r.fundId, amount: r.amount, accountId: accountId || null, date, note: 'التوزيع الشهري', plan: monthKey(date) }));
   }
   /* In automatic mode every due month is split as soon as the app opens, while the savings account can cover it. */
   function runFundPlan() {
@@ -1434,7 +1436,7 @@
     let posted = 0, next = p.nextMonth, waiting = false;
     for (const date of due.dates) {
       if (noFunds(savingsAccount(), due.total)) { waiting = true; break; }
-      postDistribution(date, planFunds().map(f => ({ fundId: f.id, amount: Number(f.monthly) })), savingsAccount());
+      postDistribution(date, planFunds().map(f => ({ fundId: f.id, amount: Number(f.monthly) })), savingsAccount(), true);
       posted += due.total;
       next = shiftMonth(date.slice(0, 7), 1);
     }
@@ -1690,12 +1692,13 @@
       ${sec('lock', '🔒', 'قفل التطبيق', d.pinHash ? 'مقفول برقم سري' : 'مفتوح', `<div class="stack"><div class="btnrow">${d.pinHash ? '<button class="btn ghost" data-a="setPin">غيّر الرقم</button><button class="btn danger" data-a="removePin">شيل القفل</button>' : '<button class="btn" data-a="setPin">اقفل برقم سري</button>'}</div>
         <p class="muted small" style="margin:0">الرقم السري بيقفل الشاشة بس، ومفيش طريقة نرجّعه لو نسيته غير مسح بيانات التطبيق.</p></div>`)}
       ${!Native ? '' : sec('rem', '🔔', 'التنبيهات', r.on ? `شغالة · ${esc(timeText(r.hour, r.minute))}` : 'مقفولة', remindersForm())}
+      ${(() => { const x = syncSection(); return x ? sec('sync', '☁️', 'المزامنة على النت', x.sub, x.body) : ''; })()}
       ${sec('backup', '💾', 'النسخ الاحتياطي', lastB, `<div class="stack"><p class="small muted" style="margin:0">بياناتك على الموبايل ده بس. لو مسحت التطبيق أو غيّرت الموبايل من غير نسخة، هتضيع.</p>
         <div class="btnrow"><button class="btn" data-a="exportBackup">💾 خد نسخة كاملة</button><button class="btn ghost" data-a="importFile">♻️ استرجع نسخة</button></div>
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.27</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.28</p>`;
   };
 
   V.outings = () => {
@@ -1773,6 +1776,7 @@
         <label class="f">ميزانية الشهر (اختياري)<input name="budget" inputmode="decimal" placeholder="13000"></label>
         <button class="btn block">يلا نبدأ</button>
       </form>
+      ${syncE && syncE.ready() ? `<button class="btn ghost block" style="margin-top:12px" data-a="syncAuth" data-m="in">☁️ عندي حساب مزامنة، هات بياناتي</button>` : ''}
       <div class="btnrow" style="margin-top:12px"><button class="btn ghost" data-a="importFile">استرجع نسخة احتياطية</button><button class="btn ghost" data-a="demo">جرّب ببيانات تجريبية</button></div>`;
   }
 
@@ -1949,9 +1953,10 @@
           waiting.push(recurringName(r));
           break;
         }
+        /* The same id on every device: if two phones post this month's bill before syncing, it's still one record. */
         Store.put(transfer
-          ? { type: 'tx', kind: 'transfer', amount: r.amount, catId: null, accountId: r.accountId, toAccountId: r.toAccountId, date, note: r.note || '', source: 'recurring', recurringId: r.id, auto: true }
-          : { type: 'tx', kind: r.kind, amount: r.amount, catId: r.catId, accountId: r.accountId || null, date, note: r.note || '', source: 'recurring', recurringId: r.id, auto: true });
+          ? { id: `tx_rec_${r.id}_${date}`, type: 'tx', kind: 'transfer', amount: r.amount, catId: null, accountId: r.accountId, toAccountId: r.toAccountId, date, note: r.note || '', source: 'recurring', recurringId: r.id, auto: true }
+          : { id: `tx_rec_${r.id}_${date}`, type: 'tx', kind: r.kind, amount: r.amount, catId: r.catId, accountId: r.accountId || null, date, note: r.note || '', source: 'recurring', recurringId: r.id, auto: true });
         posted++;
       }
       if (next && next !== r.nextDate) Store.put({ ...r, nextDate: next, nextMonth: next.slice(0, 7) });
@@ -2175,6 +2180,7 @@
     scanSms();
     if (!sheetOpen && !calcEl) render();
     quickAdd();
+    if (syncE) syncE.schedule(300);
   }
   function quickAdd() {
     if (Native && Native.consumeQuickAdd && Native.consumeQuickAdd() && Store.household()) txSheet();
@@ -3133,6 +3139,128 @@
     return [`🍕 حساب ${o.title}`, '', ...(o.items || []).map(i => `• ${i.name}${i.qty > 1 ? ' ×' + i.qty : ''}: ${moneyText(i.price * i.qty)}`), '',
       `الخدمة: ${moneyText(c.service)}`, `الضريبة: ${moneyText(c.tax)}`, `الإجمالي: ${moneyText(c.total)}`, '',
       ...(o.people || []).map(p => `${p.name}: ${moneyText(c.shares[p.id])}${p.paid ? ' ✓' : ''}`)].join('\n');
+  }
+
+  /* ---------- online sync (an account, then everything stays in step by itself) ---------- */
+  let syncE = null;
+  const SYNC_ERR = {
+    invalid_credentials: 'الإيميل أو كلمة السر غلط', invalid_grant: 'الإيميل أو كلمة السر غلط',
+    email_not_confirmed: 'لازم تأكد الإيميل الأول بالكود اللي اتبعتلك', otp_expired: 'الكود غلط أو خلص وقته. اطلب كود جديد',
+    weak_password: 'كلمة السر ضعيفة، خليها 8 حروف أو أكتر', offline: 'مفيش نت دلوقتي. جرّب لما النت يرجع',
+    'wrong-key': 'كلمة السر دي مش بتفتح البيانات اللي على النت', over_email_send_rate_limit: 'استنى شوية قبل ما تطلب كود تاني',
+    over_request_rate_limit: 'محاولات كتير. استنى دقيقة وجرّب تاني', user_already_exists: 'الإيميل ده عليه حساب. اختار «عندي حساب»',
+    validation_failed: 'الإيميل مكتوب غلط', email_address_invalid: 'الإيميل مكتوب غلط', 'key-changed': 'كلمة السر اتغيرت من جهاز تاني. ادخل بالجديدة'
+  };
+  const syncErr = e => SYNC_ERR[e && e.code] || SYNC_ERR[e && e.message] || ('حصلت مشكلة: ' + ((e && e.message) || ''));
+  const inEn = () => !!(window.I18N && I18N.lang === 'en');
+  function ago(ms) {
+    const m = Math.round((Date.now() - (ms || 0)) / 60000), h = Math.round(m / 60), d = Math.round(m / 1440);
+    if (inEn()) return !ms ? 'not yet' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${h} h ago` : `${d} d ago`;
+    return !ms ? 'لسه' : m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${h} ساعة` : `من ${d} يوم`;
+  }
+  function syncLine(st) {
+    if (!st.signedIn) return 'مقفولة · بياناتك على الجهاز ده بس';
+    if (st.needLogin) return '🔑 محتاج تدخل حسابك تاني';
+    if (st.running) return '⏳ بيزامن…';
+    if (st.error === 'offline') return `مفيش نت · هيزامن لوحده لما يرجع${st.pending ? ` · ${st.pending} تغيير مستني` : ''}`;
+    if (st.error) return '⚠ المزامنة وقفت، جرّب تاني';
+    return `✓ متزامن ${ago(st.lastSync)}${st.pending ? ` · ${st.pending} تغيير مستني` : ''}`;
+  }
+  const CONFLICT_FIELD = { amount: 'المبلغ', note: 'الملاحظة', name: 'الاسم', date: 'التاريخ', catId: 'البند', accountId: 'الحساب', person: 'الاسم', title: 'العنوان', budget: 'الميزانية', opening: 'الرصيد', '*': 'المسح' };
+  const conflictVal = (field, v) => v === undefined || v === null || v === '' ? '—' : v === 'deleted' ? 'اتمسح' : v === 'kept' ? 'فضل موجود'
+    : field === 'amount' || field === 'opening' || field === 'budget' ? moneyText(v) : field === 'catId' ? catOf(v).name : field === 'accountId' ? ((Store.get(v) || {}).name || '—') : typeof v === 'object' ? '…' : String(v);
+  function syncSection() {
+    const st = syncE ? syncE.status() : { ready: false };
+    if (!st.ready) return '';
+    const body = !st.signedIn ? `<div class="stack"><p class="small muted" style="margin:0">اعمل حساب، وكل اللي بتسجله يتزامن لوحده على موبايلك وكمبيوترك. بياناتك بتتقفل على جهازك بكلمة السر قبل ما تطلع، ومحدش يقدر يقراها غيرك.</p>
+        <div class="btnrow"><button class="btn" data-a="syncAuth" data-m="up">اعمل حساب</button><button class="btn ghost" data-a="syncAuth" data-m="in">عندي حساب</button></div></div>`
+      : `<div class="stack"><p class="small" style="margin:0">${esc(st.email)}<br><span class="muted">${esc(syncLine(st))}</span></p>
+        ${st.needLogin ? `<button class="btn block" data-a="syncAuth" data-m="in">ادخل تاني</button>` : `<button class="btn block" data-a="syncNow">☁️ زامن دلوقتي</button>`}
+        ${st.conflicts.length ? `<details class="sync-conf"><summary class="small">اتعدّل على جهازين في نفس الوقت (${st.conflicts.length}) · اتاخد الأحدث</summary>
+          <div class="stack" style="margin-top:8px">${st.conflicts.map((c, i) => {
+            const rec = Store.raw(c.id) || {};
+            const what = rec.note || rec.name || rec.person || rec.title || '';
+            const f = c.field.split('.')[0];
+            const canBack = c.field === '*' ? c.kept === 'deleted' : !/[.[]/.test(c.field);
+            const fn = CONFLICT_FIELD[f] || f, kv = conflictVal(f, c.kept), ov = conflictVal(f, c.other);
+            const line = inEn() ? `${fn}${what ? ` of «${what}»` : ''}: kept ${kv} instead of ${ov}` : `${fn}${what ? ` في «${what}»` : ''}: اتاخد ${kv} بدل ${ov}`;
+            return `<div class="small">${esc(line)}
+              ${canBack ? `<button class="linkbtn" data-a="syncRestore" data-i="${i}">رجّع ${esc(conflictVal(f, c.other))}</button>` : ''}</div>`;
+          }).join('')}<button class="linkbtn" data-a="syncClearConf">تمام، شيل القايمة دي</button></div></details>` : ''}
+        <div class="btnrow"><button class="btn ghost" data-a="syncPw">غيّر كلمة السر</button><button class="btn ghost" data-a="syncOut">اطلع من الحساب</button></div></div>`;
+    return { sub: st.signedIn ? `${st.email} · ${syncLine(st).replace(/^✓ /, '')}` : 'مقفولة', body };
+  }
+  function syncAuthSheet(mode, email) {
+    const up = mode === 'up';
+    openSheet(up ? 'حساب جديد للمزامنة' : 'ادخل حسابك', `<form data-f="syncAuth" data-m="${up ? 'up' : 'in'}" class="stack">
+      <label class="f">الإيميل<input name="email" type="email" inputmode="email" autocomplete="username" required value="${esc(email || '')}" dir="ltr"></label>
+      <label class="f">كلمة السر<input name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" required minlength="8" dir="ltr"></label>
+      ${up ? `<label class="f">اكتبها تاني<input name="password2" type="password" autocomplete="new-password" required dir="ltr"></label>
+      <p class="small muted" style="margin:0">🔐 كلمة السر دي هي اللي بتقفل بياناتك قبل ما تطلع على النت، فمحدش يقدر يقراها، ولا حتى صاحب السيرفر. لو نسيتها، النسخة اللي على النت مش هتتفتح، بس اللي على أجهزتك هيفضل سليم ويترفع تاني.</p>` : ''}
+      <button class="btn block">${up ? 'اعمل الحساب' : 'ادخل'}</button>
+      ${up ? '' : `<button type="button" class="linkbtn" data-a="syncForgot">نسيت كلمة السر؟</button>`}
+    </form>`);
+  }
+  function syncCodeSheet(email, kind, password) {
+    S.syncPw = password || S.syncPw || '';
+    const rec = kind === 'recovery';
+    openSheet(rec ? 'كلمة سر جديدة' : 'أكّد الإيميل', `<form data-f="syncCode" data-k="${kind}" data-e="${esc(email)}" class="stack">
+      <p class="small" style="margin:0">بعتنا كود من 6 أرقام على <b dir="ltr">${esc(email)}</b>. لو مش لاقيه، بص في الـ Spam.</p>
+      <label class="f">الكود<input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="8" dir="ltr" style="letter-spacing:6px;text-align:center;font-size:20px"></label>
+      ${rec ? `<label class="f">كلمة السر الجديدة<input name="password" type="password" autocomplete="new-password" required minlength="8" dir="ltr"></label>
+      <label class="f">اكتبها تاني<input name="password2" type="password" autocomplete="new-password" required dir="ltr"></label>
+      <p class="small muted" style="margin:0">⚠️ النسخة القديمة اللي على النت مقفولة بكلمة السر القديمة، فهتتمسح، والجهاز ده هيرفع بياناته من الأول. لو عندك جهاز تاني عليه حاجات مش هنا، ادخل منه بعد كده وهيرفعها هو كمان.</p>` : ''}
+      <button class="btn block">${rec ? 'غيّر كلمة السر' : 'أكّد'}</button>
+      <button type="button" class="linkbtn" data-a="syncResend" data-e="${esc(email)}" data-k="${kind}">ابعت كود تاني</button>
+    </form>`);
+  }
+  /* This device has its own data and so does the account: the user picks. */
+  function syncJoinSheet() {
+    openSheet('عندك بيانات هنا وعلى الحساب', `<div class="stack">
+      <p class="small" style="margin:0">الجهاز ده عليه بيانات، والحساب عليه بيانات من جهاز تاني. تحب تعمل إيه؟</p>
+      <button class="btn block" data-a="syncJoin" data-c="merge">🔀 ادمجهم مع بعض (الأحسن)</button>
+      <p class="xs muted" style="margin:-4px 0 4px">كل حاجة من الناحيتين تفضل. لو نفس الحاجة اتعدلت في الاتنين، الأحدث هو اللي يفضل.</p>
+      <button class="btn ghost block" data-a="syncJoin" data-c="server">☁️ خد اللي على الحساب بس</button>
+      <p class="xs muted" style="margin:-4px 0 4px">بيانات الجهاز ده تتمسح وتتبدل باللي على الحساب.</p>
+      <button class="btn ghost block" data-a="syncJoin" data-c="mine">📱 خلّي اللي على الجهاز ده بس</button>
+      <p class="xs muted" style="margin:-4px 0 0">اللي على الحساب يتمسح ويترفع مكانه اللي هنا.</p></div>`);
+    S.syncJoining = true;
+  }
+  /* Does this device hold anything the user made (more than the empty starting records)? */
+  const hasOwnData = () => Store.rawAll().some(r => !r.deleted && !['household', 'category', 'account'].includes(r.type))
+    || Store.all('account').length > 1 || Store.all('account').some(a => Number(a.opening));
+  async function afterLogin(res) {
+    closeSheet();
+    if (res.serverHas && hasOwnData()) return syncJoinSheet();
+    toast('☁️ اتوصلت. بيزامن…');
+    /* A fresh device (just the starting records) takes the account's data as it is, so nothing is doubled. */
+    if (res.serverHas) await syncE.firstJoin('server'); else await syncE.syncNow();
+    afterRemote();
+    toast('✓ المزامنة شغالة. أي حاجة تسجلها هتتزامن لوحدها', 3500);
+  }
+  function afterRemote() {
+    if (!window.__ready) return;
+    if (sheetOpen || calcEl || pickerEl) { S.renderLater = true; return; }
+    render(); pushReminders();
+  }
+  async function wipeKeepDevice() {
+    const d = Store.device(), st = Store.syncState();
+    await Store.wipe();
+    await Store.setDevice(d);
+    await Store.setSyncState(st);
+  }
+  function startSync() {
+    if (!window.Sync || !window.DAFTARI_SYNC) return;
+    syncE = Sync.Engine({ store: Store, config: window.DAFTARI_SYNC, onRemote: afterRemote, wipeLocal: wipeKeepDevice });
+    let lastNeed = false;
+    syncE.onStatus(st => {
+      if (st.needLogin && !lastNeed) toast(st.error === 'key-changed' ? '🔑 كلمة السر اتغيرت من جهاز تاني. ادخل بالجديدة من الإعدادات' : '🔑 المزامنة محتاجة تدخل حسابك تاني (من الإعدادات)', 5000);
+      lastNeed = st.needLogin;
+      if (S.route === 'settings' && !sheetOpen) render();
+    });
+    addEventListener('online', () => syncE.schedule(400));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - syncE.status().lastSync > 30000) syncE.schedule(300); });
+    setInterval(() => { if (document.visibilityState === 'visible') syncE.syncNow(); }, 5 * 60000);
   }
 
   /* ---------- native & files ---------- */
@@ -4269,6 +4397,40 @@
     },
     exportBackup() { shareFile(`daftari-backup-${today()}.txt`, Store.exportData()); Store.setDevice({ lastBackup: Date.now() }); render(); },
     importFile() { document.getElementById('importer').click(); },
+    syncAuth: d => syncAuthSheet(d.m),
+    syncNow: async () => { const st = await syncE.syncNow(); if (st.error) toast(st.error === 'offline' ? SYNC_ERR.offline : 'المزامنة وقفت: ' + st.error, 4000); else toast('✓ متزامن'); },
+    syncForgot() {
+      const email = (sheetRoot.querySelector('input[name=email]') || {}).value || '';
+      openSheet('نسيت كلمة السر', `<form data-f="syncForgot" class="stack"><label class="f">الإيميل<input name="email" type="email" required dir="ltr" value="${esc(email)}"></label><button class="btn block">ابعتلي كود</button></form>`);
+    },
+    async syncResend(d) {
+      try { if (d.k === 'recovery') await syncE.forgot(d.e); else await syncE.resend(d.e); toast('اتبعت كود جديد'); } catch (e) { toast(syncErr(e), 4000); }
+    },
+    async syncJoin(d) {
+      if (d.c !== 'merge' && !await confirmBox(d.c === 'server' ? 'بيانات الجهاز ده هتتمسح وتتبدل باللي على الحساب. متأكد؟' : 'اللي على الحساب هيتمسح ويترفع مكانه اللي على الجهاز ده. متأكد؟', 'أيوه', true)) return;
+      closeSheet(); S.syncJoining = false;
+      toast('⏳ بيزامن…');
+      try { await syncE.firstJoin(d.c); afterRemote(); toast('✓ المزامنة شغالة', 3000); } catch (e) { toast(syncErr(e), 4000); }
+    },
+    syncPw() {
+      openSheet('غيّر كلمة السر', `<form data-f="syncPw" class="stack"><label class="f">كلمة السر الحالية<input name="old" type="password" required autocomplete="current-password" dir="ltr"></label>
+        <label class="f">الجديدة<input name="password" type="password" required minlength="8" autocomplete="new-password" dir="ltr"></label>
+        <label class="f">اكتبها تاني<input name="password2" type="password" required autocomplete="new-password" dir="ltr"></label><button class="btn block">غيّر</button></form>`);
+    },
+    syncOut() {
+      openSheet('اطلع من الحساب', `<div class="stack"><p class="small" style="margin:0">المزامنة هتقف على الجهاز ده. ${syncE.status().pending ? `<b>${syncE.status().pending} تغيير لسه ما اترفعش وهيفضل على الجهاز ده بس.</b>` : 'كل حاجة مترفعة.'}</p>
+        <button class="btn block" data-a="syncOutGo" data-w="0">اطلع وسيب البيانات على الجهاز ده</button>
+        <button class="btn danger block" data-a="syncOutGo" data-w="1">اطلع وامسح البيانات من الجهاز ده</button></div>`);
+    },
+    async syncOutGo(d) {
+      if (d.w === '1' && !await confirmBox('كل البيانات هتتمسح من الجهاز ده (اللي على الحساب هيفضل). متأكد؟', 'امسح', true)) return;
+      await syncE.signOut(d.w === '1');
+      closeSheet();
+      if (d.w === '1') { location.hash = ''; location.reload(); return; }
+      toast('طلعت من الحساب'); render();
+    },
+    syncRestore(d) { if (syncE.restoreConflict(Number(d.i))) { toast('✓ رجعت القيمة التانية'); render(); } },
+    syncClearConf() { syncE.dismissConflicts(); render(); },
     async wipe() {
       if (!await confirmBox('هيتمسح كل حاجة من الموبايل ده ومفيش رجوع. متأكد؟', 'امسح كله', true)) return;
       await Store.wipe();
@@ -4449,6 +4611,51 @@
 
   /* ---------- form submits ---------- */
   const F = {
+    async syncAuth(v, form) {
+      const up = form.dataset.m === 'up';
+      if (up && v.password !== v.password2) return toast('كلمتين السر مش زي بعض');
+      if (v.password.length < 8) return toast(SYNC_ERR.weak_password);
+      const btn = form.querySelector('button.btn'); btn.disabled = true; btn.textContent = '⏳';
+      try {
+        if (up) {
+          const r = await syncE.signUp(v.email, v.password);
+          if (r.verify) return syncCodeSheet(v.email.trim().toLowerCase(), 'signup', v.password);
+          return afterLogin(r);
+        }
+        afterLogin(await syncE.signIn(v.email, v.password));
+      } catch (e) {
+        btn.disabled = false; btn.textContent = up ? 'اعمل الحساب' : 'ادخل';
+        if (e.code === 'email_not_confirmed') { await syncE.resend(v.email).catch(() => {}); return syncCodeSheet(v.email.trim().toLowerCase(), 'signup', v.password); }
+        toast(syncErr(e), 4500);
+      }
+    },
+    async syncCode(v, form) {
+      const email = form.dataset.e, kind = form.dataset.k;
+      const btn = form.querySelector('button.btn'); btn.disabled = true;
+      try {
+        if (kind === 'recovery') {
+          if (v.password !== v.password2) { btn.disabled = false; return toast('كلمتين السر مش زي بعض'); }
+          if (v.password.length < 8) { btn.disabled = false; return toast(SYNC_ERR.weak_password); }
+          await syncE.resetWith(email, v.code, v.password);
+          closeSheet(); toast('✓ كلمة السر اتغيرت. بيرفع بياناتك…');
+          await syncE.syncNow(); afterRemote(); toast('✓ المزامنة شغالة', 3000);
+          return;
+        }
+        const r = await syncE.verify(email, v.code, S.syncPw);
+        S.syncPw = '';
+        afterLogin(r);
+      } catch (e) { btn.disabled = false; toast(syncErr(e), 4500); }
+    },
+    async syncForgot(v) {
+      try { await syncE.forgot(v.email); syncCodeSheet(v.email.trim().toLowerCase(), 'recovery'); } catch (e) { toast(syncErr(e), 4500); }
+    },
+    async syncPw(v, form) {
+      if (v.password !== v.password2) return toast('كلمتين السر مش زي بعض');
+      if (v.password.length < 8) return toast(SYNC_ERR.weak_password);
+      const btn = form.querySelector('button.btn'); btn.disabled = true;
+      try { await syncE.changePassword(v.old, v.password); closeSheet(); toast('✓ كلمة السر اتغيرت'); }
+      catch (e) { btn.disabled = false; toast(e.name === 'OperationError' ? 'كلمة السر الحالية غلط' : syncErr(e), 4500); }
+    },
     createHousehold(v) {
       const budget = v.budget ? minorOf(v.budget) : 0;
       if (budget === null) return toast('الميزانية لازم تكون رقم');
@@ -5185,12 +5392,18 @@
   Store.load().then(() => {
     applyTheme(Store.device().theme);
     showLock();
-    if (Store.household()) runRecurring();
+    startSync();
     scanSms();
     render();
-    pushReminders();
-    quickAdd();
     window.__ready = true;
+    /* With sync on, what other devices did comes in first (a few seconds at most), so repeating bills aren't posted twice. */
+    const first = syncE && syncE.signedIn() ? Promise.race([syncE.syncNow(), new Promise(r => setTimeout(r, 4000))]) : Promise.resolve();
+    first.then(() => {
+      if (Store.household()) runRecurring();
+      if (!sheetOpen && !calcEl) render();
+      pushReminders();
+      quickAdd();
+    });
   }).catch(() => {
     app.innerHTML = '<div class="card empty"><b>مش قادر أفتح قاعدة البيانات</b>جرّب تقفل التطبيق وتفتحه تاني.</div>';
   });
