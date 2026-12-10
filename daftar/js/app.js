@@ -108,6 +108,16 @@
     const name = Store.get(id).name;
     return max === 0 ? `مفيش فلوس في ${name}` : `مفيش فلوس كفاية في ${name}: رصيده ${moneyText(max)} بس`;
   };
+  /* Accounts (not cards or loans) that would drop below zero if transaction `oldId` became `rec` (null = deleted). */
+  const wouldGoNegative = (oldId, rec) => {
+    const old = oldId ? Store.get(oldId) : null;
+    const ids = new Set([old && old.accountId, old && old.toAccountId, rec && rec.accountId, rec && rec.toAccountId].filter(Boolean));
+    const moves = Store.all('fundmove');
+    const after = allTx().filter(t => t.id !== oldId).concat(rec ? [rec] : []);
+    return [...ids].map(id => Store.get(id)).filter(a => a && !isLiability(a.kind))
+      .filter(a => accountBalance(a, after, moves) < 0 && accountBalance(a, after, moves) < balanceOf(a.id))
+      .map(a => `${a.name} (${moneyText(accountBalance(a, after, moves))})`);
+  };
   const accLabel = a => `${a.name} (${moneyText(balanceOf(a.id))})`;
   /* Accounts money can really move through when lending or repaying. */
   const debtAccOpts = sel => accounts().filter(a => ['cash', 'debit', 'wallet'].includes(a.kind) || a.id === sel)
@@ -643,7 +653,11 @@
     if (f.min) list = list.filter(t => t.amount >= f.min);
     if (f.max) list = list.filter(t => t.amount <= f.max);
     const q = Parse.norm(S.txQuery.trim());
-    if (q) list = list.filter(t => Parse.norm((t.note || '') + ' ' + catOf(t.catId).name).includes(q));
+    /* Search the note, the item, the account, and the amount («18000», «١٨٬٠٠٠» or «18,000»). */
+    const qNum = q.replace(/[,\s٬]/g, '');
+    const accName = id => (id && Store.get(id) || {}).name || '';
+    if (q) list = list.filter(t => Parse.norm([t.note || '', catOf(t.catId).name, accName(t.accountId), accName(t.toAccountId)].join(' ')).includes(q)
+      || (/^\d+(\.\d+)?$/.test(qNum) && String(t.amount / 100).startsWith(qNum)));
     return { list, scoped };
   }
 
@@ -682,7 +696,7 @@
     const searching = S.txSearch || S.txQuery;
     return `${topbar('المصاريف', false, `<div class="row" style="gap:8px"><button class="iconbtn ${searching ? 'on' : ''}" data-a="txSearchToggle" aria-label="بحث">🔍</button><button class="iconbtn" data-a="txViewToggle" aria-label="${S.txView === 'cal' ? 'اعرضها قايمة' : 'اعرضها كالندر'}">${S.txView === 'cal' ? '☰' : '📅'}</button><button class="iconbtn" data-a="filterSheet" aria-label="فلتر">${svg('filter')}${active ? '<span class="dot"></span>' : ''}</button></div>`)}
       ${allMode ? '<div class="notice info" style="margin:0 0 12px"><span>🔎</span><span class="grow">بتدوّر في كل الشهور. <button data-a="clearAll">ارجع للشهر</button></span></div>' : periodBar()}
-      ${searching ? `<input class="search" type="search" placeholder="دوّر في المصاريف" aria-label="بحث" value="${esc(S.txQuery)}" data-input="txQuery" ${S.txSearch === 'focus' ? 'autofocus' : ''}>` : ''}
+      ${searching ? `<input class="search" type="search" placeholder="دوّر بالاسم أو المبلغ أو الحساب" aria-label="بحث" value="${esc(S.txQuery)}" data-input="txQuery" ${S.txSearch === 'focus' ? 'autofocus' : ''}>` : ''}
       <div class="chips"><button class="chip ${!S.txCat ? 'on' : ''}" data-a="txCat" data-id="">كل البنود</button>${usedCats.map(id => `<button class="chip ${S.txCat === id ? 'on' : ''}" data-a="txCat" data-id="${esc(id)}">${esc(catOf(id).emoji)} ${esc(catOf(id).name)}</button>`).join('')}</div>
       ${tags.length ? `<div class="chips">${tags.map(t => `<button class="chip ${S.txTag === t ? 'on' : ''}" data-a="txTag" data-id="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
       ${S.txView === 'cal' ? calendarView(list) : `${list.length ? `<div class="stat2"><div class="stat"><div class="muted small">مصاريف</div><div class="v">${money(outTotal)}</div></div><div class="stat"><div class="muted small">دخل</div><div class="v">${money(inTotal)}</div></div></div>${groupedTx(list)}` : `<div class="card empty"><b>مفيش حاجة هنا</b>مفيش عمليات مسجلة بالفلتر ده</div>`}`}`;
@@ -1681,7 +1695,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.26</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.27</p>`;
   };
 
   V.outings = () => {
@@ -3683,7 +3697,8 @@
     },
     async delTx(d) {
       const t = Store.get(d.id);
-      if (!t || !await confirmBox('تحذف العملية دي؟', 'احذف', true)) return;
+      const neg = t ? wouldGoNegative(t.id, null) : [];
+      if (!t || !await confirmBox('تحذف العملية دي؟' + (neg.length ? ` تحذير: رصيد ${neg.join('، ')} هيبقى بالسالب.` : ''), 'احذف', true)) return;
       if (t.commitmentId) {
         const c = Store.get(t.commitmentId);
         if (c) { c.paidLog = (c.paidLog || []).filter(x => x.txId !== t.id); Store.put(c); pushReminders(); }
@@ -4442,7 +4457,7 @@
       createHousehold({ ...v, budget, cash });
       go('home'); render();
     },
-    saveTx(v, form) {
+    async saveTx(v, form) {
       const amount = minorOf(v.amount);
       if (!amount || amount <= 0) { toast('اكتب المبلغ'); form.elements.amount.focus(); return; }
       const id = form.dataset.id;
@@ -4467,6 +4482,11 @@
           if (short) return toast(short, 4000);
         }
         Object.assign(rec, { catId: v['cat_' + v.kind] || (v.kind === 'income' ? 'otherin' : 'other'), accountId: v.account || null, toAccountId: null});
+      }
+      /* Lowering or moving an old income can leave an account below zero: say so first. */
+      if (id) {
+        const neg = wouldGoNegative(id, rec);
+        if (neg.length && !await confirmBox(`بالتعديل ده رصيد ${neg.join('، ')} هيبقى بالسالب. تحفظ برضه؟`, 'احفظ')) return;
       }
       if (form._newPhoto || form._removePhoto) {
         if (form.dataset.photo) Store.del(form.dataset.photo);

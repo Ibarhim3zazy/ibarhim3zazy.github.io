@@ -194,7 +194,7 @@
     const good = candidates.filter(c => !c.isBalance).sort((a, b) => a.index - b.index);
     if (good.length) res.amount = Math.round(good[0].v * 100);
 
-    const incoming = /(credited|deposit|received|refund|salary|payroll|ايداع|اضافه|استلام|تحويل وارد|وارد|استرداد|تم اضافه)/.test(n);
+    const incoming = /(credited|deposit|received|refund|salary|payroll|ايداع|اضافه|استلام|استلمت|وصلك|وصلتك|جالك|تحويل وارد|وارد|استرداد|تم اضافه)/.test(n);
     const outgoing = /(debited|deducted|purchase|withdraw|spent|paid|payment|sent|خصم|شراء|سحب|دفع|تحويل صادر|سداد|ارسال)/.test(n);
     if (incoming && !outgoing) res.kind = 'income';
 

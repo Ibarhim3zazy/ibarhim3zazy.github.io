@@ -1741,7 +1741,11 @@
     "عليه دين": "owes",
     "ضفت": "Added",
     "شيلت": "Removed",
-    "اللي دفع الحساب:": "Bill paid by:"
+    "اللي دفع الحساب:": "Bill paid by:",
+    "دوّر بالاسم أو المبلغ أو الحساب": "Search by name, amount or account",
+    "بالتعديل ده رصيد": "With this change the balance of",
+    "هيبقى بالسالب. تحفظ برضه؟": "will go below zero. Save anyway?",
+    "تحفظ برضه؟": "Save anyway?"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
