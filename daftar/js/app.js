@@ -151,6 +151,8 @@
     ignorePop++;
     history.back();
   }
+  /* On a computer, Esc closes the open sheet like the phone's back button. */
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (sheetOpen || pickerEl || calcEl) && !e.defaultPrevented) { e.preventDefault(); history.back(); } });
   window.addEventListener('popstate', () => {
     if (ignorePop) {
       ignorePop--;
@@ -1679,7 +1681,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.20</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.21</p>`;
   };
 
   V.outings = () => {
@@ -4973,7 +4975,7 @@
     nav.hidden = !show;
     if (!show) return;
     const a = (r, ic, t) => `<a href="#/${r}" class="${S.route === r ? 'on' : ''}" ${S.route === r ? 'aria-current="page"' : ''}>${svg(ic)}<span>${t}</span></a>`;
-    nav.innerHTML = `<div class="in">${a('home', 'home', 'الرئيسية')}${a('txs', 'list', 'المصاريف')}<button class="add" data-a="addTx" aria-label="سجّل عملية">+</button>${a('reports', 'chart', 'التقارير')}${a('more', 'more', 'المزيد')}</div>`;
+    nav.innerHTML = `<div class="in"><div class="brand">📒 دفتري</div>${a('home', 'home', 'الرئيسية')}${a('txs', 'list', 'المصاريف')}<button class="add" data-a="addTx" aria-label="سجّل عملية">+<span class="lbl">سجّل عملية</span></button>${a('reports', 'chart', 'التقارير')}${a('more', 'more', 'المزيد')}</div>`;
   }
 
   /* Swiping sideways moves between the page's tabs, wrapping around at both ends. In right-to-left order, a swipe
