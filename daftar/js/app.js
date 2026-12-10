@@ -1698,7 +1698,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.28</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.29</p>`;
   };
 
   V.outings = () => {
@@ -3249,8 +3249,30 @@
     await Store.setDevice(d);
     await Store.setSyncState(st);
   }
+  /* The «forgot password» email link opens the web copy with a one-time sign-in in the address (#access_token=…&type=recovery). */
+  function takeAuthLink() {
+    const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (!h.get('access_token') && !h.get('error_code')) return;
+    history.replaceState(null, '', location.pathname + location.search + '#/settings');
+    if (h.get('error_code')) { S.syncLinkErr = h.get('error_code') === 'otp_expired' ? 'اللينك ده خلص وقته أو اتستخدم قبل كده. اطلب لينك جديد' : 'اللينك ده مش شغال. اطلب لينك جديد'; return; }
+    if (h.get('type') !== 'recovery') return;
+    let email = '', id = '';
+    try { const p = JSON.parse(atob(h.get('access_token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); email = p.email || ''; id = p.sub || ''; } catch (e) { }
+    S.syncRecovery = { email, session: { access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), user: { id } } };
+  }
+  function syncNewPwSheet() {
+    const r = S.syncRecovery; if (!r) return;
+    openSheet('كلمة سر جديدة', `<form data-f="syncNewPw" class="stack">
+      <p class="small" style="margin:0">للحساب <b dir="ltr">${esc(r.email)}</b></p>
+      <label class="f">كلمة السر الجديدة<input name="password" type="password" autocomplete="new-password" required minlength="8" dir="ltr"></label>
+      <label class="f">اكتبها تاني<input name="password2" type="password" autocomplete="new-password" required dir="ltr"></label>
+      <p class="small muted" style="margin:0">⚠️ النسخة القديمة اللي على النت مقفولة بكلمة السر القديمة، فهتتمسح. بعد كده ادخل بكلمة السر الجديدة على موبايلك وكمبيوترك، وهما هيرفعوا بياناتهم تاني.</p>
+      <button class="btn block">غيّر كلمة السر</button>
+    </form>`);
+  }
   function startSync() {
     if (!window.Sync || !window.DAFTARI_SYNC) return;
+    takeAuthLink();
     syncE = Sync.Engine({ store: Store, config: window.DAFTARI_SYNC, onRemote: afterRemote, wipeLocal: wipeKeepDevice });
     let lastNeed = false;
     syncE.onStatus(st => {
@@ -4401,7 +4423,7 @@
     syncNow: async () => { const st = await syncE.syncNow(); if (st.error) toast(st.error === 'offline' ? SYNC_ERR.offline : 'المزامنة وقفت: ' + st.error, 4000); else toast('✓ متزامن'); },
     syncForgot() {
       const email = (sheetRoot.querySelector('input[name=email]') || {}).value || '';
-      openSheet('نسيت كلمة السر', `<form data-f="syncForgot" class="stack"><label class="f">الإيميل<input name="email" type="email" required dir="ltr" value="${esc(email)}"></label><button class="btn block">ابعتلي كود</button></form>`);
+      openSheet('نسيت كلمة السر', `<form data-f="syncForgot" class="stack"><label class="f">الإيميل<input name="email" type="email" required dir="ltr" value="${esc(email)}"></label><button class="btn block">${window.DAFTARI_SYNC.codes ? 'ابعتلي كود' : 'ابعتلي لينك'}</button></form>`);
     },
     async syncResend(d) {
       try { if (d.k === 'recovery') await syncE.forgot(d.e); else await syncE.resend(d.e); toast('اتبعت كود جديد'); } catch (e) { toast(syncErr(e), 4000); }
@@ -4647,7 +4669,23 @@
       } catch (e) { btn.disabled = false; toast(syncErr(e), 4500); }
     },
     async syncForgot(v) {
-      try { await syncE.forgot(v.email); syncCodeSheet(v.email.trim().toLowerCase(), 'recovery'); } catch (e) { toast(syncErr(e), 4500); }
+      try {
+        await syncE.forgot(v.email);
+        if (window.DAFTARI_SYNC.codes) return syncCodeSheet(v.email.trim().toLowerCase(), 'recovery');
+        openSheet('نسيت كلمة السر', `<div class="stack"><p class="small" style="margin:0">بعتنا لينك على <b dir="ltr">${esc(v.email.trim().toLowerCase())}</b>. افتحه من أي جهاز، هيفتح صفحة التطبيق على النت تكتب فيها كلمة سر جديدة. بعد كده ارجع هنا وادخل بيها.</p><p class="xs muted" style="margin:0">لو مش لاقيه، بص في الـ Spam.</p><button class="btn block" data-a="syncAuth" data-m="in">ادخل بكلمة السر الجديدة</button></div>`);
+      } catch (e) { toast(syncErr(e), 4500); }
+    },
+    async syncNewPw(v, form) {
+      if (v.password !== v.password2) return toast('كلمتين السر مش زي بعض');
+      if (v.password.length < 8) return toast(SYNC_ERR.weak_password);
+      const r = S.syncRecovery; if (!r) return closeSheet();
+      const btn = form.querySelector('button.btn'); btn.disabled = true; btn.textContent = '⏳';
+      try {
+        await syncE.resetWith(r.email, r.session, v.password);
+        S.syncRecovery = null; closeSheet();
+        await syncE.syncNow(); afterRemote();
+        toast('✓ كلمة السر اتغيرت. ادخل بيها على أجهزتك التانية', 5000);
+      } catch (e) { btn.disabled = false; btn.textContent = 'غيّر كلمة السر'; toast(e.code === 'bad_jwt' || e.status === 401 ? 'اللينك ده خلص وقته. اطلب لينك جديد' : syncErr(e), 5000); }
     },
     async syncPw(v, form) {
       if (v.password !== v.password2) return toast('كلمتين السر مش زي بعض');
@@ -5398,6 +5436,8 @@
     window.__ready = true;
     /* With sync on, what other devices did comes in first (a few seconds at most), so repeating bills aren't posted twice. */
     const first = syncE && syncE.signedIn() ? Promise.race([syncE.syncNow(), new Promise(r => setTimeout(r, 4000))]) : Promise.resolve();
+    if (S.syncLinkErr) { toast(S.syncLinkErr, 6000); S.syncLinkErr = ''; }
+    if (S.syncRecovery) syncNewPwSheet();
     first.then(() => {
       if (Store.household()) runRecurring();
       if (!sheetOpen && !calcEl) render();

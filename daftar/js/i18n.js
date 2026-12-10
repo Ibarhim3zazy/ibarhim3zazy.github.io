@@ -1834,7 +1834,17 @@
     "✓ كلمة السر اتغيرت. بيرفع بياناتك…": "✓ Password changed. Uploading your data…",
     "✓ كلمة السر اتغيرت": "✓ Password changed",
     "كلمة السر الحالية غلط": "The current password is wrong",
-    "☁️ عندي حساب مزامنة، هات بياناتي": "☁️ I have a sync account, get my data"
+    "☁️ عندي حساب مزامنة، هات بياناتي": "☁️ I have a sync account, get my data",
+    "اللينك ده خلص وقته أو اتستخدم قبل كده. اطلب لينك جديد": "This link expired or was already used. Ask for a new one",
+    "اللينك ده مش شغال. اطلب لينك جديد": "This link doesn't work. Ask for a new one",
+    "اللينك ده خلص وقته. اطلب لينك جديد": "This link expired. Ask for a new one",
+    "للحساب": "For the account",
+    "⚠️ النسخة القديمة اللي على النت مقفولة بكلمة السر القديمة، فهتتمسح. بعد كده ادخل بكلمة السر الجديدة على موبايلك وكمبيوترك، وهما هيرفعوا بياناتهم تاني.": "⚠️ The old online copy is locked with the old password, so it will be cleared. Then sign in with the new password on your phone and computer, and they'll upload their data again.",
+    "ابعتلي لينك": "Send me a link",
+    "بعتنا لينك على": "We sent a link to",
+    "افتحه من أي جهاز، هيفتح صفحة التطبيق على النت تكتب فيها كلمة سر جديدة. بعد كده ارجع هنا وادخل بيها.": "Open it on any device: it opens the app's web page where you set a new password. Then come back here and sign in with it.",
+    "ادخل بكلمة السر الجديدة": "Sign in with the new password",
+    "✓ كلمة السر اتغيرت. ادخل بيها على أجهزتك التانية": "✓ Password changed. Sign in with it on your other devices"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

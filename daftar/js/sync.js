@@ -145,7 +145,8 @@
       opts = opts || {};
       const headers = { apikey: cfg.key, 'Content-Type': 'application/json' };
       const token = opts.anon ? null : st.access;
-      headers.Authorization = 'Bearer ' + (token || cfg.key);
+      /* New-style keys (sb_…) aren't tokens: send them only as apikey. */
+      if (token || !/^sb_/.test(cfg.key)) headers.Authorization = 'Bearer ' + (token || cfg.key);
       let res;
       try {
         res = await fetch(cfg.url + path, { method: opts.method || 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -377,9 +378,11 @@
     }
     async function forgot(email) { await api.call('/auth/v1/recover', { email: email.trim().toLowerCase() }, { anon: true }); }
     /* A new password after "forgot": the old server copy can't be opened any more, so it's cleared and this device uploads again. */
+    /* code: the emailed code (test server), or a session from the emailed link (the real server). */
     async function resetWith(email, code, newPw) {
       email = email.trim().toLowerCase();
-      await verify(email, code, null, 'recovery');
+      if (code && typeof code === 'object') { api.setSession(code); if (code.user && code.user.id) st.userId = code.user.id; }
+      else await verify(email, code, null, 'recovery');
       await api.call('/auth/v1/user', { password: await authSecret(email, newPw) }, { method: 'PUT' });
       await api.rpc('daftari_reset');
       const dk = await newDataKey();
