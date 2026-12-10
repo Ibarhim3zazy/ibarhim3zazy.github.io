@@ -605,7 +605,8 @@
     const openDebts = peopleSummary().filter(p => p.mine || p.theirs).length + Store.all('debt').filter(d => d.fundId && debtRemaining(d) > 0).length;
     const sms = pendingSms();
     const d = Store.device();
-    const backupOld = allTx().length > 5 && (!d.lastBackup || Date.now() - d.lastBackup > 14 * 864e5);
+    /* With sync working, the data already lives on the account too: no «take a backup» nagging. */
+    const backupOld = !syncedOk() && allTx().length > 5 && (!d.lastBackup || Date.now() - d.lastBackup > 14 * 864e5);
     const notices = [];
     if (sms.length) notices.push(`<div class="notice info"><span>🏦</span><span class="grow">${sms.length} رسالة بنك مستنية تأكيدك. <button data-a="go" data-to="sms">راجعها</button></span></div>`);
     Store.all('debt').filter(d => d.due && debtRemaining(d) > 0 && daysBetween(today(), d.due) <= 3).forEach(d => {
@@ -1693,12 +1694,12 @@
         <p class="muted small" style="margin:0">الرقم السري بيقفل الشاشة بس، ومفيش طريقة نرجّعه لو نسيته غير مسح بيانات التطبيق.</p></div>`)}
       ${!Native ? '' : sec('rem', '🔔', 'التنبيهات', r.on ? `شغالة · ${esc(timeText(r.hour, r.minute))}` : 'مقفولة', remindersForm())}
       ${(() => { const x = syncSection(); return x ? sec('sync', '☁️', 'المزامنة على النت', x.sub, x.body) : ''; })()}
-      ${sec('backup', '💾', 'النسخ الاحتياطي', lastB, `<div class="stack"><p class="small muted" style="margin:0">بياناتك على الموبايل ده بس. لو مسحت التطبيق أو غيّرت الموبايل من غير نسخة، هتضيع.</p>
+      ${sec('backup', '💾', 'النسخ الاحتياطي', lastB, `<div class="stack"><p class="small muted" style="margin:0">${syncedOk() ? '☁️ بياناتك متزامنة على حسابك، فمش محتاج نسخة. النسخة هنا لو حبيت ملف تحتفظ بيه.' : 'بياناتك على الموبايل ده بس. لو مسحت التطبيق أو غيّرت الموبايل من غير نسخة، هتضيع.'}</p>
         <div class="btnrow"><button class="btn" data-a="exportBackup">💾 خد نسخة كاملة</button><button class="btn ghost" data-a="importFile">♻️ استرجع نسخة</button></div>
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">يلا اظبط · إصدار 4.30</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">يلا اظبط · إصدار 4.31</p>`;
   };
 
   V.outings = () => {
@@ -3270,6 +3271,12 @@
       <button class="btn block">غيّر كلمة السر</button>
     </form>`);
   }
+  /* Signed in and synced within the last week: the account holds a copy. */
+  function syncedOk() {
+    if (!syncE || !syncE.signedIn()) return false;
+    const s = syncE.status();
+    return !s.needLogin && !!s.lastSync && Date.now() - s.lastSync < 7 * 864e5;
+  }
   function startSync() {
     if (!window.Sync || !window.DAFTARI_SYNC) return;
     takeAuthLink();
@@ -3410,7 +3417,7 @@
       <h2>🤝 الديون والأمانات دلوقتي</h2>${table(['الشخص', '<span class="n">دين ليا</span>', '<span class="n">دين عليا</span>', '<span class="n">أمانتي عنده</span>', '<span class="n">أمانته عندي</span>'], R.people.map(P => `<tr><td>${esc(P.name)}</td><td class="n pos">${P.lent ? m(P.lent) : ''}</td><td class="n neg">${P.borrowed ? m(P.borrowed) : ''}</td><td class="n">${P.given ? m(P.given) : ''}</td><td class="n">${P.held ? m(P.held) : ''}</td></tr>`), R.people.length ? `<tr><td>الإجمالي</td><td class="n">${m(sum(R.people, P => P.lent))}</td><td class="n">${m(sum(R.people, P => P.borrowed))}</td><td class="n">${m(sum(R.people, P => P.given))}</td><td class="n">${m(sum(R.people, P => P.held))}</td></tr>` : '')}
       <h2>📅 الالتزامات الشغالة</h2>${table(['الالتزام', 'النوع', '<span class="n">القسط</span>', 'الجاي', 'الباقي'], R.commits.map(({ c, n, g }) => `<tr><td>${esc(c.name)}</td><td><span class="pill com">${esc(COM_KINDS[c.kind] || c.kind || '')}</span></td><td class="n">${m(c.amount)}</td><td>${n ? esc(isoDate(n.date)) : '✓'}</td><td>${n && n.left !== null ? `${n.left} من ${c.totalCount}` : n ? 'مستمر' : ''}${g && g.totalLeft ? ` · هتقبض ${m(g.totalLeft)}` : ''}</td></tr>`))}
       <h2>📜 كل العمليات</h2>${table(['التاريخ', 'النوع', 'البند', 'ملاحظة', 'الحساب', '<span class="n">المبلغ</span>'], R.rows.map(t => { const s = txSign(t), k = TX_KIND(t); const pc = t.kind === 'income' ? 'inc' : t.kind === 'expense' ? (k === 'التزام' ? 'com' : 'exp') : t.kind === 'debt' || t.kind === 'amana' ? 'debt' : ''; return `<tr><td class="muted" style="white-space:nowrap">${esc(isoDate(t.date))}</td><td><span class="pill ${pc}">${esc(k)}</span></td><td>${t.catId ? esc(catOf(t.catId).name) : ''}</td><td>${esc(t.note || '')}</td><td class="muted">${esc(((Store.get(t.accountId) || {}).name) || '')}</td><td class="n ${s < 0 ? 'neg' : s > 0 ? 'pos' : ''}">${s < 0 ? '−' : s > 0 ? '+' : ''}${m(t.amount)}</td></tr>`; }))}
-      <footer>يلا اظبط · بياناتك على موبايلك بس</footer>
+      <footer>يلا اظبط${syncedOk() ? '' : ' · بياناتك على موبايلك بس'}</footer>
     </body></html>`;
     return T(html);
   }

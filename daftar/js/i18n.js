@@ -1846,7 +1846,8 @@
     "ادخل بكلمة السر الجديدة": "Sign in with the new password",
     "✓ كلمة السر اتغيرت. ادخل بيها على أجهزتك التانية": "✓ Password changed. Sign in with it on your other devices",
     "يلا اظبط": "Yalla Ezbot",
-    "الملف ده مش نسخة من يلا اظبط": "This file isn't a Yalla Ezbot backup"
+    "الملف ده مش نسخة من يلا اظبط": "This file isn't a Yalla Ezbot backup",
+    "☁️ بياناتك متزامنة على حسابك، فمش محتاج نسخة. النسخة هنا لو حبيت ملف تحتفظ بيه.": "☁️ Your data is synced to your account, so you don't need a backup. Make one here if you want a file to keep."
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
