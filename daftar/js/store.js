@@ -112,8 +112,8 @@
   /** Validates and merges a backup or sync file. Throws an Arabic message when the file isn't ours. */
   async function importData(text) {
     let data;
-    try { data = JSON.parse(text); } catch (e) { throw new Error('الملف ده مش نسخة من دفتري.'); }
-    if (!data || data.app !== 'daftar' || !Array.isArray(data.records)) throw new Error('الملف ده مش نسخة من دفتري.');
+    try { data = JSON.parse(text); } catch (e) { throw new Error('الملف ده مش نسخة من يلا اظبط.'); }
+    if (!data || data.app !== 'daftar' || !Array.isArray(data.records)) throw new Error('الملف ده مش نسخة من يلا اظبط.');
     if (data.version !== 1) throw new Error('الملف من إصدار أحدث. حدّث التطبيق الأول.');
     let added = 0, updated = 0;
     const touched = [];

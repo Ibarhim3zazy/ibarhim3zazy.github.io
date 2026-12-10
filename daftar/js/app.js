@@ -629,7 +629,7 @@
     /* Latest recorded first, even when it was entered with an older date. */
     const recent = allTx().filter(t => t.date <= today() && t.kind !== 'amana').sort((a, b) => Store.createdOf(b) - Store.createdOf(a)).slice(0, 6);
     const noticeHtml = homeNotices(notices);
-    return `${topbar('دفتري', false, notices.length > 1 ? `<button class="iconbtn bell" data-a="showNotices" aria-label="التنبيهات (${notices.length})">🔔<span class="dot"></span></button>` : '')}
+    return `${topbar('يلا اظبط', false, notices.length > 1 ? `<button class="iconbtn bell" data-a="showNotices" aria-label="التنبيهات (${notices.length})">🔔<span class="dot"></span></button>` : '')}
       <section class="hero">
         <div class="label">مصاريف ${esc(periodLabel(p))}</div>
         <div class="big">${money(spent)}</div>
@@ -1698,7 +1698,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.29</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">يلا اظبط · إصدار 4.30</p>`;
   };
 
   V.outings = () => {
@@ -1768,7 +1768,7 @@
 
   /* ---------- onboarding ---------- */
   function viewWelcome() {
-    return `<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>دفتري</h1><p class="muted">مصاريفك كلها في مكان واحد، من غير نت ومن غير حساب.</p></div>
+    return `<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>يلا اظبط</h1><p class="muted">مصاريفك كلها في مكان واحد، من غير نت ومن غير حساب.</p></div>
       <form class="card pad stack" data-f="createHousehold">
         <div class="two"><label class="f">العملة<select name="currency">${Object.entries(CURRENCIES).map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join('')}</select></label>
         <label class="f">شهرك بيبدأ يوم<select name="startDay">${Array.from({ length: 28 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label></div>
@@ -2137,7 +2137,7 @@
     let entry = '', fails = 0, blockedUntil = 0;
     const o = document.createElement('div');
     o.className = 'lock';
-    o.innerHTML = `<h1>دفتري</h1><p class="muted" id="lockMsg" role="status">اكتب الرقم السري</p><div class="lock-dots" aria-hidden="true"></div>
+    o.innerHTML = `<h1>يلا اظبط</h1><p class="muted" id="lockMsg" role="status">اكتب الرقم السري</p><div class="lock-dots" aria-hidden="true"></div>
       <div class="lock-keys" dir="ltr">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button type="button" data-k="${k}" aria-label="${k === '⌫' ? 'امسح رقم' : k}">${k}</button>`).join('')}</div>`;
     const dots = o.querySelector('.lock-dots'), msg = o.querySelector('#lockMsg');
     const paint = () => { dots.innerHTML = Array.from({ length: d.pinLen || 4 }, (_, i) => `<i class="${i < entry.length ? 'on' : ''}"></i>`).join(''); };
@@ -3367,7 +3367,7 @@
     const bar = v => `<span class="bar"><i style="width:${Math.max(2, Math.round(v / maxCat * 100))}%"></i></span>`;
     const pct = v => R.spent ? Math.round(v / R.spent * 100) + '%' : '';
     const net = R.net;
-    const html = `<!doctype html><html lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>دفتري - ${esc(R.title)}</title><style>
+    const html = `<!doctype html><html lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>يلا اظبط - ${esc(R.title)}</title><style>
       @page { size: A4; margin: 12mm 11mm 14mm; }
       * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body { font-family: ${en ? "'Segoe UI', Roboto, Arial" : "'Noto Naskh Arabic', 'Segoe UI', Tahoma"}, sans-serif; color: #1d2b25; margin: 0; font-size: 11.5px; line-height: 1.45; }
@@ -3396,7 +3396,7 @@
       .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
       footer { margin-top: 18px; color: #8a9690; font-size: 10px; text-align: center; border-top: 1px solid #e6ece9; padding-top: 8px; }
     </style></head><body>
-      <header><div><h1>📒 دفتري</h1><p class="per">تقرير ${esc(R.title)}</p></div><div class="when">اتعمل<br><b>${esc(isoDate(today()))}</b></div></header>
+      <header><div><h1>📒 يلا اظبط</h1><p class="per">تقرير ${esc(R.title)}</p></div><div class="when">اتعمل<br><b>${esc(isoDate(today()))}</b></div></header>
       <div class="kpis">
         ${card('الدخل', R.income, 'good', `${R.inc.length} مرة`)}${card('المصاريف', R.spent, '', `${R.exp.length} مرة`)}${card('الالتزامات اللي اتدفعت', R.comT, '', R.comHidden ? 'مش محسوبة في المصاريف' : `${R.com.length} مرة`)}
         ${card('صافي الفترة', net, 'main ' + (net < 0 ? 'bad' : ''), 'الدخل − المصاريف − الالتزامات')}${card('الفلوس اللي معاك فعلاً', R.mine, R.mine < 0 ? 'bad' : '', 'زي فلتر صفحة حساباتي')}${card('ليك عند الناس / عليك', R.owedToMe - R.iOwe, R.owedToMe - R.iOwe < 0 ? 'bad' : 'good', `ليك ${esc(moneyText(R.owedToMe))} · عليك ${esc(moneyText(R.iOwe))}`)}
@@ -3410,7 +3410,7 @@
       <h2>🤝 الديون والأمانات دلوقتي</h2>${table(['الشخص', '<span class="n">دين ليا</span>', '<span class="n">دين عليا</span>', '<span class="n">أمانتي عنده</span>', '<span class="n">أمانته عندي</span>'], R.people.map(P => `<tr><td>${esc(P.name)}</td><td class="n pos">${P.lent ? m(P.lent) : ''}</td><td class="n neg">${P.borrowed ? m(P.borrowed) : ''}</td><td class="n">${P.given ? m(P.given) : ''}</td><td class="n">${P.held ? m(P.held) : ''}</td></tr>`), R.people.length ? `<tr><td>الإجمالي</td><td class="n">${m(sum(R.people, P => P.lent))}</td><td class="n">${m(sum(R.people, P => P.borrowed))}</td><td class="n">${m(sum(R.people, P => P.given))}</td><td class="n">${m(sum(R.people, P => P.held))}</td></tr>` : '')}
       <h2>📅 الالتزامات الشغالة</h2>${table(['الالتزام', 'النوع', '<span class="n">القسط</span>', 'الجاي', 'الباقي'], R.commits.map(({ c, n, g }) => `<tr><td>${esc(c.name)}</td><td><span class="pill com">${esc(COM_KINDS[c.kind] || c.kind || '')}</span></td><td class="n">${m(c.amount)}</td><td>${n ? esc(isoDate(n.date)) : '✓'}</td><td>${n && n.left !== null ? `${n.left} من ${c.totalCount}` : n ? 'مستمر' : ''}${g && g.totalLeft ? ` · هتقبض ${m(g.totalLeft)}` : ''}</td></tr>`))}
       <h2>📜 كل العمليات</h2>${table(['التاريخ', 'النوع', 'البند', 'ملاحظة', 'الحساب', '<span class="n">المبلغ</span>'], R.rows.map(t => { const s = txSign(t), k = TX_KIND(t); const pc = t.kind === 'income' ? 'inc' : t.kind === 'expense' ? (k === 'التزام' ? 'com' : 'exp') : t.kind === 'debt' || t.kind === 'amana' ? 'debt' : ''; return `<tr><td class="muted" style="white-space:nowrap">${esc(isoDate(t.date))}</td><td><span class="pill ${pc}">${esc(k)}</span></td><td>${t.catId ? esc(catOf(t.catId).name) : ''}</td><td>${esc(t.note || '')}</td><td class="muted">${esc(((Store.get(t.accountId) || {}).name) || '')}</td><td class="n ${s < 0 ? 'neg' : s > 0 ? 'pos' : ''}">${s < 0 ? '−' : s > 0 ? '+' : ''}${m(t.amount)}</td></tr>`; }))}
-      <footer>دفتري · بياناتك على موبايلك بس</footer>
+      <footer>يلا اظبط · بياناتك على موبايلك بس</footer>
     </body></html>`;
     return T(html);
   }
@@ -3550,7 +3550,7 @@
   function reportXlsx(R, L) {
     const T = repT(L), rtl = L !== 'en';
     const cur = T(sym());
-    const sub = `دفتري · ${R.title} · اتعمل ${isoDate(today())}`;
+    const sub = `يلا اظبط · ${R.title} · اتعمل ${isoDate(today())}`;
     const sheets = [];
     const add = (name, sh) => sheets.push([T(name), sh.xml()]);
 
@@ -3946,7 +3946,7 @@
     reportPdf(d) {
       if (!d.lang) return reportLang('reportPdf', d.scope);
       if (sheetOpen) return closeSheet(() => A.reportPdf(d));
-      const R = reportData(d.scope), html = reportHtml(R, d.lang), title = `daftari-${R.all ? 'all' : R.p.start}${d.lang === 'en' ? '-en' : ''}`;
+      const R = reportData(d.scope), html = reportHtml(R, d.lang), title = `yalla-ezbot-${R.all ? 'all' : R.p.start}${d.lang === 'en' ? '-en' : ''}`;
       if (Native && Native.printHtml) return Native.printHtml(html, title);
       const w = window.open('', '_blank');
       if (!w) return toast('مقدرتش أفتح التقرير');
@@ -3957,7 +3957,7 @@
       if (!d.lang) return reportLang('reportXlsx', d.scope);
       if (sheetOpen) return closeSheet(() => A.reportXlsx(d));
       const R = reportData(d.scope);
-      shareBytes(`daftari-${R.all ? 'all' : R.p.start}${d.lang === 'en' ? '-en' : ''}.xlsx`, reportXlsx(R, d.lang), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      shareBytes(`yalla-ezbot-${R.all ? 'all' : R.p.start}${d.lang === 'en' ? '-en' : ''}.xlsx`, reportXlsx(R, d.lang), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     },
     exportCsv(d) {
       const p = curP(), everything = d.scope === 'all';
@@ -4417,7 +4417,7 @@
       Object.values(o.debts || {}).forEach(id => dropOutingDebt(Store.get(id)));
       Store.del(d.id); history.back();
     },
-    exportBackup() { shareFile(`daftari-backup-${today()}.txt`, Store.exportData()); Store.setDevice({ lastBackup: Date.now() }); render(); },
+    exportBackup() { shareFile(`yalla-ezbot-backup-${today()}.txt`, Store.exportData()); Store.setDevice({ lastBackup: Date.now() }); render(); },
     importFile() { document.getElementById('importer').click(); },
     syncAuth: d => syncAuthSheet(d.m),
     syncNow: async () => { const st = await syncE.syncNow(); if (st.error) toast(st.error === 'offline' ? SYNC_ERR.offline : 'المزامنة وقفت: ' + st.error, 4000); else toast('✓ متزامن'); },
@@ -5302,7 +5302,7 @@
     nav.hidden = !show;
     if (!show) return;
     const a = (r, ic, t) => `<a href="#/${r}" class="${S.route === r ? 'on' : ''}" ${S.route === r ? 'aria-current="page"' : ''}>${svg(ic)}<span>${t}</span></a>`;
-    nav.innerHTML = `<div class="in"><div class="brand">📒 دفتري</div>${a('home', 'home', 'الرئيسية')}${a('txs', 'list', 'المصاريف')}<button class="add" data-a="addTx" aria-label="سجّل عملية">+<span class="lbl">سجّل عملية</span></button>${a('reports', 'chart', 'التقارير')}${a('more', 'more', 'المزيد')}</div>`;
+    nav.innerHTML = `<div class="in"><div class="brand">📒 يلا اظبط</div>${a('home', 'home', 'الرئيسية')}${a('txs', 'list', 'المصاريف')}<button class="add" data-a="addTx" aria-label="سجّل عملية">+<span class="lbl">سجّل عملية</span></button>${a('reports', 'chart', 'التقارير')}${a('more', 'more', 'المزيد')}</div>`;
   }
 
   /* Swiping sideways moves between the page's tabs, wrapping around at both ends. In right-to-left order, a swipe

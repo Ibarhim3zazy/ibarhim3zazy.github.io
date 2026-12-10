@@ -1844,12 +1844,14 @@
     "بعتنا لينك على": "We sent a link to",
     "افتحه من أي جهاز، هيفتح صفحة التطبيق على النت تكتب فيها كلمة سر جديدة. بعد كده ارجع هنا وادخل بيها.": "Open it on any device: it opens the app's web page where you set a new password. Then come back here and sign in with it.",
     "ادخل بكلمة السر الجديدة": "Sign in with the new password",
-    "✓ كلمة السر اتغيرت. ادخل بيها على أجهزتك التانية": "✓ Password changed. Sign in with it on your other devices"
+    "✓ كلمة السر اتغيرت. ادخل بيها على أجهزتك التانية": "✓ Password changed. Sign in with it on your other devices",
+    "يلا اظبط": "Yalla Ezbot",
+    "الملف ده مش نسخة من يلا اظبط": "This file isn't a Yalla Ezbot backup"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
   let re = null;
-  const KEEP = /^(January|February|March|April|May|June|July|August|September|October|November|December|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|EGP|SAR|AED|KWD|QAR|OMR|BHD|JOD|PIN|InstaPay|Daftari|Vodafone|Etisalat|Orange|Banque|Carrefour|Uber|Visa|Eid|Ahmed|Sami|I\b|I'|Excel|PDF)/;
+  const KEEP = /^(January|February|March|April|May|June|July|August|September|October|November|December|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|EGP|SAR|AED|KWD|QAR|OMR|BHD|JOD|PIN|InstaPay|Daftari|Yalla|Vodafone|Etisalat|Orange|Banque|Carrefour|Uber|Visa|Eid|Ahmed|Sami|I\b|I'|Excel|PDF)/;
   const build = () => re || (re = new RegExp(`(?<![${AR}\u064B-\u065F])(?:${Object.keys(EN).sort((a, b) => b.length - a.length).map(esc).join('|')})(?![${AR}\u064B-\u065F])`, 'g'));
   const hasAr = s => /[\u0600-\u06FF]/.test(s);
   /** English text for a string that has Arabic UI phrases in it. */
