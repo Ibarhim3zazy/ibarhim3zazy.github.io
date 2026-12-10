@@ -1725,7 +1725,9 @@
     "عليك له": "You owe it",
     "اللي خدته من الصندوق كدين": "what you took from the fund as a debt",
     "اللي لسه مارجّعتوش": "what you haven't returned yet",
-    "لو رجّعته الرصيد هيبقى": "If you return it, the balance will be"
+    "لو رجّعته الرصيد هيبقى": "If you return it, the balance will be",
+    "موجود قبل كده في البنود": "is already in your categories",
+    "اكتب اسم البند": "Type the item name"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

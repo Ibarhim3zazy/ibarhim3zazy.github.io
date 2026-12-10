@@ -1681,7 +1681,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.23</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">دفتري · إصدار 4.24</p>`;
   };
 
   V.outings = () => {
@@ -2130,7 +2130,7 @@
       else if (entry.length < (d.pinLen || 4)) entry += b.dataset.k;
       paint();
       if (entry.length === (d.pinLen || 4)) {
-        if (await hashPin(entry, d.pinSalt) === d.pinHash) { o.remove(); lockEl = null; return; }
+        if (await hashPin(entry, d.pinSalt) === d.pinHash) { o.remove(); lockEl = null; document.removeEventListener('keydown', keys, true); return; }
         entry = '';
         fails++;
         if (fails >= 5) { fails = 0; blockedUntil = Date.now() + 30000; msg.textContent = 'محاولات كتير. استنى 30 ثانية'; }
@@ -2138,6 +2138,16 @@
         paint();
       }
     });
+    /* On a computer the number keys and Backspace type the PIN too. */
+    const keys = e => {
+      if (lockEl !== o) return;
+      const k = e.key === 'Backspace' ? '⌫' : /^[0-9٠-٩]$/.test(e.key) ? String('٠١٢٣٤٥٦٧٨٩'.indexOf(e.key) >= 0 ? '٠١٢٣٤٥٦٧٨٩'.indexOf(e.key) : e.key) : null;
+      if (k === null) return;
+      e.preventDefault(); e.stopPropagation();
+      const b = o.querySelector(`[data-k="${k}"]`);
+      if (b) b.click();
+    };
+    document.addEventListener('keydown', keys, true);
     paint();
     document.body.appendChild(o);
     lockEl = o;
@@ -4865,7 +4875,12 @@
     },
     saveCat(v, form) {
       const base = form.dataset.id ? Store.get(form.dataset.id) : { type: 'category', kind: v.kind, order: Date.now() % 100000 };
-      Store.put({ ...base, name: v.name.trim(), emoji: v.emoji.trim() || '📌' });
+      const name = v.name.trim().replace(/\s+/g, ' ');
+      if (!name) return toast('اكتب اسم البند');
+      /* Two items with the same name can't be told apart when recording, so a name is used once per kind. */
+      const same = name !== String(base.name || "").trim().replace(/\s+/g, ' ') && cats(base.kind).find(c => c.id !== base.id && c.name.trim().replace(/\s+/g, ' ') === name);
+      if (same) return toast(`«${name}» موجود قبل كده في البنود`);
+      Store.put({ ...base, name, emoji: v.emoji.trim() || '📌' });
       closeSheet(); render();
     },
     saveBudget(v) {
