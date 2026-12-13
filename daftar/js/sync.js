@@ -305,6 +305,8 @@
       try {
         changedHere = (await pull()) || changedHere;
         changedHere = (await push()) || changedHere;
+        /* Shared items come after my own records are in place both ways. */
+        if (opts.after) await opts.after();
         st.lastSync = Date.now(); st.lastError = '';
       } catch (e) {
         st.lastError = e.code === 'offline' ? 'offline' : (e.message || String(e));
@@ -348,7 +350,7 @@
     async function finishLogin(email, password, session, fresh) {
       const sameAccount = !!st.userId && st.userId === (session.user && session.user.id) && st.email === email;
       api.setSession(session);
-      if (!sameAccount) { st.base = {}; st.cursor = 0; st.conflicts = []; st.mine = []; }
+      if (!sameAccount) { st.base = {}; st.cursor = 0; st.conflicts = []; st.mine = []; st.share = {}; }
       st.email = email;
       const k = await api.rpc('daftari_get_key');
       let dk;
@@ -407,8 +409,10 @@
     }
     async function signOut(wipe) {
       try { if (st.access) await api.call('/auth/v1/logout', {}); } catch (e) { }
+      /* Sharing belongs to the account (its key and its people): it goes with it, and comes back on signing in. */
+      S.forget('friend');
       Object.keys(st).forEach(k => { delete st[k]; });
-      st.id = 'sync'; st.type = 'device';
+      st.id = 'sync'; st.type = 'device'; st.v = 5;
       keys = null;
       clearTimeout(timer);
       await saveNow();
@@ -431,8 +435,12 @@
     }
     const dismissConflicts = () => { st.conflicts = []; save(); notify(); };
 
+    /* Version 5 added a kind of record older versions skipped: go over the account's records once more. */
+    if (signedIn() && st.v !== 5) { st.cursor = 0; }
+    if (st.v !== 5) { st.v = 5; save(); }
     S.onChange(() => schedule());
-    return { status, syncNow, schedule, signUp, verify, signIn, signOut, changePassword, forgot, resetWith, resend, firstJoin,
+    const shareState = () => (st.share = st.share || {});
+    return { rpc: (fn, args) => api.rpc(fn, args), shareState, saveState: save, status, syncNow, schedule, signUp, verify, signIn, signOut, changePassword, forgot, resetWith, resend, firstJoin,
       restoreConflict, dismissConflicts, onStatus: f => listeners.push(f), ready, signedIn };
   }
 

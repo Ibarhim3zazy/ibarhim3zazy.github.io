@@ -610,6 +610,12 @@
     /* With sync working, the data already lives on the account too: no «take a backup» nagging. */
     const backupOld = !syncedOk() && allTx().length > 5 && (!d.lastBackup || Date.now() - d.lastBackup > 14 * 864e5);
     const notices = [];
+    if (shareE && shareE.ready()) {
+      const w = shareE.waiting(), rq = shareE.requests().length, no = shareE.refused().length;
+      if (w.length) notices.push(`<div class="notice info"><span>🤝</span><span class="grow">${w.length === 1 ? `${raw(shareE.friendOf(w[0].key).name)}: ${shareTitle(w[0])}، محتاج موافقتك.` : w.length === 2 ? 'تعديلين مشتركين محتاجين موافقتك.' : `${w.length} تعديلات مشتركة محتاجة موافقتك.`} <button data-a="go" data-to="shared">راجع</button></span></div>`);
+      if (rq) notices.push(`<div class="notice info"><span>👋</span><span class="grow">في حد عايز يتربط بيك. <button data-a="go" data-to="shared">رد عليه</button></span></div>`);
+      if (no) notices.push(`<div class="notice"><span>✕</span><span class="grow">${no === 1 ? 'تعديل مشترك ما اتوافقش عليه' : `${no} تعديلات مشتركة ما اتوافقش عليها`}. <button data-a="go" data-to="shared">شوف</button></span></div>`);
+    }
     if (sms.length) notices.push(`<div class="notice info"><span>🏦</span><span class="grow">${sms.length} رسالة بنك مستنية تأكيدك. <button data-a="go" data-to="sms">راجعها</button></span></div>`);
     Store.all('debt').filter(d => d.due && debtRemaining(d) > 0 && daysBetween(today(), d.due) <= 3).forEach(d => {
       const n = daysBetween(today(), d.due);
@@ -632,7 +638,7 @@
     /* Latest recorded first, even when it was entered with an older date. */
     const recent = allTx().filter(t => t.date <= today() && t.kind !== 'amana').sort((a, b) => Store.createdOf(b) - Store.createdOf(a)).slice(0, 6);
     const noticeHtml = homeNotices(notices);
-    return `${topbar('يلا اظبط', false, cloudBtn() + (notices.length > 1 ? `<button class="iconbtn bell" data-a="showNotices" aria-label="التنبيهات (${notices.length})">🔔<span class="dot"></span></button>` : ''))}
+    return `${topbar({ html: `<span class="bn">اظبطها</span>${slogan()}` }, false, cloudBtn() + (notices.length > 1 ? `<button class="iconbtn bell" data-a="showNotices" aria-label="التنبيهات (${notices.length})">🔔<span class="dot"></span></button>` : ''))}
       <section class="hero">
         <div class="label">مصاريف ${esc(periodLabel(p))}</div>
         <div class="big">${money(spent)}</div>
@@ -760,7 +766,7 @@
     /* Grouped by what you'd come here for, so nothing is hunted for in one long list. */
     const group = (title, items) => `<div class="section"><div class="section-head"><h2>${title}</h2></div><div class="list">${items}</div></div>`;
     return `${topbar('المزيد')}
-      ${group('فلوسك', entry('accounts', '💳', 'حساباتي وأصولي', 'الفلوس اللي معاك فعلاً، كاش وبنك ومحافظ') + entry('debts', '🤝', 'الديون', 'ليا وعليا، والسداد والتسوية') + entry('amanat', '🔐', 'الأمانات', 'فلوس ناس سايبينها معاك، ملكهم') + entry('funds', '🏦', 'صناديق التحويش', 'وفّر لهدف') + entry('budget', '💰', 'الميزانية', 'للشهر ولكل بند'))}
+      ${group('فلوسك', entry('accounts', '💳', 'حساباتي وأصولي', 'الفلوس اللي معاك فعلاً، كاش وبنك ومحافظ') + entry('debts', '🤝', 'الديون', 'ليا وعليا، والسداد والتسوية') + entry('shared', '🔗', 'مشترك مع غيري', 'ديون والتزامات بموافقة الاتنين') + entry('amanat', '🔐', 'الأمانات', 'فلوس ناس سايبينها معاك، ملكهم') + entry('funds', '🏦', 'صناديق التحويش', 'وفّر لهدف') + entry('budget', '💰', 'الميزانية', 'للشهر ولكل بند'))}
       ${group('اللي بيتكرر', entry('commitments', '🔔', 'الالتزامات', 'اشتراكات، أقساط، جمعيات') + entry('recurring', '🔁', 'العمليات المتكررة', 'مرتب وإيجار وتحويلات بتتسجل لوحدها') + entry('templates', '⭐', 'المفضلة', 'مصاريف بتتكرر بدوسة'))}
       ${group('أدوات', entry('outings', '🍕', 'قسّم الخروجة', 'احكيها بصوتك، وكل واحد عليه كام') + entry('shopping', '🛒', 'قايمة المشتريات', 'اللي ناقصك') + (Native ? entry('sms', '✉️', 'رسايل البنوك', 'اللي مستني تأكيدك، وسجل الرسايل') : ''))}
       ${group('الإعدادات', entry('categories', '🗂️', 'البنود', 'عدّل وزوّد بنود') + entry('settings', '⚙️', 'الإعدادات والبيانات', 'العملة، القفل، النسخ الاحتياطي'))}`;
@@ -813,7 +819,7 @@
       const status = !n ? '<span class="tag good">✓ خلص</span>' : n.date > monthEnd ? `<span class="tag good">✓ الشهر ده</span> <span class="tag">الجاي ${esc(dateLabel(n.date))}</span>` : tag(n);
       /* Each commitment is its own card, so its pay and log buttons clearly belong to it. */
       return `<article class="com-card ${S.selC.has(c.id) ? 'picked' : ''}" aria-label="${esc(c.name)}">
-        <div class="com-top">${n ? `<button class="tick ${S.selC.has(c.id) ? 'on' : ''}" data-a="selC" data-id="${esc(c.id)}" role="checkbox" aria-checked="${S.selC.has(c.id)}" aria-label="اختار ${esc(c.name)} للسداد مع غيره">✓</button>` : ''}<button class="grow com-info" data-a="editCommitment" data-id="${esc(c.id)}" aria-label="عدّل ${esc(c.name)}"><span class="t">${esc(c.name)}</span><span class="s">${esc(kindName(c))}${Logic.isPlainMonthly(c) ? '' : ` · ${esc(schedText({ ...c, day: c.dueDay }))}`} · ${esc(remain(c, n))}</span><span class="com-status">${status}</span></button><span class="amt">${money(c.amount)}</span></div>
+        <div class="com-top">${n ? `<button class="tick ${S.selC.has(c.id) ? 'on' : ''}" data-a="selC" data-id="${esc(c.id)}" role="checkbox" aria-checked="${S.selC.has(c.id)}" aria-label="اختار ${esc(c.name)} للسداد مع غيره">✓</button>` : ''}<button class="grow com-info" data-a="editCommitment" data-id="${esc(c.id)}" aria-label="عدّل ${esc(c.name)}"><span class="t">${esc(c.name)}</span><span class="s">${esc(kindName(c))}${Logic.isPlainMonthly(c) ? '' : ` · ${esc(schedText({ ...c, day: c.dueDay }))}`} · ${esc(remain(c, n))}</span><span class="com-status">${status}${shTag(c)}</span></button><span class="amt">${money(c.amount)}</span></div>
         ${payoutLine(c)}
         <div class="com-actions">${n ? `<button class="btn sm" data-a="payOne" data-id="${esc(c.id)}">سداد</button>` : ''}<button class="btn sm ghost" data-a="commitLog" data-id="${esc(c.id)}">📜 السجل</button></div>
       </article>`;
@@ -971,12 +977,12 @@
     if (c.fromMonth && c.fromMonth > start) notes.push(`الشهور من ${esc(monthLabel(start))} لـ ${esc(monthLabel(shiftMonth(c.fromMonth, -1)))} اتحسبت مدفوعة، لأنها كانت قبل ما تسجله.`);
     if (Number(c.prePaid)) notes.push(`اتدفع ${esc(c.prePaid)} قبل ما يتسجل في التطبيق.`);
     const payoutsGot = payoutEntries(c).slice().reverse();
-    openSheet(`سجل ${c.name}`, `
+    openSheet(`سجل ${c.name}`, `${shLine(c)}
       <div class="info-grid">${info.map(([k, v]) => `<span class="muted">${k}</span><b>${v}</b>`).join('')}</div>
       ${notes.map(t => `<p class="muted small" style="margin-top:8px">${t}</p>`).join('')}
       <div class="section"><div class="section-head"><h2>السداد</h2><span class="muted small">${pays.length} مرة · ${money(paidSum)}</span></div>
       ${payoutsGot.length ? `<div class="list" style="box-shadow:none;background:var(--brand-soft);margin-bottom:8px">${payoutsGot.map(x => `<div class="item"><span class="ico">🪙</span><span class="grow"><span class="t" style="display:block">قبضت ${money(x.amount)}</span><span class="s" style="display:block">${esc(dateLabel(x.date))} · ${esc(accName(x.accountId))}</span></span></div>`).join('')}</div>${p && p.left ? `<p class="muted small" style="margin:0 0 8px">فاضل تقبض ${money(p.left)} من ${money(p.amount)}.</p>` : ''}` : ''}
-      ${pays.length ? `<div class="list" style="box-shadow:none;background:var(--sunk)">${pays.map(x => `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${esc(instName(c, x.month))}</span><span class="s" style="display:block">${x.tx ? `اتدفع ${esc(dateLabel(x.tx.date))} · ${esc(accName(x.tx.accountId))}` : 'حركة الدفع اتمسحت'}</span></span>${x.tx ? `<span class="amt">${money(x.tx.amount)}</span>` : ''}</div>`).join('')}</div>` : '<p class="muted small">لسه ما اتسددش من التطبيق.</p>'}</div>
+      ${pays.length ? `<div class="list" style="box-shadow:none;background:var(--sunk)">${pays.map(x => `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${esc(instName(c, x.month))}</span><span class="s" style="display:block">${x.tx ? `اتدفع ${esc(dateLabel(x.tx.date))} · ${esc(accName(x.tx.accountId))}` : x.by === 'them' ? 'دفعها شريكك في الالتزام' : 'من غير حركة على حساباتك'}</span></span>${x.tx ? `<span class="amt">${money(x.tx.amount)}</span>` : ''}</div>`).join('')}</div>` : '<p class="muted small">لسه ما اتسددش من التطبيق.</p>'}</div>
       <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-a="editCommitment" data-id="${esc(c.id)}">تعديل</button>${(c.paidLog || []).length ? `<button class="btn danger" data-a="undoPay" data-id="${esc(c.id)}">ترجيع آخر دفعة</button>` : ''}</div>`);
   }
 
@@ -1151,7 +1157,7 @@
     const defAcc = a.id || a.accountId !== undefined ? (a.accountId || '') : a.smsId ? ((accounts().find(x => x.kind === 'debit') || {}).id || '') : '';
     openSheet(a.id ? 'تعديل الأمانة' : 'أمانة جديدة', `<form data-f="saveAmana" data-id="${esc(a.id || '')}" data-sms="${esc(a.smsId || '')}" data-from="${esc(a.fromTx || '')}">
       <div class="segs" role="radiogroup" aria-label="نوع الأمانة">${[['held', '🔐 حد ساب معايا'], ['given', '📤 سبت مع حد']].map(([k, v]) => `<label><input type="radio" name="dir" value="${k}" ${dir === k ? 'checked' : ''} ${locked ? 'disabled' : ''}>${v}</label>`).join('')}</div>
-      <label class="f">صاحبها / اللي معاه<input name="person" value="${esc(a.person || '')}" required autocomplete="off" placeholder="الاسم"></label>
+      <label class="f">صاحبها / اللي معاه<input name="person" value="${esc(a.person || '')}" required autocomplete="off" placeholder="الاسم" ${shState(a) ? 'readonly' : ''}></label>
       ${a.id ? '' : nameChips(names, 'person')}
       <div class="two"><label class="f">المبلغ<input name="amount" inputmode="decimal" value="${esc(inputAmount(a.amount))}" required></label><label class="f">التاريخ<input type="date" name="date" value="${esc(a.date || today())}" max="${today()}"></label></div>
       <label class="f"><span data-amana-acc>${AMANA_TXT[dir].inAcc}</span><select name="accountId" data-add="account" ${locked ? 'disabled' : ''}><option value="">برّه الحسابات</option>${debtAccOpts(defAcc)}</select></label>
@@ -1175,7 +1181,8 @@
       <button class="to-amana" data-a="amanaToDebt" data-id="${esc(a.id)}"><span>🤝</span><span class="grow">دي دين مش أمانة؟</span><b>حوّلها</b></button>
       <section class="debt-sum ${d === 'given' ? 'mine' : ''}"><div class="debt-tags"><span class="tag">${d === 'given' ? '📤' : '🔐'} أمانة ${T.tag}</span></div><div class="debt-big">${money(left)}</div>
         <div class="debt-sub">${left ? (d === 'given' ? 'لسه عنده' : 'لسه عندك') : 'رجعت كلها'} من ${money(a.amount)} · ${T.note}</div>
-        <div class="debt-meta"><span>${esc(dateLabel(a.date))}</span><span>${esc(accN(a.accountId))}</span></div>${a.note ? `<p class="debt-note">${esc(a.note)}</p>` : ''}</section>
+        <div class="debt-meta"><span>${esc(dateLabel(a.date))}</span><span>${esc(accN(a.accountId))}</span></div>${a.note ? `<p class="debt-note">${raw(a.note)}</p>` : ''}</section>
+      ${shLine(a)}
       ${left ? `<form data-f="returnAmana" data-id="${esc(a.id)}" data-sms="${esc(pre.smsId || '')}" data-from="${esc(pre.fromTx || '')}" class="pay-form"><h2 class="pay-title">${T.back}</h2>
         <div class="two"><label class="f">المبلغ<input name="amount" inputmode="decimal" value="${esc(inputAmount(retAmt))}" required></label><label class="f">التاريخ<input type="date" name="date" value="${esc(pre.date && pre.date >= a.date ? pre.date : today())}" min="${esc(a.date)}" max="${today()}"></label></div>
         <label class="f">${T.from}<select name="accountId" data-add="account"><option value="">برّه الحسابات</option>${debtAccOpts(preAcc)}</select></label>
@@ -1239,19 +1246,19 @@
     const id = Store.uid('amana');
     const move = (txId, role) => { const t = txId && Store.get(txId); if (t) { const n = { ...t, kind: 'amana', role, amanaId: id, source: 'amana' }; delete n.debtId; Store.put(n); } };
     move(d.txId, 'open');
-    const returns = (d.payments || []).map(p => { move(p.txId, 'return'); return { id: Store.uid('ret'), date: p.date, amount: p.amount, accountId: p.accountId || null, txId: p.txId || null }; });
+    const returns = (d.payments || []).map(p => { move(p.txId, 'return'); return { id: p.id || Store.uid('ret'), date: p.date, amount: p.amount, accountId: p.accountId || null, txId: p.txId || null, ...(p.createdAt ? { createdAt: p.createdAt } : {}) }; });
     Store.del(d.id);
     Store.all('smslog').filter(l => l.ref === d.id).forEach(l => Store.put({ ...l, ref: id, what: 'amana' }));
-    return Store.put({ id, type: 'amana', dir: d.dir === 'lent' ? 'given' : 'held', person: d.person, amount: d.amount, date: d.date, accountId: d.accountId || null, txId: d.txId || null, note: d.note || '', returns });
+    return Store.put({ id, type: 'amana', dir: d.dir === 'lent' ? 'given' : 'held', person: d.person, amount: d.amount, date: d.date, accountId: d.accountId || null, txId: d.txId || null, note: d.note || '', returns, ...(d.sh ? { sh: d.sh } : {}) });
   }
   function amanaToDebt(a) {
     const id = Store.uid('debt');
     const move = (txId, role) => { const t = txId && Store.get(txId); if (t) { const n = { ...t, kind: 'debt', role, debtId: id, source: 'debt' }; delete n.amanaId; Store.put(n); } };
     move(a.txId, 'open');
-    const payments = (a.returns || []).map(r => { move(r.txId, 'pay'); return { id: Store.uid('pay'), date: r.date, amount: r.amount, accountId: r.accountId || null, txId: r.txId || null }; });
+    const payments = (a.returns || []).map(r => { move(r.txId, 'pay'); return { id: r.id || Store.uid('pay'), date: r.date, amount: r.amount, accountId: r.accountId || null, txId: r.txId || null, ...(r.createdAt ? { createdAt: r.createdAt } : {}) }; });
     Store.del(a.id);
     Store.all('smslog').filter(l => l.ref === a.id).forEach(l => Store.put({ ...l, ref: id, what: 'debt' }));
-    return Store.put({ id, type: 'debt', dir: amanaDir(a) === 'given' ? 'lent' : 'borrowed', person: a.person, amount: a.amount, date: a.date, accountId: a.accountId || null, txId: a.txId || null, note: a.note || '', payments });
+    return Store.put({ id, type: 'debt', dir: amanaDir(a) === 'given' ? 'lent' : 'borrowed', person: a.person, amount: a.amount, date: a.date, accountId: a.accountId || null, txId: a.txId || null, ...(a.sh ? { sh: a.sh } : {}), note: a.note || '', payments });
   }
 
   /* ---------- people: debts are grouped by name so everything with one person is in one place ---------- */
@@ -1370,8 +1377,8 @@
       .filter(x => x[0]).map(([v, t, tone]) => `<span class="pchip ${tone}">${t} <b>${money(v)}</b></span>`).join('');
     const openD = P.debts.filter(d => debtRemaining(d) > 0), openA = P.ams.filter(a => amanaLeft(a) > 0);
     const items = isA
-      ? openA.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(a => `<button class="item" data-a="amanaOpen" data-id="${esc(a.id)}"><span class="ico">${amanaDir(a) === 'given' ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${amanaDir(a) === 'given' ? '<span class="tag good">أمانتي عنده</span>' : '<span class="tag bad">أمانته عندي</span>'}</span><span class="s" style="display:block">${esc(dateLabel(a.date))}${a.note ? ' · ' + esc(a.note) : ''}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`)
-      : openD.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(d => `<button class="item" data-a="editDebt" data-id="${esc(d.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${d.dir === 'lent' ? '<span class="tag good">ليا</span>' : '<span class="tag bad">عليا</span>'} ${debtTypeTag(d.dtype)}</span><span class="s" style="display:block">${esc(dateLabel(d.date))}${d.note ? ' · ' + esc(d.note) : ''}${d.due ? ' · ' + dueTag(d.due) : ''}</span></span><span class="amt">${money(debtRemaining(d))}</span></button>`);
+      ? openA.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(a => `<button class="item" data-a="amanaOpen" data-id="${esc(a.id)}"><span class="ico">${amanaDir(a) === 'given' ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${amanaDir(a) === 'given' ? '<span class="tag good">أمانتي عنده</span>' : '<span class="tag bad">أمانته عندي</span>'}${shTag(a)}</span><span class="s" style="display:block">${esc(dateLabel(a.date))}${a.note ? ' · ' + raw(a.note) : ''}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`)
+      : openD.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(d => `<button class="item" data-a="editDebt" data-id="${esc(d.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${d.dir === 'lent' ? '<span class="tag good">ليا</span>' : '<span class="tag bad">عليا</span>'} ${debtTypeTag(d.dtype)}${shTag(d)}</span><span class="s" style="display:block">${esc(dateLabel(d.date))}${d.note ? ' · ' + raw(d.note) : ''}${d.due ? ' · ' + dueTag(d.due) : ''}</span></span><span class="amt">${money(debtRemaining(d))}</span></button>`);
     /* The other side, folded into one quiet line. */
     const oMine = isA ? P.lent : P.given, oTheirs = isA ? P.borrowed : P.held;
     const other = oMine || oTheirs ? `<button class="item other-side" data-a="go" data-to="${isA ? 'person' : 'personam'}/${esc(encodeURIComponent(key))}"><span class="ico">${isA ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isA ? 'ديون' : 'أمانات'} مع ${esc(P.name)}</span><span class="s" style="display:block">${[oMine ? `${isA ? 'ليا' : 'أمانتي عنده'} ${moneyText(oMine)}` : '', oTheirs ? `${isA ? 'عليا' : 'أمانته عندي'} ${moneyText(oTheirs)}` : ''].filter(Boolean).join(' · ')}</span></span><span class="chev" aria-hidden="true">‹</span></button>` : '';
@@ -1384,6 +1391,7 @@
         ${act('personNew', '＋', isA ? 'أمانة جديدة' : 'دين جديد')}
         ${isA ? (openA.length ? act('personAmanaBack', '↩️', 'رجوع أمانة') : '') : (openD.length ? act('payPerson', '✅', 'سداد') : '')}
         ${act('settle', '⚖️', 'تسوية')}
+        ${(f => act('sharePersonLink', '🔗', f ? `<bdi dir="ltr">@${esc(f.username)}</bdi>` : 'اربطه'))(friendByKey(key))}
       </div>
       ${items.length ? `<div class="section list">${items.join('')}</div>` : `<div class="section card empty"><b>${isA ? 'مفيش أمانات مفتوحة' : 'مفيش ديون مفتوحة'}</b>السجل كله في 📜 فوق.</div>`}
       ${other ? `<div class="section list">${other}</div>` : ''}`;
@@ -1701,7 +1709,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">يلا اظبط · إصدار 4.32</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.0</p>`;
   };
 
   V.outings = () => {
@@ -1770,8 +1778,12 @@
   };
 
   /* ---------- onboarding ---------- */
+  /* «يلا اظبط مصاريفك / ديونك…»: the delay carries on from when the app opened, so a redraw doesn't start it over. */
+  const openedAt = Date.now();
+  const slogan = () => `<span class="slog"><span>يلا اظبط</span><span class="rot" style="--t:${((openedAt - Date.now()) / 1000).toFixed(1)}s"><i>مصاريفك</i><i aria-hidden="true">ديونك</i><i aria-hidden="true">تحويشك</i><i aria-hidden="true">جمعياتك</i></span></span>`;
+
   function viewWelcome() {
-    return `<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>يلا اظبط</h1><p class="muted">مصاريفك كلها في مكان واحد. شغال من غير نت، ولو عملت حساب يتزامن على كل أجهزتك.</p></div>
+    return `<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>اظبطها</h1>${slogan()}<p class="promise">.. وفلوسك تكفي الشهر</p><p class="muted small">شغال من غير نت. ولو عملت حساب، يتزامن على كل أجهزتك وتربط ديونك مع صحابك.</p></div>
       ${syncE && syncE.ready() ? `<button class="card pad sync-welcome" data-a="syncAuth" data-m="in"><span class="ico">☁️</span><span class="grow"><b>عندك حساب؟</b><small>ادخل وهات بياناتك من موبايلك أو كمبيوترك التاني</small></span><span class="chev" aria-hidden="true">‹</span></button>` : ''}
       <form class="card pad stack" data-f="createHousehold">
         <div class="two"><label class="f">العملة<select name="currency">${Object.entries(CURRENCIES).map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join('')}</select></label>
@@ -2140,7 +2152,7 @@
     let entry = '', fails = 0, blockedUntil = 0;
     const o = document.createElement('div');
     o.className = 'lock';
-    o.innerHTML = `<h1>يلا اظبط</h1><p class="muted" id="lockMsg" role="status">اكتب الرقم السري</p><div class="lock-dots" aria-hidden="true"></div>
+    o.innerHTML = `<h1>اظبطها</h1><p class="muted" id="lockMsg" role="status">اكتب الرقم السري</p><div class="lock-dots" aria-hidden="true"></div>
       <div class="lock-keys" dir="ltr">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button type="button" data-k="${k}" aria-label="${k === '⌫' ? 'امسح رقم' : k}">${k}</button>`).join('')}</div>`;
     const dots = o.querySelector('.lock-dots'), msg = o.querySelector('#lockMsg');
     const paint = () => { dots.innerHTML = Array.from({ length: d.pinLen || 4 }, (_, i) => `<i class="${i < entry.length ? 'on' : ''}"></i>`).join(''); };
@@ -2277,6 +2289,7 @@
         <button type="button" class="linkbtn" data-a="addTurn">＋ داخل بسهم كمان؟ زوّد دور</button></div>
       <p class="muted small" data-only="gameya" data-preview></p>
       <label class="f">يتخصم من<select name="accountId" data-add="account"><option value="">من غير حساب</option>${accounts().map(a => `<option value="${esc(a.id)}" ${c.accountId === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+      ${liveFriends().length || c.with ? `<label class="f">مشترك مع<select name="with" ${shState(c) ? 'disabled' : ''}><option value="">محدش، بتاعي لوحدي</option>${liveFriends().map(f => `<option value="${esc(f.link)}" ${c.with === f.link ? 'selected' : ''}>${esc(f.name)} (@${esc(f.username)})</option>`).join('')}</select></label>` : ''}
       <button class="btn block">احفظ</button>
       ${c.id && payoutEntries(c).length ? `<button type="button" class="btn ghost block" data-a="undoPayout" data-id="${esc(c.id)}">ترجيع آخر قبض</button>` : ''}
       ${canUndo ? `<button type="button" class="btn ghost block" data-a="undoPay" data-id="${esc(c.id)}">ترجيع آخر دفعة</button>` : ''}
@@ -2325,7 +2338,7 @@
     const defaultAcc = d.id || d.accountId !== undefined ? (d.accountId || '') : ((accounts().find(a => ['cash', 'debit', 'wallet'].includes(a.kind)) || {}).id || '');
     openSheet(d.id ? 'تعديل الدين' : 'دين جديد', `<form data-f="saveDebt" data-id="${esc(d.id || '')}" data-sms="${esc(d.smsId || '')}" data-from="${esc(d.fromTx || '')}">
       <div class="segs"><label><input type="radio" name="dir" value="lent" ${d.dir !== 'borrowed' ? 'checked' : ''} ${locked ? 'disabled' : ''}>ليا</label><label><input type="radio" name="dir" value="borrowed" ${d.dir === 'borrowed' ? 'checked' : ''} ${locked ? 'disabled' : ''}>عليا</label></div>
-      <label class="f">الاسم<input name="person" value="${esc(d.person)}" required autocomplete="off"></label>
+      <label class="f">الاسم<input name="person" value="${esc(d.person)}" required autocomplete="off" ${shState(d) ? 'readonly' : ''}></label>
       ${d.id ? '' : nameChips(allNames(), 'person')}
       <div class="two"><label class="f">المبلغ<input name="amount" inputmode="decimal" value="${esc(inputAmount(d.amount))}" required></label><label class="f">التاريخ<input type="date" name="date" value="${esc(d.date || today())}" max="${today()}"></label></div>
       <label class="f">النوع<select name="dtype" data-add="debtType"><option value="">عادي</option><option value="qard" ${d.dtype === 'qard' ? 'selected' : ''}>قرض حسن</option>${(hh().debtTypes || []).concat(d.dtype && d.dtype !== 'qard' && !(hh().debtTypes || []).includes(d.dtype) ? [d.dtype] : []).map(t => `<option value="${esc(t)}" ${d.dtype === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
@@ -2417,7 +2430,7 @@
       <div class="debt-big">${money(rem)}</div>
       <div class="debt-sub">${rem ? (lent ? 'لسه ليا' : 'لسه عليا') : 'خالصين'} من ${money(d.amount)}${paid ? ` · اتسدد ${money(paid)}` : ''}</div>
       <div class="bartrack"><i style="width:${pct}%"></i></div>
-      ${compact ? '' : `<div class="debt-meta"><span>${esc(dateLabel(d.date))}</span><span>${esc(debtAccName(d.accountId))}</span></div>${d.note ? `<p class="debt-note">${esc(d.note)}</p>` : ''}`}
+      ${compact ? '' : `<div class="debt-meta"><span>${esc(dateLabel(d.date))}</span><span>${esc(debtAccName(d.accountId))}</span></div>${d.note ? `<p class="debt-note">${raw(d.note)}</p>` : ''}`}
     </section>`;
   }
 
@@ -2428,7 +2441,7 @@
     const canAmana = !d.fundId && !d.outingId && !(d.payments || []).some(p => p.settle || p.moveId);
     openSheet(d.person, `
       ${canAmana ? `<button class="to-amana" data-a="debtToAmana" data-id="${esc(d.id)}"><span>🔐</span><span class="grow">دي أمانة مش دين؟</span><b>حوّلها</b></button>` : ''}
-      ${debtSummary(d)}
+      ${debtSummary(d)}${shLine(d)}
       ${rem > 0 ? debtPayForm(d, false) : '<div class="notice info" style="margin:0"><span>🎉</span><span class="grow">الدين ده اتسدد بالكامل.</span></div>'}
       ${pays.length ? `<details class="log-fold"><summary>📜 السجل (${pays.length})</summary><div class="list flat">${pays.map(p => `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${money(p.amount)}</span><span class="s" style="display:block">${esc(dateLabel(p.date))} · ${p.settle ? (p.via ? `تسوية عن طريق ${esc(p.via)}` : 'تسوية') : esc(debtAccName(p.accountId))}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delPay" data-id="${esc(d.id)}" data-p="${esc(p.id || p.date + ':' + p.amount)}" aria-label="احذف السداد ده">✕</button></div>`).join('')}</div></details>` : ''}
       <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-a="editDebtForm" data-id="${esc(d.id)}">تعديل</button><button class="btn danger" data-a="delDebt" data-id="${esc(d.id)}">احذف</button></div>
@@ -2675,7 +2688,7 @@
       const debts = () => openDebtsOf(key, dir());
       const build = () => {
         manual = false; typedTotal = false;
-        list.innerHTML = debts().map(d => `<div class="alloc-row"><label class="alloc-check"><input type="checkbox" data-debt="${esc(d.id)}" checked><span class="grow"><span class="bold">${debtTypeTag(d.dtype) || 'دين'} من يوم ${esc(dateLabel(d.date))}</span><span class="muted xs" style="display:block">باقي ${money(debtRemaining(d))}${d.note ? ' · ' + esc(d.note) : ''}</span></span></label><input class="input alloc-amt" inputmode="decimal" data-nocalc data-debt-amt="${esc(d.id)}" aria-label="المبلغ من الدين ده" placeholder="0"></div>`).join('');
+        list.innerHTML = debts().map(d => `<div class="alloc-row"><label class="alloc-check"><input type="checkbox" data-debt="${esc(d.id)}" checked><span class="grow"><span class="bold">${debtTypeTag(d.dtype) || 'دين'} من يوم ${esc(dateLabel(d.date))}</span><span class="muted xs" style="display:block">باقي ${money(debtRemaining(d))}${d.note ? ' · ' + raw(d.note) : ''}</span></span></label><input class="input alloc-amt" inputmode="decimal" data-nocalc data-debt-amt="${esc(d.id)}" aria-label="المبلغ من الدين ده" placeholder="0"></div>`).join('');
         decorateCalc(list);
         form.querySelector('[data-acc-label]').firstChild.textContent = dir() === 'lent' ? 'دخلت حساب' : 'من حساب';
         /* The message's amount fills the total once (capped at what's owed); the rest is offered as a new debt. */
@@ -3304,7 +3317,8 @@
   function startSync() {
     if (!window.Sync || !window.DAFTARI_SYNC) return;
     takeAuthLink();
-    syncE = Sync.Engine({ store: Store, config: window.DAFTARI_SYNC, onRemote: afterRemote, wipeLocal: wipeKeepDevice });
+    syncE = Sync.Engine({ store: Store, config: window.DAFTARI_SYNC, onRemote: afterRemote, wipeLocal: wipeKeepDevice, after: () => shareE && shareE.run() });
+    shareE = Share.Engine({ store: Store, sync: syncE, host: shareHost });
     let lastNeed = false;
     syncE.onStatus(st => {
       if (st.needLogin && !lastNeed) toast(st.error === 'key-changed' ? '🔑 كلمة السر اتغيرت من جهاز تاني. ادخل بالجديدة من الإعدادات' : '🔑 المزامنة محتاجة تدخل حسابك تاني (من الإعدادات)', 5000);
@@ -3316,6 +3330,8 @@
     addEventListener('online', () => syncE.schedule(400));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - syncE.status().lastSync > 30000) syncE.schedule(300); });
     setInterval(() => { if (document.visibilityState === 'visible') syncE.syncNow(); }, 5 * 60000);
+    /* With shared items the other side may be waiting: look every minute while the app is open. */
+    setInterval(() => { if (document.visibilityState === 'visible' && shareE.ready()) syncE.syncNow(); }, 60000);
   }
 
   /* ---------- native & files ---------- */
@@ -3400,36 +3416,36 @@
     const bar = v => `<span class="bar"><i style="width:${Math.max(2, Math.round(v / maxCat * 100))}%"></i></span>`;
     const pct = v => R.spent ? Math.round(v / R.spent * 100) + '%' : '';
     const net = R.net;
-    const html = `<!doctype html><html lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>يلا اظبط - ${esc(R.title)}</title><style>
+    const html = `<!doctype html><html lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>اظبطها - ${esc(R.title)}</title><style>
       @page { size: A4; margin: 12mm 11mm 14mm; }
       * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      body { font-family: ${en ? "'Segoe UI', Roboto, Arial" : "'Noto Naskh Arabic', 'Segoe UI', Tahoma"}, sans-serif; color: #1d2b25; margin: 0; font-size: 11.5px; line-height: 1.45; }
-      header { background: linear-gradient(135deg, #0f4a37, #17634a 60%, #1f7a5c); color: #fff; border-radius: 16px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
+      body { font-family: ${en ? "'Segoe UI', Roboto, Arial" : "'Noto Naskh Arabic', 'Segoe UI', Tahoma"}, sans-serif; color: #1b1f33; margin: 0; font-size: 11.5px; line-height: 1.45; }
+      header { background: linear-gradient(135deg, #22319c, #3146d3 60%, #4a5ee6); color: #fff; border-radius: 16px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
       header h1 { margin: 0; font-size: 24px; letter-spacing: .3px; } header .per { margin: 3px 0 0; font-size: 14px; opacity: .95; } header .when { text-align: end; font-size: 11px; opacity: .8; }
       .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; }
-      .kpi { border: 1px solid #dfe7e3; border-radius: 12px; padding: 10px 12px; background: #f7fbf9; break-inside: avoid; }
-      .kpi small { display: block; color: #5d6d66; font-size: 11px; margin-bottom: 3px; } .kpi b { font-size: 17px; font-weight: 800; } .kpi i { display: block; font-style: normal; color: #7a8882; font-size: 10px; margin-top: 3px; }
-      .kpi.main { background: #17634a; border-color: #17634a; color: #fff; } .kpi.main small, .kpi.main i { color: #d7eee4; }
-      .kpi.bad b { color: #ad2e24; } .kpi.good b { color: #1b7345; } .kpi.main.bad { background: #8f2a21; border-color: #8f2a21; } .kpi.main.bad b { color: #fff; }
+      .kpi { border: 1px solid #dee1ee; border-radius: 12px; padding: 10px 12px; background: #f7f8fe; break-inside: avoid; }
+      .kpi small { display: block; color: #5b6078; font-size: 11px; margin-bottom: 3px; } .kpi b { font-size: 17px; font-weight: 800; } .kpi i { display: block; font-style: normal; color: #6b718a; font-size: 10px; margin-top: 3px; }
+      .kpi.main { background: #3146d3; border-color: #3146d3; color: #fff; } .kpi.main small, .kpi.main i { color: #d9dfff; }
+      .kpi.bad b { color: #b3261e; } .kpi.good b { color: #12703f; } .kpi.main.bad { background: #8f2a21; border-color: #8f2a21; } .kpi.main.bad b { color: #fff; }
       .explain { background: #fff8e6; border: 1px solid #f1dfae; border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; color: #6b5a24; font-size: 10.5px; }
-      h2 { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; color: #17634a; break-after: avoid; }
-      h2::after { content: ''; flex: 1; height: 2px; background: linear-gradient(to ${en ? 'right' : 'left'}, #17634a, transparent); }
-      table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #dfe7e3; border-radius: 10px; overflow: hidden; }
-      th { background: #eaf4ef; color: #17634a; font-weight: 800; padding: 7px 9px; text-align: start; font-size: 11px; border-bottom: 1px solid #cfe1d8; }
-      td { padding: 6px 9px; border-bottom: 1px solid #eef2f0; vertical-align: middle; }
-      tbody tr:nth-child(even) td { background: #fafcfb; } tbody tr:last-child td { border-bottom: 0; }
+      h2 { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; color: #3146d3; break-after: avoid; }
+      h2::after { content: ''; flex: 1; height: 2px; background: linear-gradient(to ${en ? 'right' : 'left'}, #3146d3, transparent); }
+      table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #dee1ee; border-radius: 10px; overflow: hidden; }
+      th { background: #e9ecfd; color: #3146d3; font-weight: 800; padding: 7px 9px; text-align: start; font-size: 11px; border-bottom: 1px solid #cdd4f7; }
+      td { padding: 6px 9px; border-bottom: 1px solid #eef0f8; vertical-align: middle; }
+      tbody tr:nth-child(even) td { background: #fafbff; } tbody tr:last-child td { border-bottom: 0; }
       tr { break-inside: avoid; } thead { display: table-header-group; }
       td.n, th.n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; } td.c, th.c { text-align: center; }
-      tfoot td { font-weight: 800; background: #eaf4ef; border-top: 2px solid #17634a; border-bottom: 0; }
-      .neg { color: #ad2e24; } .pos { color: #1b7345; } .muted { color: #7a8882; }
-      .bar { display: inline-block; width: 70px; height: 7px; background: #edf2ef; border-radius: 9px; overflow: hidden; vertical-align: middle; margin-inline-start: 6px; } .bar i { display: block; height: 100%; background: #2f8f6b; border-radius: 9px; }
-      .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10px; background: #eef2f0; color: #4b5b54; }
-      .pill.exp { background: #fdeceb; color: #ad2e24; } .pill.inc { background: #e6f4ec; color: #1b7345; } .pill.com { background: #fff3dc; color: #8a5a00; } .pill.debt { background: #e8eefc; color: #2d4f9e; }
-      .note { color: #66756e; font-size: 10.5px; margin: 6px 0 0; } .none { color: #8a9690; margin: 4px 0; }
+      tfoot td { font-weight: 800; background: #e9ecfd; border-top: 2px solid #3146d3; border-bottom: 0; }
+      .neg { color: #b3261e; } .pos { color: #12703f; } .muted { color: #6b718a; }
+      .bar { display: inline-block; width: 70px; height: 7px; background: #eceef7; border-radius: 9px; overflow: hidden; vertical-align: middle; margin-inline-start: 6px; } .bar i { display: block; height: 100%; background: #3146d3; border-radius: 9px; }
+      .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10px; background: #eef0f8; color: #4b5168; }
+      .pill.exp { background: #fdeceb; color: #b3261e; } .pill.inc { background: #e6f4ec; color: #12703f; } .pill.com { background: #fff3dc; color: #8a5a00; } .pill.debt { background: #e8eefc; color: #2d4f9e; }
+      .note { color: #5b6078; font-size: 10.5px; margin: 6px 0 0; } .none { color: #6b718a; margin: 4px 0; }
       .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-      footer { margin-top: 18px; color: #8a9690; font-size: 10px; text-align: center; border-top: 1px solid #e6ece9; padding-top: 8px; }
+      footer { margin-top: 18px; color: #6b718a; font-size: 10px; text-align: center; border-top: 1px solid #e6e8f2; padding-top: 8px; }
     </style></head><body>
-      <header><div><h1>📒 يلا اظبط</h1><p class="per">تقرير ${esc(R.title)}</p></div><div class="when">اتعمل<br><b>${esc(isoDate(today()))}</b></div></header>
+      <header><div><h1>اظبطها</h1><p class="per">تقرير ${esc(R.title)}</p></div><div class="when">اتعمل<br><b>${esc(isoDate(today()))}</b></div></header>
       <div class="kpis">
         ${card('الدخل', R.income, 'good', `${R.inc.length} مرة`)}${card('المصاريف', R.spent, '', `${R.exp.length} مرة`)}${card('الالتزامات اللي اتدفعت', R.comT, '', R.comHidden ? 'مش محسوبة في المصاريف' : `${R.com.length} مرة`)}
         ${card('صافي الفترة', net, 'main ' + (net < 0 ? 'bad' : ''), 'الدخل − المصاريف − الالتزامات')}${card('الفلوس اللي معاك فعلاً', R.mine, R.mine < 0 ? 'bad' : '', 'زي فلتر صفحة حساباتي')}${card('ليك عند الناس / عليك', R.owedToMe - R.iOwe, R.owedToMe - R.iOwe < 0 ? 'bad' : 'good', `ليك ${esc(moneyText(R.owedToMe))} · عليك ${esc(moneyText(R.iOwe))}`)}
@@ -3443,7 +3459,7 @@
       <h2>🤝 الديون والأمانات دلوقتي</h2>${table(['الشخص', '<span class="n">دين ليا</span>', '<span class="n">دين عليا</span>', '<span class="n">أمانتي عنده</span>', '<span class="n">أمانته عندي</span>'], R.people.map(P => `<tr><td>${esc(P.name)}</td><td class="n pos">${P.lent ? m(P.lent) : ''}</td><td class="n neg">${P.borrowed ? m(P.borrowed) : ''}</td><td class="n">${P.given ? m(P.given) : ''}</td><td class="n">${P.held ? m(P.held) : ''}</td></tr>`), R.people.length ? `<tr><td>الإجمالي</td><td class="n">${m(sum(R.people, P => P.lent))}</td><td class="n">${m(sum(R.people, P => P.borrowed))}</td><td class="n">${m(sum(R.people, P => P.given))}</td><td class="n">${m(sum(R.people, P => P.held))}</td></tr>` : '')}
       <h2>📅 الالتزامات الشغالة</h2>${table(['الالتزام', 'النوع', '<span class="n">القسط</span>', 'الجاي', 'الباقي'], R.commits.map(({ c, n, g }) => `<tr><td>${esc(c.name)}</td><td><span class="pill com">${esc(COM_KINDS[c.kind] || c.kind || '')}</span></td><td class="n">${m(c.amount)}</td><td>${n ? esc(isoDate(n.date)) : '✓'}</td><td>${n && n.left !== null ? `${n.left} من ${c.totalCount}` : n ? 'مستمر' : ''}${g && g.totalLeft ? ` · هتقبض ${m(g.totalLeft)}` : ''}</td></tr>`))}
       <h2>📜 كل العمليات</h2>${table(['التاريخ', 'النوع', 'البند', 'ملاحظة', 'الحساب', '<span class="n">المبلغ</span>'], R.rows.map(t => { const s = txSign(t), k = TX_KIND(t); const pc = t.kind === 'income' ? 'inc' : t.kind === 'expense' ? (k === 'التزام' ? 'com' : 'exp') : t.kind === 'debt' || t.kind === 'amana' ? 'debt' : ''; return `<tr><td class="muted" style="white-space:nowrap">${esc(isoDate(t.date))}</td><td><span class="pill ${pc}">${esc(k)}</span></td><td>${t.catId ? esc(catOf(t.catId).name) : ''}</td><td>${esc(t.note || '')}</td><td class="muted">${esc(((Store.get(t.accountId) || {}).name) || '')}</td><td class="n ${s < 0 ? 'neg' : s > 0 ? 'pos' : ''}">${s < 0 ? '−' : s > 0 ? '+' : ''}${m(t.amount)}</td></tr>`; }))}
-      <footer>يلا اظبط${syncedOk() ? '' : ' · بياناتك على موبايلك بس'}</footer>
+      <footer>اظبطها${syncedOk() ? '' : ' · بياناتك على موبايلك بس'}</footer>
     </body></html>`;
     return T(html);
   }
@@ -3484,9 +3500,9 @@
     const q = xEsc(cur), H = rtl ? 'right' : 'left';
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00 &quot;${q}&quot;;[Red]-#,##0.00 &quot;${q}&quot;;&quot;—&quot;"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="0%"/></numFmts>
-<fonts count="11"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF5D6D66"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF17634A"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FF17634A"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF6B5A24"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FF1B7345"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FFAD2E24"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF17634A"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
-<fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF17634A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F4A37"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F8F5"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEFE6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF4EF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7FBF9"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF8E6"/></patternFill></fill></fills>
-<borders count="4"><border/><border><left style="thin"><color rgb="FFD5E0DA"/></left><right style="thin"><color rgb="FFD5E0DA"/></right><top style="thin"><color rgb="FFD5E0DA"/></top><bottom style="thin"><color rgb="FFD5E0DA"/></bottom></border><border><left style="thin"><color rgb="FFD5E0DA"/></left><right style="thin"><color rgb="FFD5E0DA"/></right><top style="medium"><color rgb="FF17634A"/></top><bottom style="medium"><color rgb="FF17634A"/></bottom></border><border><bottom style="medium"><color rgb="FF17634A"/></bottom></border></borders>
+<fonts count="11"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF5B6078"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF3146D3"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FF3146D3"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF6B5A24"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FF12703F"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FFB3261E"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF3146D3"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
+<fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF3146D3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF22319C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5F6FB"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE3FC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9ECFD"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7F8FE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF8E6"/></patternFill></fill></fills>
+<borders count="4"><border/><border><left style="thin"><color rgb="FFD3D8EE"/></left><right style="thin"><color rgb="FFD3D8EE"/></right><top style="thin"><color rgb="FFD3D8EE"/></top><bottom style="thin"><color rgb="FFD3D8EE"/></bottom></border><border><left style="thin"><color rgb="FFD3D8EE"/></left><right style="thin"><color rgb="FFD3D8EE"/></right><top style="medium"><color rgb="FF3146D3"/></top><bottom style="medium"><color rgb="FF3146D3"/></bottom></border><border><bottom style="medium"><color rgb="FF3146D3"/></bottom></border></borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
 <cellXfs count="27"><xf/>
 <xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
@@ -3570,7 +3586,7 @@
       },
       xml() {
         const w = o.widths;
-        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><tabColor rgb="${o.tab || 'FF17634A'}"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView ${o.rtl ? 'rightToLeft="1" ' : ''}showGridLines="0" workbookViewId="0" zoomScale="110">${freeze ? `<pane ySplit="${freeze}" topLeftCell="A${freeze + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${w.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}"${r.h ? ` ht="${r.h}" customHeight="1"` : ''}>${r.cells.map((c, ci) => cell(c, ci, i + 1)).join('')}</row>`).join('')}</sheetData>${filter ? `<autoFilter ref="${filter}"/>` : ''}${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${cfs.join('')}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${o.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><tabColor rgb="${o.tab || 'FF3146D3'}"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView ${o.rtl ? 'rightToLeft="1" ' : ''}showGridLines="0" workbookViewId="0" zoomScale="110">${freeze ? `<pane ySplit="${freeze}" topLeftCell="A${freeze + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${w.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}"${r.h ? ` ht="${r.h}" customHeight="1"` : ''}>${r.cells.map((c, ci) => cell(c, ci, i + 1)).join('')}</row>`).join('')}</sheetData>${filter ? `<autoFilter ref="${filter}"/>` : ''}${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${cfs.join('')}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${o.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
       }
     };
     /* Title band and the line under it, across all the columns. */
@@ -3583,13 +3599,13 @@
   function reportXlsx(R, L) {
     const T = repT(L), rtl = L !== 'en';
     const cur = T(sym());
-    const sub = `يلا اظبط · ${R.title} · اتعمل ${isoDate(today())}`;
+    const sub = `اظبطها · ${R.title} · اتعمل ${isoDate(today())}`;
     const sheets = [];
     const add = (name, sh) => sheets.push([T(name), sh.xml()]);
 
     /* 1. Summary: six boxes, what «صافي الفترة» means, the biggest categories and the accounts. */
     {
-      const s = xlSheet({ T, rtl, title: `ملخص ${R.title}`, sub, widths: [30, 18, 24, 20, 24, 20], tab: 'FF17634A' });
+      const s = xlSheet({ T, rtl, title: `ملخص ${R.title}`, sub, widths: [30, 18, 24, 20, 24, 20], tab: 'FF3146D3' });
       const kpiRows = (items) => {
         const r1 = s.next, cells1 = [], cells2 = [];
         items.forEach(([label, v, main]) => { cells1.push({ v: label, s: main ? 25 : 14 }, { v: '', s: main ? 25 : 14 }); cells2.push({ v: v / 100, s: main ? 24 : 15 }, { v: '', s: main ? 24 : 15 }); });
@@ -3979,7 +3995,7 @@
     reportPdf(d) {
       if (!d.lang) return reportLang('reportPdf', d.scope);
       if (sheetOpen) return closeSheet(() => A.reportPdf(d));
-      const R = reportData(d.scope), html = reportHtml(R, d.lang), title = `yalla-ezbot-${R.all ? 'all' : R.p.start}${d.lang === 'en' ? '-en' : ''}`;
+      const R = reportData(d.scope), html = reportHtml(R, d.lang), title = `ezbotha-${R.all ? 'all' : R.p.start}${d.lang === 'en' ? '-en' : ''}`;
       if (Native && Native.printHtml) return Native.printHtml(html, title);
       const w = window.open('', '_blank');
       if (!w) return toast('مقدرتش أفتح التقرير');
@@ -3990,7 +4006,7 @@
       if (!d.lang) return reportLang('reportXlsx', d.scope);
       if (sheetOpen) return closeSheet(() => A.reportXlsx(d));
       const R = reportData(d.scope);
-      shareBytes(`yalla-ezbot-${R.all ? 'all' : R.p.start}${d.lang === 'en' ? '-en' : ''}.xlsx`, reportXlsx(R, d.lang), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      shareBytes(`ezbotha-${R.all ? 'all' : R.p.start}${d.lang === 'en' ? '-en' : ''}.xlsx`, reportXlsx(R, d.lang), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     },
     exportCsv(d) {
       const p = curP(), everything = d.scope === 'all';
@@ -4450,7 +4466,7 @@
       Object.values(o.debts || {}).forEach(id => dropOutingDebt(Store.get(id)));
       Store.del(d.id); history.back();
     },
-    exportBackup() { shareFile(`yalla-ezbot-backup-${today()}.txt`, Store.exportData()); Store.setDevice({ lastBackup: Date.now() }); render(); },
+    exportBackup() { shareFile(`ezbotha-backup-${today()}.txt`, Store.exportData()); Store.setDevice({ lastBackup: Date.now() }); render(); },
     importFile() { document.getElementById('importer').click(); },
     syncAuth: d => syncAuthSheet(d.m),
     syncSheet: () => syncSheet(),
@@ -4480,6 +4496,8 @@
     },
     async syncOutGo(d) {
       if (d.w === '1' && !await confirmBox('كل البيانات هتتمسح من الجهاز ده (اللي على الحساب هيفضل). متأكد؟', 'امسح', true)) return;
+      const bell = syncE.shareState().bell;
+      if (bell) { try { await syncE.rpc('daftari_bell_off', { hash: await Share._crypto.sha(bell) }); } catch (e) { } if (Native && Native.shareBell) Native.shareBell('', '', '', '0'); }
       await syncE.signOut(d.w === '1');
       closeSheet();
       if (d.w === '1') { location.hash = ''; location.reload(); return; }
@@ -4851,7 +4869,7 @@
         freq: sched.freq, every: sched.every, wdays: sched.wdays, startDate,
         startMonth: monthly ? v.startMonth : monthKey(startDate),
         fromDate: plain ? base.fromDate || null : (base.fromDate || today()),
-        totalCount: total || null, turn: gameya ? pairs[0].t : null, accountId: v.accountId || null });
+        totalCount: total || null, turn: gameya ? pairs[0].t : null, accountId: v.accountId || null, ...(v.with !== undefined ? { with: v.with || null, ...(v.with && base.sh === 'off' ? { sh: undefined } : {}) } : {}) });
       pushReminders(); closeSheet(); render();
     },
     saveAccount(v, form) {
@@ -4878,7 +4896,7 @@
       if (form.dataset.from && Store.get(form.dataset.from)) Store.del(form.dataset.from);
       smsDone(form.dataset.sms, 'amana', rec.id);
       amanaPre = null;
-      closeSheet(); toast(dir === 'given' ? 'اتسجلت ✓ فلوسك عند ' + person : 'اتسجلت الأمانة ✓ ومش هتتحسب من فلوسك', 3500); render();
+      closeSheet(); toast(shSaved(person, dir === 'given' ? 'اتسجلت ✓ فلوسك عند ' + person : 'اتسجلت الأمانة ✓ ومش هتتحسب من فلوسك'), 3500); render();
     },
     returnAmanaAll(v, form) {
       const key = form.dataset.key, dir = form.dataset.dir, given = dir === 'given';
@@ -4952,13 +4970,15 @@
       /* Converted from an entry being edited: the entry goes, the debt takes its place. */
       if (form.dataset.from && Store.get(form.dataset.from)) Store.del(form.dataset.from);
       smsDone(form.dataset.sms, 'debt', rec.id);
-      closeSheet(); toast('اتسجلت ✓'); render();
+      closeSheet(); toast(shSaved(person, 'اتسجلت ✓'), 3000); render();
     },
     renamePerson(v, form) {
       const name = v.name.trim();
       if (!name) return toast('اكتب الاسم');
       const key = form.dataset.key, newKey = personKey(name);
       /* Renaming onto an existing name merges both into one person, which is what the user means. */
+      const fr = friendByKey(key);
+      if (fr) Store.put({ ...fr, name });
       personDebts(key).forEach(x => Store.put({ ...x, person: name }));
       amanat().filter(a => personKey(a.person) === key).forEach(a => {
         Store.put({ ...a, person: name });
@@ -5336,7 +5356,7 @@
     nav.hidden = !show;
     if (!show) return;
     const a = (r, ic, t) => `<a href="#/${r}" class="${S.route === r ? 'on' : ''}" ${S.route === r ? 'aria-current="page"' : ''}>${svg(ic)}<span>${t}</span></a>`;
-    nav.innerHTML = `<div class="in"><div class="brand">📒 يلا اظبط</div>${a('home', 'home', 'الرئيسية')}${a('txs', 'list', 'المصاريف')}<button class="add" data-a="addTx" aria-label="سجّل عملية">+<span class="lbl">سجّل عملية</span></button>${a('reports', 'chart', 'التقارير')}${a('more', 'more', 'المزيد')}</div>`;
+    nav.innerHTML = `<div class="in"><div class="brand"><img class="nav-logo" src="icons/icon-192.png" alt="">اظبطها</div>${a('home', 'home', 'الرئيسية')}${a('txs', 'list', 'المصاريف')}<button class="add" data-a="addTx" aria-label="سجّل عملية">+<span class="lbl">سجّل عملية</span></button>${a('reports', 'chart', 'التقارير')}${a('more', 'more', 'المزيد')}</div>`;
   }
 
   /* Swiping sideways moves between the page's tabs, wrapping around at both ends. In right-to-left order, a swipe
@@ -5457,6 +5477,320 @@
       form._removePhoto = false;
       document.getElementById('photoRow').innerHTML = photoRow(form._newPhoto);
     } catch (err) { toast('مش قادر أفتح الصورة دي. جرّب صورة تانية.', 3500); }
+  });
+
+
+  /* ---------- shared with another user: debts, amanat and commitments both sides agree on (js/share.js) ---------- */
+  let shareE = null;
+  const liveFriends = () => (shareE && shareE.ready() ? shareE.friends().filter(f => shareE.live(f)) : []);
+  const friendByKey = key => (shareE && shareE.ready() ? shareE.friends().find(f => personKey(f.name) === key) : null) || null;
+  const payKey = p => p.id || p.date + ':' + p.amount;
+  const COM_SHARED = ['name', 'kind', 'amount', 'share', 'turns', 'parts', 'turn', 'dueDay', 'freq', 'every', 'wdays', 'startDate', 'startMonth', 'fromMonth', 'fromDate', 'totalCount', 'prePaid'];
+  const shareHost = {
+    /* Only this ever leaves: no account names, no balances, no other people's names. */
+    view(r) {
+      const pays = list => (list || []).map(p => ({ id: payKey(p), date: p.date, amount: p.amount, s: p.settle || p.used ? 1 : 0 })).sort((a, b) => (a.id < b.id ? -1 : 1));
+      if (r.type === 'debt') return { k: 'debt', dir: r.dir, amount: r.amount, date: r.date, due: r.due || null, dtype: r.dtype || null, note: r.note || '', pays: pays(r.payments) };
+      if (r.type === 'amana') return { k: 'amana', dir: amanaDir(r), amount: r.amount, date: r.date, due: null, dtype: null, note: r.note || '', pays: pays(r.returns) };
+      const v = { k: 'commitment' };
+      COM_SHARED.forEach(f => { v[f] = r[f] === undefined || r[f] === '' ? null : r[f]; });
+      v.pays = (r.paidLog || []).map(p => ({ month: p.month, who: p.by === 'them' ? 'them' : 'me' })).sort((a, b) => (a.month < b.month ? -1 : 1));
+      return v;
+    },
+    flip(v) {
+      if (!v || v.deleted) return v;
+      if (v.k === 'commitment') return { ...v, pays: v.pays.map(p => ({ ...p, who: p.who === 'me' ? 'them' : 'me' })) };
+      return { ...v, dir: { lent: 'borrowed', borrowed: 'lent', given: 'held', held: 'given' }[v.dir] };
+    },
+    linkOf(r) {
+      if (r.type === 'commitment') return r.with ? shareE.friends().find(f => f.link === r.with) || null : null;
+      return r.fundId ? null : friendByKey(personKey(r.person));
+    },
+    /* The same debt already written on both phones: mine takes the shared one's place, keeping its account and money moves. */
+    adopt(key, rec, v) {
+      const left = [...(rec.type === 'debt' ? rec.payments : rec.returns) || []];
+      const list = [];
+      v.pays.forEach(p => { const i = left.findIndex(x => x.amount === p.amount); if (i >= 0) list.push({ ...left.splice(i, 1)[0], id: p.id, date: p.date }); });
+      /* Payments only I had stay for a moment: approving then takes the shared version, which removes them properly. */
+      return Store.put({ ...rec, sh: key, [rec.type === 'debt' ? 'payments' : 'returns']: [...list, ...left] });
+    },
+    apply(key, v, rec, ctx) {
+      const sid = key.slice(37);
+      if (v.deleted) { if (rec) dropShared(rec); return; }
+      if (v.k === 'commitment') {
+        const had = new Map(((rec && rec.paidLog) || []).map(p => [p.month, p])), want = new Set(v.pays.map(p => p.month));
+        had.forEach((p, m) => { if (!want.has(m) && p.txId) Store.del(p.txId); });
+        const paidLog = [...((rec && rec.paidLog) || []).filter(p => want.has(p.month)), ...v.pays.filter(p => !had.has(p.month)).map(p => ({ month: p.month, txId: null, ...(p.who === 'them' ? { by: 'them' } : {}) }))];
+        const fields = {}; COM_SHARED.forEach(f => { fields[f] = v[f]; });
+        Store.put({ ...(rec || { id: 'commitment_s' + sid, type: 'commitment', catId: 'other', accountId: null }), ...fields, paidLog, sh: key, with: ctx.friend.link });
+        return;
+      }
+      if (rec && rec.type !== v.k) rec = v.k === 'amana' ? debtToAmana(rec) : amanaToDebt(rec);
+      const isD = v.k === 'debt', base = rec || { id: v.k + '_s' + sid, type: v.k, accountId: ctx.accountId || null, [isD ? 'payments' : 'returns']: [] };
+      const person = base.person || ctx.friend.name;
+      const had = new Map(((isD ? base.payments : base.returns) || []).map(p => [payKey(p), p])), want = new Set(v.pays.map(p => p.id));
+      had.forEach((p, id) => { if (!want.has(id) && p.txId) Store.del(p.txId); });
+      const mine = v.dir === 'lent' || v.dir === 'given';
+      const list = v.pays.map(p => {
+        const old = had.get(p.id);
+        if (old) {
+          const t = old.txId && Store.get(old.txId);
+          if (t && (t.amount !== p.amount || t.date !== p.date)) Store.put({ ...t, amount: p.amount, date: p.date });
+          return { ...old, id: p.id, date: p.date, amount: p.amount };
+        }
+        const accountId = (!p.s && ctx.accountId) || null;
+        const link = isD ? { kind: 'debt', role: 'pay', debtId: base.id, source: 'debt' } : { kind: 'amana', role: 'return', amanaId: base.id, source: 'amana' };
+        const txId = accountId ? Store.put({ type: 'tx', ...link, flow: mine ? 'in' : 'out', amount: p.amount, accountId, date: p.date, note: person }).id : null;
+        return { id: p.id, date: p.date, amount: p.amount, accountId, txId, ...(p.s ? { settle: true } : {}) };
+      });
+      const fields = { dir: v.dir, person, amount: v.amount, date: v.date, note: v.note, accountId: base.accountId || null, sh: key };
+      if (isD) putDebt(base, { ...fields, due: v.due, dtype: v.dtype, payments: list });
+      else putAmana(base, { ...fields, returns: list });
+    },
+    news(rows) {
+      const say = { ask: w => `🤝 @${w} عمل تعديل مستني موافقتك`, yes: w => `✓ @${w} وافق على تعديلك`, no: w => `✕ @${w} ما وافقش على التعديل`, 'link-on': w => `🔗 @${w} وافق على الربط`, 'link-wait': w => `👋 @${w} عايز يتربط بيك` };
+      const r = rows[rows.length - 1];
+      if (document.visibilityState === 'visible' && say[r.what]) toast(say[r.what](r.who), 4000);
+    },
+    changed() { afterRemote(); },
+    /* The phone's background check: it gets a random key that can only ask «any news?», never the account's login. */
+    seen(seq) {
+      if (!Native || !Native.shareBell) return;
+      const s = syncE.shareState(), c = window.DAFTARI_SYNC;
+      if (s.bell) { if (/^https:/.test(c.url)) Native.shareBell(c.url, c.key, s.bell, String(seq)); return; }
+      const t = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
+      Share._crypto.sha(t).then(h => syncE.rpc('daftari_bell_set', { hash: h })).then(() => { s.bell = t; syncE.saveState(); shareHost.seen(seq); Native.requestNotifications(); }).catch(() => {});
+    }
+  };
+  function dropShared(rec) {
+    if (rec.type !== 'commitment') [rec, ...(rec.payments || rec.returns || [])].forEach(p => { if (p.txId) Store.del(p.txId); });
+    Store.del(rec.id);
+  }
+  const SH_TAG = { wait: ['warn', '⏳ لسه ما وافقش'], no: ['bad', '✕ ما وافقش'], ask: ['warn', '❗ مستني موافقتك'], ok: ['', '🔗 مشترك'] };
+  const shState = r => (shareE ? shareE.stateOf(r) : '');
+  const shTag = r => { const t = SH_TAG[shState(r)]; return t ? ` <span class="tag ${t[0]}">${t[1]}</span>` : ''; };
+  /* Where a shared record stands, on its own page, with what can be done about it. */
+  function shLine(r) {
+    const s = shState(r);
+    if (!s) return '';
+    const f = shareE.friendOf(r.sh), who = f ? `<bdi dir="ltr">@${esc(f.username)}</bdi>` : '', it = shareE.item(r.sh) || {};
+    const b = (a, t) => `<button type="button" class="linkbtn" data-a="${a}" data-key="${esc(r.sh)}">${t}</button>`;
+    if (s === 'ok') return `<div class="sh-line"><span>🔗</span><span class="grow">متفق عليه مع ${who}. أي تعديل هيوصله يوافق عليه.</span></div>`;
+    if (s === 'ask') return `<div class="sh-line warn"><span>❗</span><span class="grow">${who} عدّل فيه ومستني موافقتك. ${b('shareOpen', 'راجعه')}</span></div>`;
+    if (s === 'wait') return `<div class="sh-line warn"><span>⏳</span><span class="grow">محسوب عندك، و${who} لسه ما وافقش. ${it.S ? b('shareRevert', 'الغي التعديل') : b('sharePrivate', 'خلّيه عندي بس')}</span></div>`;
+    return `<div class="sh-line bad"><span>✕</span><span class="grow">${who} ما وافقش، فالرقم عنده غير اللي عندك. ${it.S ? b('shareRevert', 'رجّعه زي ما كان') : b('sharePrivate', 'خلّيه عندي بس')} ${b('shareAgain', 'ابعته تاني')}</span></div>`;
+  }
+  const shSaved = (person, t) => { const f = friendByKey(personKey(person)); return f && shareE.live(f) ? `اتسجل ✓ وراح لـ @${f.username} يوافق عليه` : t; };
+
+  /* What changed, in plain words, from my side. */
+  const SH_KIND = { debt: 'دين', amana: 'أمانة', commitment: 'التزام' };
+  const SH_DIR = { lent: ['good', 'ليا'], borrowed: ['bad', 'عليا'], given: ['good', 'أمانتي عنده'], held: ['bad', 'أمانته عندي'] };
+  function shareDiff(S0, P) {
+    const rows = [], was = S0 && !S0.deleted ? S0 : null;
+    const add = (k, v) => rows.push([k, v]);
+    if (P.deleted) return rows;
+    const ch = (f, k, show) => { const a = was ? was[f] : null, b = P[f]; if (was ? Sync.stable(a) !== Sync.stable(b) : b) add(k, was ? `<s class="muted">${a ? show(a) : 'مفيش'}</s> ${window.I18N && I18N.lang === 'en' ? '→' : '←'} <b>${b ? show(b) : 'مفيش'}</b>` : `<b>${show(b)}</b>`); };
+    if (was && was.k !== P.k) add('النوع', `<b>بقى ${SH_KIND[P.k]}</b>`);
+    if (P.k === 'commitment') {
+      ch('name', 'الاسم', x => raw(x)); ch('kind', 'النوع', x => esc(COM_KINDS[x] || x)); ch('amount', 'المبلغ', x => money(x));
+      ch('dueDay', 'يوم السداد', x => esc(x)); ch('totalCount', 'العدد', x => esc(x)); ch('startMonth', 'بدايته', x => esc(monthLabel(x)));
+      if (was && ['freq', 'every', 'wdays', 'startDate', 'turns', 'parts', 'share', 'turn'].some(f => Sync.stable(was[f]) !== Sync.stable(P[f]))) add('المواعيد', '<b>اتغيرت</b>');
+    } else {
+      if (was && was.k === P.k) ch('dir', 'الاتجاه', x => SH_DIR[x][1]);
+      ch('amount', 'المبلغ', x => money(x)); ch('date', 'التاريخ', x => esc(dateLabel(x))); ch('due', 'ميعاد السداد', x => esc(dateLabel(x)));
+      ch('dtype', 'النوع', x => esc(debtTypeName(x))); ch('note', 'ملاحظة', x => raw(x));
+    }
+    const id = p => p.id || p.month, a = new Set(((was && was.pays) || []).map(id)), b = new Set(P.pays.map(id));
+    const payT = p => p.month ? `<b>${esc(instName(null, p.month))}</b>${p.who === 'them' ? ' · دفعها هو' : ''}` : `<b>${money(p.amount)}</b> · ${esc(dateLabel(p.date))}${p.s ? ' · تسوية' : ''}`;
+    P.pays.filter(p => !a.has(id(p))).forEach(p => add(P.k === 'amana' ? 'رجوع' : 'سداد', payT(p)));
+    ((was && was.pays) || []).filter(p => !b.has(id(p))).forEach(p => add(P.k === 'amana' ? 'شال رجوع' : 'شال سداد', `<s>${payT(p)}</s>`));
+    return rows;
+  }
+  const shareTitle = it => {
+    const P = it.P, S0 = it.S && !it.S.deleted ? it.S : null, v = P.deleted ? S0 : P;
+    if (!v) return '';
+    const what = v.k === 'commitment' ? `${SH_KIND.commitment} «${raw(v.name)}»` : `${SH_KIND[v.k]} ${money(v.amount)}`;
+    if (P.deleted) return `حذف ${what}`;
+    if (!S0) return `${v.k === 'amana' ? 'جديدة' : 'جديد'}: ${what}`;
+    return P.pays.length > S0.pays.length ? `${P.k === 'amana' ? 'رجوع من' : 'سداد في'} ${what}` : `تعديل ${what}`;
+  };
+  /* My own records that look like the new one being offered (both of us had written it down before linking). */
+  function shareTwins(it) {
+    const v = it.P, f = shareE.friendOf(it.key);
+    if (it.S || v.deleted || v.k === 'commitment') return [];
+    const amts = list => (list || []).map(p => p.amount).sort((a, b) => a - b).join();
+    return Store.all(v.k).filter(r => !r.fundId && (!r.sh || r.sh === 'off') && personKey(r.person) === personKey(f.name) && (v.k === 'debt' ? r.dir : amanaDir(r)) === v.dir)
+      .map(r => ({ r, exact: r.amount === v.amount && amts(r.payments || r.returns) === amts(v.pays) })).sort((a, b) => b.exact - a.exact);
+  }
+  function shareSheet(key) {
+    const it = shareE.item(key), f = shareE.friendOf(key);
+    if (!it || !f || it.state !== 'wait' || it.mine || !it.P) { toast('الطلب ده اتغير أو اتلغى'); return closeSheet(); }
+    const P = it.P, v = P.deleted ? it.S : P, rec = shareE.local(key);
+    const old = new Set(((it.S && it.S.pays) || []).map(p => p.id));
+    const openMove = !it.S && !rec;
+    const moved = v.k !== 'commitment' && !P.deleted && (openMove || P.pays.some(p => !old.has(p.id) && !p.s));
+    const mine = v.dir === 'lent' || v.dir === 'given';
+    /* A new loan moves one way and its repayment the other: the label follows the money. */
+    const out = openMove ? mine : !mine;
+    const twins = shareTwins(it);
+    openSheet('محتاج موافقتك', `<form data-f="shareYes" data-key="${esc(key)}" data-seq="${it.seq}" data-out="${moved && out ? 1 : ''}">
+      <div class="sh-head"><span class="avatar">${esc(String(f.name).trim().charAt(0))}</span><span class="grow"><b>${raw(f.name)}</b><span class="muted small" style="display:block"><bdi dir="ltr">@${esc(f.username)}</bdi></span></span>${v.dir ? `<span class="tag ${SH_DIR[v.dir][0]}">${SH_DIR[v.dir][1]}</span>` : ''}</div>
+      <h2 class="sh-title">${shareTitle(it)}</h2>
+      ${P.deleted ? '<p class="muted small">لو وافقت هيتمسح من عندك بكل سجله. لو ما وافقتش هيفضل عندك زي ما هو.</p>' : `<div class="info-grid">${shareDiff(it.S, P).map(([k, x]) => `<span class="muted">${k}</span><span>${x}</span>`).join('')}</div>`}
+      ${twins.length ? `<label class="f">مسجله عندك قبل كده؟<select name="twin">${twins.map(t => `<option value="${esc(t.r.id)}" ${t === twins[0] && t.exact ? 'selected' : ''}>أيوه، هو ده: ${esc(moneyText(t.r.amount))} · ${esc(dateLabel(t.r.date))}</option>`).join('')}<option value="" ${twins[0].exact ? '' : 'selected'}>لأ، ده جديد</option></select></label><p class="muted small" data-twin-hint style="margin:0">اللي عندك هياخد نفس أرقامه، ومش هيتسجل مرتين.</p>` : ''}
+      ${moved ? `<label class="f" data-acc>${out ? 'طلعت من حساب' : 'دخلت حساب'}<select name="accountId"><option value="">من غير حساب</option>${debtAccOpts((rec && rec.accountId) || '')}</select></label>` : ''}
+      <div class="btnrow" style="margin-top:14px"><button class="btn">✓ موافق</button><button type="button" class="btn danger" data-a="shareNo" data-key="${esc(key)}">✕ مش موافق</button></div></form>`, root => {
+      const t = root.querySelector('select[name="twin"]'), a = root.querySelector('[data-acc]'), h = root.querySelector('[data-twin-hint]');
+      if (t) { const p = () => { if (a) a.hidden = !!t.value; h.hidden = !t.value; }; t.addEventListener('change', p); p(); }
+    });
+  }
+  const SHARE_ERR = { 'username-taken': 'الاسم ده متاخد. جرّب اسم تاني', 'bad-username': 'الاسم بالإنجليزي: من 3 لـ 20 حرف أو رقم، ويبدأ بحرف', 'no-such-user': 'مفيش حد بالاسم ده. اتأكد منه', 'that-is-you': 'ده اسمك انت 🙂', refused: 'رفض الربط قبل كده. لو غيّر رأيه يبعتلك هو', 'too-many': 'طلبات كتير مستنية. استنى لما يردوا', stale: 'الطلب ده اتغير', offline: 'مفيش نت دلوقتي' };
+  const shareErr = e => toast(SHARE_ERR[e.code === 'offline' ? 'offline' : e.message] || 'معرفتش أكمّل. جرّب تاني', 4000);
+  V.shared = () => {
+    const top = (x = '') => topbar('مشترك مع غيري', true, x);
+    if (!syncE || !syncE.signedIn()) return `${top()}<section class="card sh-intro"><div class="sh-big">🤝</div><h2>انت وصاحبك على نفس الرقم</h2>
+      <p>اربط الديون والأمانات والالتزامات مع أي حد عنده التطبيق. أي تعديل من واحد، التاني يوصله ويوافق عليه.</p>
+      <p class="muted small">محتاج حساب الأول، عشان توصلوا لبعض.</p><button class="btn block" data-a="syncAuth">اعمل حساب أو ادخل</button></section>`;
+    if (!shareE.ready() || shareE.lost() || S.shareRename) {
+      const cur = S.shareRename ? shareE.username() : '';
+      return `${top()}<section class="card sh-intro"><div class="sh-big">@</div><h2>${cur ? 'غيّر اسم المستخدم' : 'اختار اسم المستخدم بتاعك'}</h2>
+      <p>${shareE.lost() ? 'حسابك اتفتح بمفتاح جديد، فالربط القديم وقف. أكّد اسمك واربط الناس تاني، واللي مسجل عندك زي ما هو.' : 'زي إنستاباي: تديه لصاحبك فيلاقيك بيه. محدش يقدر يشوف حاجة من عندك غير اللي تشاركه معاه.'}</p>
+      <form data-f="shareSetup" class="stack"><div class="sh-user" dir="ltr"><span>@</span><input name="username" value="${esc(cur)}" required minlength="3" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ahmed.ali" aria-label="اسم المستخدم"></div>
+      <button class="btn block">احفظ</button>${cur ? '<button type="button" class="btn ghost block" data-a="shareRenameOff">رجوع</button>' : ''}</form></section>`;
+    }
+    const wait = shareE.waiting(), req = shareE.requests(), no = shareE.refused(), ppl = shareE.friends();
+    const dirT = it => { const v = it.P.deleted ? it.S : it.P; return v && v.dir ? ` · ${SH_DIR[v.dir][1]}` : ''; };
+    const row = (it, a, ico) => `<button class="item" data-a="${a}" data-key="${esc(it.key)}"><span class="ico">${ico}</span><span class="grow"><span class="t" style="display:block">${shareTitle(it)}</span><span class="s" style="display:block">${raw(shareE.friendOf(it.key).name)}${dirT(it)}</span></span><span class="chev" aria-hidden="true">‹</span></button>`;
+    const stT = f => { const s = shareE.linkState(f); return shareE.live(f) ? '<span class="tag good">🔗 مربوط</span>' : s === 'wait' ? '<span class="tag warn">⏳ لسه ما وافقش على الربط</span>' : s === 'no' ? '<span class="tag bad">رفض الربط</span>' : '<span class="tag">الربط واقف</span>'; };
+    return `${top(`<button class="iconbtn" data-a="shareAdd" aria-label="اربط حد">${svg('plus')}</button>`)}
+      <section class="sh-me"><div class="grow"><div class="small">اسمك</div><b dir="ltr">@${esc(shareE.username())}</b></div><button class="btn sm" data-a="shareName">ابعته لحد</button><button class="iconbtn" data-a="shareRename" aria-label="غيّر الاسم">✏️</button></section>
+      ${req.length ? `<div class="section"><div class="section-head"><h2>عايزين يتربطوا بيك</h2></div><div class="list">${req.map(l => `<div class="item"><span class="ico">👋</span><span class="grow"><span class="t" style="display:block"><bdi dir="ltr">@${esc(l.username)}</bdi></span></span><button class="btn sm" data-a="shareReq" data-id="${esc(l.id)}">رد عليه</button></div>`).join('')}</div></div>` : ''}
+      ${wait.length ? `<div class="section"><div class="section-head"><h2>محتاج موافقتك (${wait.length})</h2>${wait.length > 1 ? '<button class="linkbtn" data-a="shareYesAll">وافق على الكل</button>' : ''}</div><div class="list">${wait.map(it => row(it, 'shareOpen', '❗')).join('')}</div></div>` : ''}
+      ${no.length ? `<div class="section"><div class="section-head"><h2>ما وافقوش عليه</h2></div><div class="list">${no.map(it => row(it, 'shareRefused', '✕')).join('')}</div></div>` : ''}
+      ${ppl.length ? `<div class="section"><div class="section-head"><h2>الناس</h2></div><div class="list">${ppl.map(f => `<button class="item" data-a="shareFriend" data-id="${esc(f.link)}"><span class="avatar" style="width:40px;height:40px;font-size:16px;margin:0" aria-hidden="true">${esc(String(f.name).trim().charAt(0))}</span><span class="grow"><span class="t" style="display:block">${raw(f.name)}</span><span class="s" style="display:block"><bdi dir="ltr">@${esc(f.username)}</bdi> ${stT(f)}</span></span><span class="chev" aria-hidden="true">‹</span></button>`).join('')}</div></div>`
+        : `<div class="section card empty"><b>لسه مش مربوط بحد</b>خد اسم المستخدم من صاحبك واربطه، وكل دين بينكم يبقى متفق عليه من الاتنين.<br><button class="btn" data-a="shareAdd">＋ اربط حد</button></div>`}`;
+  };
+  /* Whoever already holds this name; a stopped or refused link gives the name up. */
+  function linkedAs(name) {
+    const f = friendByKey(personKey(name));
+    if (!f || ['on', 'wait'].includes(shareE.linkState(f))) return f;
+    Store.del(f.id);
+    return null;
+  }
+  function shareAddSheet(name, username, reqId) {
+    const names = allNames().filter(n => { const f = friendByKey(personKey(n)); return !f || !shareE.live(f); });
+    openSheet(reqId ? 'طلب ربط' : 'اربط حد', `<form data-f="${reqId ? 'shareAccept' : 'shareAsk'}" data-id="${esc(reqId || '')}" class="stack">
+      ${reqId ? `<p style="margin:0"><b><bdi dir="ltr">@${esc(username)}</bdi></b> عايز يربط الديون والأمانات والالتزامات معاك. وافق لو تعرفه.</p>`
+        : `<label class="f">اسم المستخدم بتاعه<span class="sh-user" dir="ltr"><span>@</span><input name="username" value="${esc(username || '')}" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ahmed.ali"></span></label>`}
+      <label class="f">اسمه عندك<input name="name" value="${esc(name || '')}" required autocomplete="off" placeholder="زي ما مسجله في الديون"></label>${nameChips(names, 'name')}
+      <p class="muted small" style="margin:0">هيشوف المبلغ والتاريخ والملاحظة والسداد بتاع اللي بينكم بس. مش هيشوف حساباتك ولا أي حاجة تانية.</p>
+      <button class="btn block">${reqId ? '✓ موافق' : 'ابعت طلب ربط'}</button>${reqId ? `<button type="button" class="btn danger block" data-a="shareReqNo" data-id="${esc(reqId)}">✕ ارفض</button>` : ''}</form>`, root => attachNameFilter(root.querySelector('form'), 'name'));
+  }
+  /* Open items with this person from before linking, not shared yet. */
+  const shareable = f => [...Store.all('debt').filter(d => !d.fundId && debtRemaining(d) > 0), ...amanat().filter(a => amanaLeft(a) > 0)].filter(r => (!r.sh || r.sh === 'off') && personKey(r.person) === personKey(f.name));
+  function shareFriendSheet(f) {
+    const live = shareE.live(f), open = live ? shareable(f) : [];
+    openSheet(f.name, `<div class="stack"><p style="margin:0"><bdi dir="ltr">@${esc(f.username)}</bdi> ${live ? '<span class="tag good">🔗 مربوط</span>' : ''}</p>
+      ${live ? '<p class="muted small" style="margin:0">أي دين أو أمانة جديدة معاه بتروحله لوحدها يوافق عليها. والالتزام بتختار «مشترك مع» وانت بتسجله.</p>' : shareE.linkState(f) === 'wait' ? '<p class="muted small" style="margin:0">طلبك وصله. أول ما يوافق هتبدأوا.</p>' : ''}
+      ${open.length ? `<button class="btn block" data-a="shareSendOpen" data-id="${esc(f.link)}">ابعتله اللي مفتوح بينكم (${open.length})</button>` : ''}
+      ${shareE.linkState(f) === 'off' ? `<button class="btn block" data-a="shareAdd" data-name="${esc(f.name)}" data-user="${esc(f.username)}">اربطه تاني</button>` : ''}
+      ${personState(personKey(f.name)) ? `<button class="btn ghost block" data-a="sharePerson" data-key="${esc(personKey(f.name))}">افتح صفحته</button>` : ''}
+      <button class="btn danger block" data-a="shareUnlink" data-id="${esc(f.link)}">${live ? 'فك الربط' : 'شيله من هنا'}</button></div>`);
+  }
+  const shareAct = async (fn, done) => { try { await fn(); } catch (e) { return shareErr(e); } closeSheet(); if (done) toast(done, 3500); render(); syncE.schedule(300); };
+  Object.assign(A, {
+    shareOpen: d => shareSheet(d.key),
+    shareNo: d => shareAct(async () => { const r = await shareE.answer(d.key, false); if (!r.ok) throw new Error('stale'); }, 'تمام، هيوصله إنك ما وافقتش'),
+    async shareYesAll() {
+      /* One that may already be written here needs a look: approving it blindly could record it twice. */
+      const all = shareE.waiting(), list = all.filter(it => { const t = shareTwins(it); return !t.length || t[0].exact; });
+      if (!list.length) return toast('دول شبه حاجات مسجلة عندك. افتح كل واحد واختار', 4000);
+      if (!await confirmBox(`توافق على ${list.length === 1 ? 'الطلب ده' : list.length === 2 ? 'الطلبين' : `الـ${list.length} طلبات`} مرة واحدة؟ هيتسجل من غير حساب، ورصيد حساباتك مش هيتغير.`, 'وافق')) return;
+      let n = 0;
+      try { for (const it of list) { const tw = shareTwins(it)[0]; if ((await shareE.answer(it.key, true, tw && tw.exact ? { same: tw.r } : {})).ok) n++; } } catch (e) { shareErr(e); }
+      toast(n === list.length && all.length > n ? 'وافقت ✓ والباقي شبه حاجات عندك، افتحه واختار' : n === list.length ? 'وافقت على الكل ✓' : `وافقت على ${n} من ${list.length}`, 3000); render(); syncE.schedule(300);
+    },
+    shareRefused(d) {
+      const r = shareE.local(d.key), it = shareE.item(d.key), b = (a, c, t) => `<button class="btn ${c} block" data-a="${a}" data-key="${esc(d.key)}">${t}</button>`;
+      if (!it || !it.P) return render();
+      openSheet('ما وافقش', `<div class="stack"><h2 class="sh-title">${shareTitle(it)}</h2><p class="muted small" style="margin:0">${it.P.deleted ? 'انت حذفته من عندك، بس هو لسه عنده.' : 'الرقم عندك بقى غير اللي عنده. كلمه، وبعدين اختار:'}</p>
+        ${it.S ? b('shareRevert', '', 'رجّعه زي ما كنا متفقين') : r ? b('sharePrivate', '', 'خلّيه عندي بس') : ''}${b('shareAgain', 'ghost', 'ابعته تاني')}</div>`);
+    },
+    shareRevert: d => shareAct(() => shareE.revert(d.key), 'رجع زي ما كان ✓'),
+    shareAgain: d => shareAct(() => shareE.again(d.key), 'اتبعت تاني ✓'),
+    sharePrivate: d => shareAct(() => shareE.keepPrivate(d.key), 'بقى عندك بس ✓'),
+    shareAdd: d => shareAddSheet((d && d.name) || '', (d && d.user) || ''),
+    shareReq(d) {
+      const l = shareE.requests().find(x => x.id === d.id);
+      if (l) shareAddSheet('', l.username, l.id);
+    },
+    shareReqNo: d => shareAct(() => shareE.answerLink(d.id, false), 'اترفض'),
+    shareName() { shareText(`أنا على «اظبطها» باسم @${shareE.username()}\nنزّل التطبيق واربطني، ونبقى احنا الاتنين على نفس الرقم:\nhttps://ibarhim3zazy.github.io/daftar/`); },
+    shareRename() { S.shareRename = true; render(); },
+    shareRenameOff() { S.shareRename = false; render(); },
+    shareFriend(d) { const f = shareE.friends().find(x => x.link === d.id); if (f) shareFriendSheet(f); },
+    sharePerson(d) { closeSheet(() => { location.hash = '#/person/' + encodeURIComponent(d.key); }); },
+    shareSendOpen: d => shareAct(() => shareE.send(shareable(shareE.friends().find(x => x.link === d.id))), 'اتبعتوا ✓ مستنيين موافقته'),
+    async shareUnlink(d) {
+      const f = shareE.friends().find(x => x.link === d.id);
+      if (!f || !await confirmBox(`تفك الربط مع ${f.name}؟ كل واحد هيفضل عنده اللي مسجله، بس التعديلات مش هتوصل للتاني.`, 'فك الربط', true)) return;
+      shareAct(() => shareE.unlink(d.id), 'اتفك الربط');
+    },
+    /* The person page's 🔗: their link when there is one, else start one. */
+    sharePersonLink(d) {
+      const f = friendByKey(d.key), P = personState(d.key);
+      if (f) return shareFriendSheet(f);
+      if (!shareE || !shareE.ready()) { location.hash = '#/shared'; return; }
+      shareAddSheet(P ? P.name : '');
+    }
+  });
+  Object.assign(F, {
+    async shareSetup(v) {
+      if (S.shareBusy) return;
+      S.shareBusy = true;
+      try {
+        /* Made on another device: its key comes with the account's records. */
+        if (!shareE.me() && (await shareE.profile()).username) await syncE.syncNow();
+        await shareE.setup(v.username);
+        S.shareRename = false;
+        toast('✓ بقى اسمك @' + shareE.username(), 3500);
+        syncE.schedule(200);
+      } catch (e) { shareErr(e); }
+      S.shareBusy = false; render();
+    },
+    async shareAsk(v) {
+      const other = linkedAs(v.name);
+      if (other) return toast(`${other.name} مربوط بـ @${other.username} فعلاً`, 4000);
+      try { await shareE.ask(v.username, v.name.trim()); } catch (e) { return shareErr(e); }
+      closeSheet(); toast('طلب الربط اتبعت ✓ مستنيين موافقته', 3500); render(); syncE.schedule(300);
+    },
+    async shareAccept(v, form) {
+      const other = linkedAs(v.name);
+      if (other) return toast(`${other.name} مربوط بـ @${other.username} فعلاً. اكتب اسم تاني`, 4000);
+      let l;
+      try { l = await shareE.answerLink(form.dataset.id, true, v.name.trim()); } catch (e) { return shareErr(e); }
+      closeSheet(); render(); syncE.schedule(200);
+      const f = shareE.friends().find(x => x.link === l.id);
+      toast('✓ اتربطتوا', 3000);
+      if (f && shareable(f).length) setTimeout(() => { if (!sheetOpen) shareFriendSheet(f); }, 600);
+    },
+    async shareYes(v, form) {
+      const it = shareE.item(form.dataset.key);
+      if (!it || String(it.seq) !== form.dataset.seq) { toast('الطلب اتغير. راجعه تاني', 3500); return shareSheet(form.dataset.key); }
+      const same = v.twin ? Store.get(v.twin) : null;
+      if (!same && form.dataset.out && v.accountId) {
+        const old = new Set(((it.S && it.S.pays) || []).map(p => p.id));
+        const amt = it.S || shareE.local(it.key) ? sum(it.P.pays.filter(p => !old.has(p.id) && !p.s), p => p.amount) : it.P.amount;
+        const short = noFunds(v.accountId, amt);
+        if (short) return toast(short, 4000);
+      }
+      const btn = form.querySelector('.btnrow .btn'); btn.disabled = true;
+      try {
+        const r = await shareE.answer(it.key, true, same ? { same } : { accountId: v.accountId || null });
+        if (!r.ok) { toast('الطلب اتغير. راجعه تاني', 3500); closeSheet(); return render(); }
+      } catch (e) { btn.disabled = false; return shareErr(e); }
+      closeSheet(); toast('وافقت ✓ واتسجل عندك', 3000); pushReminders(); render(); syncE.schedule(300);
+    }
   });
 
   Store.onError(() => toast('حصلت مشكلة في الحفظ على الموبايل. اتأكد إن فيه مساحة فاضية.', 5000));

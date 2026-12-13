@@ -2,7 +2,7 @@
    Restoring a backup merges by id, newest updatedAt wins, and deletes stay as tombstones so a restore can't resurrect them. */
 (function (root) {
   const DB_NAME = 'daftar', STORE = 'records';
-  const TYPES = new Set(['household', 'member', 'category', 'account', 'tx', 'shop', 'commitment', 'fund', 'fundmove', 'debt', 'outing', 'template', 'recurring', 'photo', 'smslog', 'amana']);
+  const TYPES = new Set(['household', 'member', 'category', 'account', 'tx', 'shop', 'commitment', 'fund', 'fundmove', 'debt', 'outing', 'template', 'recurring', 'photo', 'smslog', 'amana', 'friend']);
   const records = new Map();
   let db = null, lastStamp = 0;
   const listeners = [];
@@ -91,6 +91,13 @@
     ok.forEach(r => { records.set(r.id, r); lastStamp = Math.max(lastStamp, Number(r.updatedAt) || 0); });
     return persist(ok);
   }
+  /** Drops every record of a kind from this device only, without marking them deleted for the account. */
+  function forget(type) {
+    const ids = [...records.values()].filter(r => r.type === type).map(r => r.id);
+    ids.forEach(id => records.delete(id));
+    const t = db.transaction(STORE, 'readwrite');
+    ids.forEach(id => t.objectStore(STORE).delete(id));
+  }
   /** Sync's own bookkeeping, kept on this device only (never exported or synced). */
   const syncState = () => records.get('sync') || { id: 'sync', type: 'device' };
   const setSyncState = s => { const d = { ...s, id: 'sync', type: 'device' }; records.set('sync', d); return persist([d]); };
@@ -105,15 +112,15 @@
 
   function exportData() {
     const list = [];
-    for (const r of records.values()) if (r.type !== 'device') list.push(r);
+    for (const r of records.values()) if (r.type !== 'device' && r.id !== 'friend_me') list.push(r);   /* never the sharing key */
     return JSON.stringify({ app: 'daftar', kind: 'backup', version: 1, exportedAt: new Date().toISOString(), records: list });
   }
 
   /** Validates and merges a backup or sync file. Throws an Arabic message when the file isn't ours. */
   async function importData(text) {
     let data;
-    try { data = JSON.parse(text); } catch (e) { throw new Error('الملف ده مش نسخة من يلا اظبط.'); }
-    if (!data || data.app !== 'daftar' || !Array.isArray(data.records)) throw new Error('الملف ده مش نسخة من يلا اظبط.');
+    try { data = JSON.parse(text); } catch (e) { throw new Error('الملف ده مش نسخة من اظبطها.'); }
+    if (!data || data.app !== 'daftar' || !Array.isArray(data.records)) throw new Error('الملف ده مش نسخة من اظبطها.');
     if (data.version !== 1) throw new Error('الملف من إصدار أحدث. حدّث التطبيق الأول.');
     let added = 0, updated = 0;
     const touched = [];
@@ -150,7 +157,7 @@
 
   root.Store = {
     load, all, get, put, putMany, createdOf, del, uid, household, device, setDevice, exportData, importData, wipe,
-    rawAll, raw, applyRemote, syncState, setSyncState, stamp, onChange: f => changeHooks.push(f),
+    rawAll, raw, applyRemote, forget, syncState, setSyncState, stamp, onChange: f => changeHooks.push(f),
     onError: f => listeners.push(f)
   };
 })(typeof window !== 'undefined' ? window : globalThis);
