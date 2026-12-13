@@ -40,14 +40,8 @@
   const S = { route: 'home', param: '', offset: 0, txCat: '', txQuery: '', txTag: '', txView: 'list', calDay: null, filter: { kind: '', account: '', min: 0, max: 0, all: false }, nwSel: 0, selC: new Set(), lastRoute: null, pausedAt: 0 };
 
   const ICON = {
-    home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>',
-    list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
-    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
     back: '<path d="M15 5l7 7-7 7M22 12H3"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
-    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
-    calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
     filter: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>'
   };
   const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
@@ -328,7 +322,7 @@
       b.className = 'calc-btn';
       b.dataset.a = 'calc';
       b.setAttribute('aria-label', 'آلة حاسبة');
-      b.innerHTML = svg('calc');
+      b.innerHTML = '🧮';
       wrap.appendChild(b);
     });
   }
@@ -1755,7 +1749,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.2</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.3</p>`;
   };
 
   V.outings = () => {
@@ -1897,7 +1891,7 @@
       ${editing && t.kind !== 'income' && t.kind !== 'expense' ? ''
         : `<div class="alt-kinds" data-kinds="expense,income"><button type="button" class="alt-kind" data-a="txToDebt"><i>🤝</i>دين</button><button type="button" class="alt-kind" data-a="txToRepay"><i>✅</i>سداد دين</button><button type="button" class="alt-kind" data-a="txToAmana" data-mode="new"><i>🔐</i>أمانة</button><button type="button" class="alt-kind" data-a="txToAmana" data-mode="back"><i>↩️</i>رجوع أمانة</button><button type="button" class="alt-kind" data-a="txToCommit"><i>🧾</i>التزام</button></div>`}
       ${tpls.length ? `<div class="chips" style="margin:0" aria-label="المفضلة">${tpls.map(x => `<button type="button" class="chip" data-a="useTpl" data-id="${esc(x.id)}">⭐ ${esc(x.name)}</button>`).join('')}</div>` : ''}
-      ${editing ? '' : `<div class="smart"><textarea id="smartText" rows="1" placeholder='دفعت مية بنزين، أو الصق رسالة البنك' aria-label="سجّل بجملة أو الصق رسالة البنك"></textarea><button type="button" class="iconbtn" id="micBtn" data-a="voice" aria-label="سجّل بصوتك">${svg('mic')}</button></div>`}
+      ${editing ? '' : `<div class="smart"><textarea id="smartText" rows="1" placeholder='دفعت مية بنزين، أو الصق رسالة البنك' aria-label="سجّل بجملة أو الصق رسالة البنك"></textarea><button type="button" class="iconbtn" id="micBtn" data-a="voice" aria-label="سجّل بصوتك">🎙</button></div>`}
       <div class="segs" role="radiogroup" aria-label="النوع">${[['expense', 'مصروف'], ['income', 'دخل'], ['transfer', 'تحويل']].map(([k, v]) => `<label><input type="radio" name="kind" value="${k}" ${kind === k ? 'checked' : ''}>${v}</label>`).join('')}</div>
       <div class="amount-wrap"><input class="amount-input num" name="amount" inputmode="decimal" placeholder="0" aria-label="المبلغ" value="${esc(inputAmount(t.amount))}" autocomplete="off"><div class="muted small">${esc(sym())}</div></div>
       <div data-kinds="expense,income">
@@ -3125,7 +3119,7 @@
     VO = { text: text || '', over: { status: {}, removed: [] } };
     openSheet('احكيلي الخروجة', `<div class="stack">
       <p class="muted small" style="margin:0">احكي كل اللي حصل بكلامك: مين كان معاك، أكلتوا إيه وبكام، مين دفع ومن أنهي حساب، ومين دفعلك أو هيتسجل عليه دين. اللي مش هقدر أفهمه هسألك عليه.</p>
-      <button type="button" class="vo-mic-big" data-a="voMic">${svg('mic')}<span>اضغط واحكي</span></button>
+      <button type="button" class="vo-mic-big" data-a="voMic">🎙<span>اضغط واحكي</span></button>
       <span class="dictate-wrap"><textarea class="vo-story" data-vo-text aria-label="اللي حصل في الخروجة" placeholder="مثلاً: خرجت أنا وأحمد وسامي، أكلنا تلات بيتزا كل واحدة بمية وخمسين، وأحمد شرب عصير بخمسين، أنا دفعت من الكاش، وأحمد اداني فلوسه وسامي عليه."></textarea></span>
       <label class="f">اسم الخروجة<input data-vo-title autocomplete="off" placeholder="هتتسمى لوحدها من كلامك"></label>
       <div data-vo-out></div>
@@ -3149,7 +3143,7 @@
     out.innerHTML = `<div class="section-head" style="margin-top:4px"><h2>فهمت كده</h2></div><div class="vo-draft">${voDraft(st)}</div>
       ${qs.length ? `<div class="section-head" style="margin-top:14px"><h2>محتاج أعرف</h2><span class="muted small">${qs.length}</span></div>
         <div class="stack">${qs.map(x => `<div class="vo-q" data-q="${x.id}">${x.html}</div>`).join('')}</div>` : ''}
-      ${qs.length || st.items.length || st.people.length ? `<div class="shop-add" style="margin-top:10px"><span class="dictate-wrap"><input class="input" data-vo-answer placeholder="${qs.length ? 'رد بصوتك أو اكتب الرد هنا' : 'فيه حاجة غلط؟ قولها، زي «سامي ماكلش بيتزا» أو «شيل العصير»'}" autocomplete="off" aria-label="${qs.length ? 'ردك على السؤال' : 'صحّح حاجة'}"><button type="button" class="dictate-btn" data-a="dictate" aria-label="اتكلم">${svg('mic')}</button></span><button type="button" class="btn ghost" data-a="voAnswer">${qs.length ? 'رد' : 'صحّح'}</button></div>` : ''}
+      ${qs.length || st.items.length || st.people.length ? `<div class="shop-add" style="margin-top:10px"><span class="dictate-wrap"><input class="input" data-vo-answer placeholder="${qs.length ? 'رد بصوتك أو اكتب الرد هنا' : 'فيه حاجة غلط؟ قولها، زي «سامي ماكلش بيتزا» أو «شيل العصير»'}" autocomplete="off" aria-label="${qs.length ? 'ردك على السؤال' : 'صحّح حاجة'}"><button type="button" class="dictate-btn" data-a="dictate" aria-label="اتكلم">🎙</button></span><button type="button" class="btn ghost" data-a="voAnswer">${qs.length ? 'رد' : 'صحّح'}</button></div>` : ''}
       <button type="button" class="btn block" style="margin-top:14px" data-a="voCreate" ${qs.length ? 'disabled' : ''}>${qs.length ? 'جاوب على الأسئلة اللي فوق الأول' : 'اعمل الخروجة ✓'}</button>
       <p class="muted xs" style="margin-top:6px">بعد ما تتعمل تقدر تعدّل أي حاجة فيها من صفحتها.</p>`;
     const ans = out.querySelector('[data-vo-answer]');
@@ -3453,15 +3447,20 @@
   const NET_NOTE = 'صافي الفترة = الدخل − المصاريف − الالتزامات اللي اتدفعت في الفترة. يعني اللي فضل من دخل الفترة بعد كل اللي اتصرف، ولو بالسالب يبقى صرفت أكتر من الدخل.';
   const MINE_NOTE = 'الفلوس اللي معاك فعلاً = أرصدة الحسابات المحسوبة في فلتر صفحة حساباتي − أمانات الناس اللي فيها، زي الصفحة بالظبط. فلوس التحويش مش جوه أي حساب، وهي في جدول لوحدها.';
   const repT = L => s => L === 'en' && window.I18N ? window.I18N.tr(s) : s;
+  /* Names and notes the user typed: translated only when the whole of it is known (a ready-made category), never half of it. */
+  const repOwn = T => s => { s = String(s || ''); const t = T(s); return /[\u0600-\u06FF]/.test(t) ? s : t; };
+  const repTimes = (n, en) => !n ? '' : en ? (n === 1 ? 'once' : `${n} times`) : n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : n > 2 && n < 11 ? `${n} مرات` : `${n} مرة`;
   const isoDate = s => { const [y, m, d] = String(s).split('-'); return d ? `${d}/${m}/${y}` : s; };
 
   function reportHtml(R, L) {
-    const T = repT(L), en = L === 'en';
-    const m = v => `<span dir="ltr">${esc(fmt(v))}</span> ${esc(sym())}`;
+    const T = repT(L), en = L === 'en', own = repOwn(T), kept = [];
+    /* The page is translated as one text at the end; what the user typed is set aside until then. */
+    const keep = s => `\uE000${kept.push(esc(s)) - 1}\uE001`, u = s => keep(own(s));
+    const dash = v => v ? m(v) : '—';
+    const m = (v, sign) => `<span dir="ltr">${sign || ''}${esc(fmt(v))}</span> ${esc(sym())}`;
     const card = (label, v, tone, foot) => `<div class="kpi ${tone || ''}"><small>${label}</small><b>${m(v)}</b>${foot ? `<i>${foot}</i>` : ''}</div>`;
-    const table = (head, rows, foot, cls) => rows.length ? `<table class="${cls || ''}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table>` : '<p class="none">مفيش حاجة هنا</p>';
-    const maxCat = Math.max(1, ...R.byCat.map(g => g.total));
-    const bar = v => `<span class="bar"><i style="width:${Math.max(2, Math.round(v / maxCat * 100))}%"></i></span>`;
+    const table = (head, rows, foot, cls) => rows.length ? `<table class="${cls || ''}"><thead><tr>${head.map(h => { const k = /^<span class="([cn])">/.exec(h); return `<th${k ? ` class="${k[1]}"` : ''}>${h}</th>`; }).join('')}</tr></thead><tbody>${rows.join('')}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table>` : '<p class="none">مفيش حاجة هنا</p>';
+    const bar = v => `<span class="bar"><i style="width:${Math.max(2, Math.round(v / (R.spent || 1) * 100))}%"></i></span>`;
     const pct = v => R.spent ? Math.round(v / R.spent * 100) + '%' : '';
     const net = R.net;
     const html = `<!doctype html><html lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>اظبطها - ${esc(R.title)}</title><style>
@@ -3479,6 +3478,7 @@
       h2 { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; color: #1f2a4d; break-after: avoid; }
       h2::after { content: ''; flex: 1; height: 2px; background: linear-gradient(to ${en ? 'right' : 'left'}, #1f2a4d, transparent); }
       table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #dee1ee; border-radius: 10px; overflow: hidden; }
+      .em { width: 1.35em; height: 1.35em; vertical-align: -.32em; } h2 .em { width: 22px; height: 22px; vertical-align: -5px; }
       th { background: #e9ecf6; color: #1f2a4d; font-weight: 800; padding: 7px 9px; text-align: start; font-size: 11px; border-bottom: 1px solid #d3d8ea; }
       td { padding: 6px 9px; border-bottom: 1px solid #eef0f8; vertical-align: middle; }
       tbody tr:nth-child(even) td { background: #fafbff; } tbody tr:last-child td { border-bottom: 0; }
@@ -3486,30 +3486,30 @@
       td.n, th.n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; } td.c, th.c { text-align: center; }
       tfoot td { font-weight: 800; background: #e9ecf6; border-top: 2px solid #1f2a4d; border-bottom: 0; }
       .neg { color: #b3261e; } .pos { color: #12703f; } .muted { color: #6b718a; }
-      .bar { display: inline-block; width: 70px; height: 7px; background: #f0ede6; border-radius: 9px; overflow: hidden; vertical-align: middle; margin-inline-start: 6px; } .bar i { display: block; height: 100%; background: #1f2a4d; border-radius: 9px; }
+      .share div { display: flex; align-items: center; gap: 7px; white-space: nowrap; color: #6b718a; } .share span:last-child { min-width: 28px; }
+      .bar { flex: 1; min-width: 44px; height: 7px; background: #e6e8f2; border-radius: 9px; overflow: hidden; } .bar i { display: block; height: 100%; background: #1f2a4d; border-radius: 9px; }
       .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10px; background: #eef0f8; color: #4b5168; }
       .pill.exp { background: #fdeceb; color: #b3261e; } .pill.inc { background: #e6f4ec; color: #12703f; } .pill.com { background: #fff3dc; color: #8a5a00; } .pill.debt { background: #e8eefc; color: #2c3b70; }
       .note { color: #5b6078; font-size: 10.5px; margin: 6px 0 0; } .none { color: #6b718a; margin: 4px 0; }
       .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-      footer { margin-top: 18px; color: #6b718a; font-size: 10px; text-align: center; border-top: 1px solid #e6e8f2; padding-top: 8px; }
     </style></head><body>
-      <header><div><h1>اظبطها</h1><p class="per">تقرير ${esc(R.title)}</p></div><div class="when">اتعمل<br><b>${esc(isoDate(today()))}</b></div></header>
+      <header><div><h1>اظبطها</h1><p class="per">تقرير ${esc(R.title)}</p></div><div class="when">اتعمل<br><b>${esc(isoDate(today()))}</b>${syncedOk() ? '' : '<br>بياناتك على جهازك بس'}</div></header>
       <div class="kpis">
-        ${card('الدخل', R.income, 'good', `${R.inc.length} مرة`)}${card('المصاريف', R.spent, '', `${R.exp.length} مرة`)}${card('الالتزامات اللي اتدفعت', R.comT, '', R.comHidden ? 'مش محسوبة في المصاريف' : `${R.com.length} مرة`)}
+        ${card('الدخل', R.income, 'good', repTimes(R.inc.length, en))}${card('المصاريف', R.spent, '', repTimes(R.exp.length, en))}${card('الالتزامات اللي اتدفعت', R.comT, '', R.comHidden ? 'مش محسوبة في المصاريف' : repTimes(R.com.length, en))}
         ${card('صافي الفترة', net, 'main ' + (net < 0 ? 'bad' : ''), 'الدخل − المصاريف − الالتزامات')}${card('الفلوس اللي معاك فعلاً', R.mine, R.mine < 0 ? 'bad' : '', 'زي فلتر صفحة حساباتي')}${card('ليك عند الناس / عليك', R.owedToMe - R.iOwe, R.owedToMe - R.iOwe < 0 ? 'bad' : 'good', `ليك ${esc(moneyText(R.owedToMe))} · عليك ${esc(moneyText(R.iOwe))}`)}
       </div>
       <p class="explain">ℹ️ ${NET_NOTE}<br>${MINE_NOTE}</p>
-      <div class="two"><div><h2>🧾 المصاريف حسب البند</h2>${table(['البند', '<span class="c">المرات</span>', '<span class="n">المبلغ</span>', 'النسبة'], R.byCat.map(g => `<tr><td>${esc(g.name)}</td><td class="c">${g.count}</td><td class="n">${m(g.total)}</td><td>${bar(g.total)} <span class="muted">${pct(g.total)}</span></td></tr>`), `<tr><td>الإجمالي</td><td class="c">${R.exp.length}</td><td class="n">${m(R.spent)}</td><td></td></tr>`)}</div>
-      <div><h2>💰 الدخل</h2>${table(['البند', '<span class="c">المرات</span>', '<span class="n">المبلغ</span>'], R.incCat.map(g => `<tr><td>${esc(g.name)}</td><td class="c">${g.count}</td><td class="n pos">${m(g.total)}</td></tr>`), R.incCat.length ? `<tr><td>الإجمالي</td><td class="c">${R.inc.length}</td><td class="n">${m(R.income)}</td></tr>` : '')}
-      <h2>🔔 الالتزامات اللي اتدفعت</h2>${table(['الالتزام', 'النوع', '<span class="c">المرات</span>', '<span class="n">المبلغ</span>'], R.comBy.map(g => `<tr><td>${esc(g.name)}</td><td><span class="pill com">${esc(g.kind)}</span></td><td class="c">${g.count}</td><td class="n">${m(g.total)}</td></tr>`), R.comBy.length ? `<tr><td>الإجمالي</td><td></td><td class="c">${R.com.length}</td><td class="n">${m(R.comT)}</td></tr>` : '')}</div></div>
-      <h2>💳 الحسابات دلوقتي</h2>${table(['الحساب', 'النوع', '<span class="n">الرصيد</span>', '<span class="n">أمانات ناس فيه</span>', '<span class="n">بتاعك</span>'], R.accs.map(a => `<tr><td>${esc(a.name)}${a.hidden ? ' <span class="pill">مش محسوب بره</span>' : ''}</td><td class="muted">${esc(a.kind)}</td><td class="n ${a.balance < 0 ? 'neg' : ''}">${m(a.balance)}</td><td class="n muted">${a.held ? m(a.held) : '—'}</td><td class="n ${a.own < 0 ? 'neg' : ''}"><b>${m(a.own)}</b></td></tr>`), `<tr><td>الإجمالي</td><td></td><td class="n">${m(sum(R.accs, a => a.balance))}</td><td class="n">${m(sum(R.accs, a => a.held))}</td><td class="n">${m(sum(R.accs, a => a.own))}</td></tr>`)}
-      ${R.funds.length ? `<h2>🏦 صناديق التحويش (لوحدها)</h2>${table(['الصندوق', '<span class="n">شهريًا</span>', '<span class="n">الهدف</span>', '<span class="n">اتحط فيه</span>', '<span class="n">اتسحب منه</span>', '<span class="n">اتسلف منه</span>', '<span class="n">عليك له</span>', '<span class="n">الرصيد</span>'], R.funds.map(f => `<tr><td>${esc(f.name)}</td><td class="n muted">${f.monthly ? m(f.monthly) : '—'}</td><td class="n muted">${f.target ? m(f.target) : '—'}</td><td class="n pos">${f.put ? m(f.put) : '—'}</td><td class="n">${f.took ? m(f.took) : '—'}</td><td class="n">${f.lent ? m(f.lent) : '—'}</td><td class="n neg">${f.owed ? m(f.owed) : '—'}</td><td class="n ${f.total < 0 ? 'neg' : ''}"><b>${m(f.total)}</b></td></tr>`), `<tr><td>الإجمالي</td><td class="n">${m(sum(R.funds, f => f.monthly))}</td><td class="n">${sum(R.funds, f => f.target) ? m(sum(R.funds, f => f.target)) : "—"}</td><td class="n">${m(sum(R.funds, f => f.put))}</td><td class="n">${m(sum(R.funds, f => f.took))}</td><td class="n">${m(sum(R.funds, f => f.lent))}</td><td class="n">${m(sum(R.funds, f => f.owed))}</td><td class="n">${m(R.savings)}</td></tr>`)}<p class="note">«اتسلف منه» = اللي خدته من الصندوق كدين. «عليك له» = اللي لسه مارجّعتوش. لو رجّعته الرصيد هيبقى ${esc(moneyText(R.savings + sum(R.funds, f => f.owed)))}.</p>` : ''}
-      <h2>🤝 الديون والأمانات دلوقتي</h2>${table(['الشخص', '<span class="n">دين ليا</span>', '<span class="n">دين عليا</span>', '<span class="n">أمانتي عنده</span>', '<span class="n">أمانته عندي</span>'], R.people.map(P => `<tr><td>${esc(P.name)}</td><td class="n pos">${P.lent ? m(P.lent) : ''}</td><td class="n neg">${P.borrowed ? m(P.borrowed) : ''}</td><td class="n">${P.given ? m(P.given) : ''}</td><td class="n">${P.held ? m(P.held) : ''}</td></tr>`), R.people.length ? `<tr><td>الإجمالي</td><td class="n">${m(sum(R.people, P => P.lent))}</td><td class="n">${m(sum(R.people, P => P.borrowed))}</td><td class="n">${m(sum(R.people, P => P.given))}</td><td class="n">${m(sum(R.people, P => P.held))}</td></tr>` : '')}
-      <h2>📅 الالتزامات الشغالة</h2>${table(['الالتزام', 'النوع', '<span class="n">القسط</span>', 'الجاي', 'الباقي'], R.commits.map(({ c, n, g }) => `<tr><td>${esc(c.name)}</td><td><span class="pill com">${esc(COM_KINDS[c.kind] || c.kind || '')}</span></td><td class="n">${m(c.amount)}</td><td>${n ? esc(isoDate(n.date)) : '✓'}</td><td>${n && n.left !== null ? `${n.left} من ${c.totalCount}` : n ? 'مستمر' : ''}${g && g.totalLeft ? ` · هتقبض ${m(g.totalLeft)}` : ''}</td></tr>`))}
-      <h2>📜 كل العمليات</h2>${table(['التاريخ', 'النوع', 'البند', 'ملاحظة', 'الحساب', '<span class="n">المبلغ</span>'], R.rows.map(t => { const s = txSign(t), k = TX_KIND(t); const pc = t.kind === 'income' ? 'inc' : t.kind === 'expense' ? (k === 'التزام' ? 'com' : 'exp') : t.kind === 'debt' || t.kind === 'amana' ? 'debt' : ''; return `<tr><td class="muted" style="white-space:nowrap">${esc(isoDate(t.date))}</td><td><span class="pill ${pc}">${esc(k)}</span></td><td>${t.catId ? esc(catOf(t.catId).name) : ''}</td><td>${esc(t.note || '')}</td><td class="muted">${esc(((Store.get(t.accountId) || {}).name) || '')}</td><td class="n ${s < 0 ? 'neg' : s > 0 ? 'pos' : ''}">${s < 0 ? '−' : s > 0 ? '+' : ''}${m(t.amount)}</td></tr>`; }))}
-      <footer>اظبطها${syncedOk() ? '' : ' · بياناتك على موبايلك بس'}</footer>
+      <div class="two"><div><h2>🧾 المصاريف حسب البند</h2>${table(['البند', '<span class="c">المرات</span>', '<span class="n">المبلغ</span>', 'النسبة'], R.byCat.map(g => `<tr><td>${u(g.name)}</td><td class="c">${g.count}</td><td class="n">${m(g.total)}</td><td class="share"><div>${bar(g.total)}<span>${pct(g.total)}</span></div></td></tr>`), `<tr><td>الإجمالي</td><td class="c">${R.exp.length}</td><td class="n">${m(R.spent)}</td><td></td></tr>`)}</div>
+      <div><h2>💰 الدخل</h2>${table(['البند', '<span class="c">المرات</span>', '<span class="n">المبلغ</span>'], R.incCat.map(g => `<tr><td>${u(g.name)}</td><td class="c">${g.count}</td><td class="n pos">${m(g.total)}</td></tr>`), R.incCat.length ? `<tr><td>الإجمالي</td><td class="c">${R.inc.length}</td><td class="n">${m(R.income)}</td></tr>` : '')}
+      <h2>🔔 الالتزامات اللي اتدفعت</h2>${table(['الالتزام', 'النوع', '<span class="c">المرات</span>', '<span class="n">المبلغ</span>'], R.comBy.map(g => `<tr><td>${u(g.name)}</td><td><span class="pill com">${esc(g.kind)}</span></td><td class="c">${g.count}</td><td class="n">${m(g.total)}</td></tr>`), R.comBy.length ? `<tr><td>الإجمالي</td><td></td><td class="c">${R.com.length}</td><td class="n">${m(R.comT)}</td></tr>` : '')}</div></div>
+      <h2>💳 الحسابات دلوقتي</h2>${table(['الحساب', 'النوع', '<span class="n">الرصيد</span>', '<span class="n">أمانات ناس فيه</span>', '<span class="n">بتاعك</span>'], R.accs.map(a => `<tr><td>${u(a.name)}${a.hidden ? ' <span class="pill">مش محسوب بره</span>' : ''}</td><td class="muted">${esc(a.kind)}</td><td class="n ${a.balance < 0 ? 'neg' : ''}">${m(a.balance)}</td><td class="n muted">${a.held ? m(a.held) : '—'}</td><td class="n ${a.own < 0 ? 'neg' : ''}"><b>${m(a.own)}</b></td></tr>`), `<tr><td>الإجمالي</td><td></td><td class="n">${m(sum(R.accs, a => a.balance))}</td><td class="n">${dash(sum(R.accs, a => a.held))}</td><td class="n">${m(sum(R.accs, a => a.own))}</td></tr>`)}
+      ${R.funds.length ? `<h2>🏦 صناديق التحويش (لوحدها)</h2>${table(['الصندوق', '<span class="n">شهريًا</span>', '<span class="n">الهدف</span>', '<span class="n">اتحط فيه</span>', '<span class="n">اتسحب منه</span>', '<span class="n">اتسلف منه</span>', '<span class="n">عليك له</span>', '<span class="n">الرصيد</span>'], R.funds.map(f => `<tr><td>${u(f.name)}</td><td class="n muted">${f.monthly ? m(f.monthly) : '—'}</td><td class="n muted">${f.target ? m(f.target) : '—'}</td><td class="n pos">${f.put ? m(f.put) : '—'}</td><td class="n">${f.took ? m(f.took) : '—'}</td><td class="n">${f.lent ? m(f.lent) : '—'}</td><td class="n neg">${f.owed ? m(f.owed) : '—'}</td><td class="n ${f.total < 0 ? 'neg' : ''}"><b>${m(f.total)}</b></td></tr>`), `<tr><td>الإجمالي</td><td class="n">${dash(sum(R.funds, f => f.monthly))}</td><td class="n">${sum(R.funds, f => f.target) ? m(sum(R.funds, f => f.target)) : "—"}</td><td class="n">${dash(sum(R.funds, f => f.put))}</td><td class="n">${dash(sum(R.funds, f => f.took))}</td><td class="n">${dash(sum(R.funds, f => f.lent))}</td><td class="n">${dash(sum(R.funds, f => f.owed))}</td><td class="n">${m(R.savings)}</td></tr>`)}<p class="note">«اتسلف منه» = اللي خدته من الصندوق كدين. «عليك له» = اللي لسه مارجّعتوش. لو رجّعته الرصيد هيبقى ${esc(moneyText(R.savings + sum(R.funds, f => f.owed)))}.</p>` : ''}
+      <h2>🤝 الديون والأمانات دلوقتي</h2>${table(['الشخص', '<span class="n">دين ليا</span>', '<span class="n">دين عليا</span>', '<span class="n">أمانتي عنده</span>', '<span class="n">أمانته عندي</span>'], R.people.map(P => `<tr><td>${keep(P.name)}</td><td class="n pos">${dash(P.lent)}</td><td class="n neg">${dash(P.borrowed)}</td><td class="n">${dash(P.given)}</td><td class="n">${dash(P.held)}</td></tr>`), R.people.length ? `<tr><td>الإجمالي</td><td class="n">${dash(sum(R.people, P => P.lent))}</td><td class="n">${dash(sum(R.people, P => P.borrowed))}</td><td class="n">${dash(sum(R.people, P => P.given))}</td><td class="n">${dash(sum(R.people, P => P.held))}</td></tr>` : '')}
+      <h2>📅 الالتزامات الشغالة</h2>${table(['الالتزام', 'النوع', '<span class="n">القسط</span>', 'الجاي', 'الباقي'], R.commits.map(({ c, n, g }) => `<tr><td>${u(c.name)}</td><td><span class="pill com">${esc(COM_KINDS[c.kind] || c.kind || '')}</span></td><td class="n">${m(c.amount)}</td><td>${n ? esc(isoDate(n.date)) : '✓'}</td><td>${n && n.left !== null ? `${n.left} ${en ? 'of' : 'من'} ${c.totalCount}` : n ? 'مستمر' : ''}${g && g.totalLeft ? ` · هتقبض ${m(g.totalLeft)}` : ''}</td></tr>`))}
+      <h2>📜 كل العمليات</h2>${table(['التاريخ', 'النوع', 'البند', 'ملاحظة', 'الحساب', '<span class="n">المبلغ</span>'], R.rows.map(t => { const s = txSign(t), k = TX_KIND(t); const pc = t.kind === 'income' ? 'inc' : t.kind === 'expense' ? (k === 'التزام' ? 'com' : 'exp') : t.kind === 'debt' || t.kind === 'amana' ? 'debt' : ''; return `<tr><td class="muted" style="white-space:nowrap">${esc(isoDate(t.date))}</td><td><span class="pill ${pc}">${esc(k)}</span></td><td>${t.catId ? u(catOf(t.catId).name) : ''}</td><td>${u(t.note)}</td><td class="muted">${u((Store.get(t.accountId) || {}).name)}</td><td class="n ${s < 0 ? 'neg' : s > 0 ? 'pos' : ''}">${m(t.amount, s < 0 ? '−' : s > 0 ? '+' : '')}</td></tr>`; }))}
     </body></html>`;
-    return T(html);
+    const done = T(html);
+    return (window.ICONS ? window.ICONS.inText(done) : done).replace(/\uE000(\d+)\uE001/g, (x, i) => window.ICONS ? window.ICONS.inText(kept[i]) : kept[i]);
   }
 
   /* A real .xlsx built here (a small zip, no compression). */
@@ -3546,8 +3546,10 @@
      19 money in (green) · 20 money in zebra · 21 money out (red) · 22 money out zebra · 23 section heading · 24 KPI value (main) · 25 KPI label (main) · 26 total count */
   function xlStyles(cur, rtl) {
     const q = xEsc(cur), H = rtl ? 'right' : 'left';
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00 &quot;${q}&quot;;[Red]-#,##0.00 &quot;${q}&quot;;&quot;—&quot;"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="0%"/></numFmts>
+    /* In Arabic the cell reads right to left, so the currency falls after the number; the mark keeps the minus in front of it. */
+    const neg = rtl ? '&quot;\u200E-&quot;' : '-';
+    const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00 &quot;${q}&quot;;[Red]${neg}#,##0.00 &quot;${q}&quot;;&quot;—&quot;"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="0%"/></numFmts>
 <fonts count="11"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF5B6078"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF1F2A4D"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FF1F2A4D"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF6B5A24"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FF12703F"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FFB3261E"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF1F2A4D"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
 <fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2A4D"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF141C36"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5F6FB"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE1E5F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9ECF6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7F8FE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF8E6"/></patternFill></fill></fills>
 <borders count="4"><border/><border><left style="thin"><color rgb="FFDDD9D0"/></left><right style="thin"><color rgb="FFDDD9D0"/></right><top style="thin"><color rgb="FFDDD9D0"/></top><bottom style="thin"><color rgb="FFDDD9D0"/></bottom></border><border><left style="thin"><color rgb="FFDDD9D0"/></left><right style="thin"><color rgb="FFDDD9D0"/></right><top style="medium"><color rgb="FF1F2A4D"/></top><bottom style="medium"><color rgb="FF1F2A4D"/></bottom></border><border><bottom style="medium"><color rgb="FF1F2A4D"/></bottom></border></borders>
@@ -3580,6 +3582,7 @@
 <xf fontId="3" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf fontId="4" fillId="5" borderId="2" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 </cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    return xml.replace(/<alignment /g, `<alignment readingOrder="${rtl ? 2 : 1}" `);
   }
   /* One worksheet, filled row by row. Money is passed in minor units and written as real numbers; dates become real Excel dates. */
   function xlSheet(o) {
@@ -3593,32 +3596,39 @@
       if (c.v === '' || c.v == null) return c.s ? `<c r="${r}" s="${c.s}"/>` : '';
       if (c.d) return `<c r="${r}" s="${c.s}"><v>${serial(c.v)}</v></c>`;
       if (typeof c.v === 'number') return `<c r="${r}" s="${c.s || 6}"><v>${c.v}</v></c>`;
-      return `<c r="${r}" s="${c.s === undefined ? 4 : c.s}" t="inlineStr"><is><t xml:space="preserve">${xEsc(T(c.v))}</t></is></c>`;
+      return `<c r="${r}" s="${c.s === undefined ? 4 : c.s}" t="inlineStr"><is><t xml:space="preserve">${xEsc(c.own ? c.v : T(c.v))}</t></is></c>`;
     };
     const api = {
       row(cells, h) { rows.push({ cells, h }); return rows.length; },
       merge(a, b) { merges.push(`${a}:${b}`); },
-      bar(ref, color) { cfs.push(`<conditionalFormatting sqref="${ref}"><cfRule type="dataBar" priority="${cfs.length + 1}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${color || 'FF63BE7B'}"/></dataBar></cfRule></conditionalFormatting>`); },
+      bar(ref, color) { cfs.push(`<conditionalFormatting sqref="${ref}"><cfRule type="dataBar" priority="${cfs.length + 1}"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="${color || 'FFB4C0E8'}"/></dataBar></cfRule></conditionalFormatting>`); },
       filter(ref) { filter = ref; },
       freeze(n) { freeze = n; },
       get next() { return rows.length + 1; },
       /* A titled table: header row, zebra body, optional total row with SUM formulas. kinds: t text, m money, in, out, n count, d date, p percent. */
       table(head, kinds, body, total) {
         const top = rows.length + 1;
+        /* Columns grow to what's in them (English runs longer), and a row gets taller only when a text still wraps. */
+        const len = v => String(v == null ? '' : v).length, isText = k => k === 't' || k === 'u';
+        head.forEach((h, ci) => {
+          const longest = isText(kinds[ci]) ? Math.max(0, ...body.map(r => len(kinds[ci] === 'u' ? r[ci] : T(String(r[ci] == null ? '' : r[ci]))))) : 0;
+          o.widths[ci] = Math.max(o.widths[ci], Math.min(24, len(T(h)) * 1.15 + 3), Math.min(38, longest + 4));
+        });
+        const lines = r => Math.max(1, ...r.map((v, ci) => isText(kinds[ci]) ? Math.ceil((len(kinds[ci] === 'u' ? v : T(String(v == null ? '' : v))) + 3) / o.widths[ci]) : 1));
         api.row(head.map(h => ({ v: h, s: 3 })), 26);
         body.forEach((r, i) => {
           const z = i % 2 === 1;
           api.row(r.map((v, ci) => {
             const k = kinds[ci];
-            if (v === null || v === undefined || v === '') return { v: '', s: ({ t: 4, n: 8, d: 10, p: 17, m: 6, mn: 6, in: 19, out: 21 }[k] || 4) + (z ? 1 : 0) };
+            if (v === null || v === undefined || v === '') return { v: '', s: ({ t: 4, n: 8, d: 10, p: 17, m: 6, mn: 6, in: 19, out: 21, u: 4 }[k] || 4) + (z ? 1 : 0) };
             if (k === 'm' || k === 'mn') return { v: v / 100, s: z ? 7 : 6 };
             if (k === 'in') return { v: v / 100, s: z ? 20 : 19 };
             if (k === 'out') return { v: v / 100, s: z ? 22 : 21 };
             if (k === 'n') return { v: Number(v), s: z ? 9 : 8 };
             if (k === 'p') return { v: Number(v), s: z ? 18 : 17 };
             if (k === 'd') return { v, d: true, s: z ? 11 : 10 };
-            return { v: String(v), s: z ? 5 : 4 };
-          }), 20);
+            return { v: String(v), s: z ? 5 : 4, own: k === 'u' };
+          }), 6 + 15 * lines(r));
         });
         const first = top + 1, last = top + body.length;
         if (total && body.length) {
@@ -3645,7 +3655,9 @@
     return api;
   }
   function reportXlsx(R, L) {
-    const T = repT(L), rtl = L !== 'en';
+    const T = repT(L), rtl = L !== 'en', own = repOwn(T);
+    /* Excel prints emoji as black outlines, so the names go without them. */
+    const nm = s => own(String(s || '').replace(/^(?:\p{Extended_Pictographic}[\uFE0F\u200D]*)+\s*/u, ''));
     const cur = T(sym());
     const sub = `اظبطها · ${R.title} · اتعمل ${isoDate(today())}`;
     const sheets = [];
@@ -3664,22 +3676,22 @@
       s.row([], 6);
       kpiRows([['صافي الفترة', R.net, true], ['الفلوس اللي معاك فعلاً', R.mine], ['ليك عند الناس − عليك', R.owedToMe - R.iOwe]]);
       s.row([], 6);
-      const nr = s.next; s.row([{ v: `ℹ️ ${NET_NOTE}`, s: 16 }, ...[1, 2, 3, 4, 5].map(() => ({ v: '', s: 16 }))], 34); s.merge(`A${nr}`, `F${nr}`);
+      const nr = s.next; s.row([{ v: NET_NOTE, s: 16 }, ...[1, 2, 3, 4, 5].map(() => ({ v: '', s: 16 }))], 34); s.merge(`A${nr}`, `F${nr}`);
       const nr2 = s.next; s.row([{ v: `${MINE_NOTE}${R.comHidden ? ' الالتزامات مش محسوبة في المصاريف في التطبيق، فهي ظاهرة لوحدها.' : ''}`, s: 16 }, ...[1, 2, 3, 4, 5].map(() => ({ v: '', s: 16 }))], 30); s.merge(`A${nr2}`, `F${nr2}`);
       s.row([], 10);
       s.row([{ v: 'أكبر بنود الصرف', s: 23 }, { v: '', s: 23 }, { v: '', s: 23 }, { v: '', s: 23 }], 24);
       const top = R.byCat.slice(0, 8);
-      const t1 = s.table(['البند', 'المرات', 'المبلغ', 'النسبة'], ['t', 'n', 'm', 'p'], top.map(g => [g.name, g.count, g.total, R.spent ? g.total / R.spent : 0]));
+      const t1 = s.table(['البند', 'المرات', 'المبلغ', 'النسبة'], ['u', 'n', 'm', 'p'], top.map(g => [nm(g.name), g.count, g.total, R.spent ? g.total / R.spent : 0]));
       if (top.length) s.bar(`C${t1.first}:C${t1.last}`);
       s.row([], 10);
-      s.row([{ v: 'الحسابات دلوقتي', s: 23 }, ...[1, 2, 3, 4, 5].map(() => ({ v: '', s: 23 }))], 24);
-      s.table(['الحساب', 'الرصيد', 'أمانات ناس فيه', 'بتاعك', 'النوع'], ['t', 'm', 'm', 'm', 't'], R.accs.map(a => [a.name + (a.hidden ? ' · مش محسوب بره' : ''), a.balance, a.held, a.own, a.kind]), 'الإجمالي');
+      s.row([{ v: 'الحسابات دلوقتي', s: 23 }, ...[1, 2, 3, 4].map(() => ({ v: '', s: 23 }))], 24);
+      s.table(['الحساب', 'الرصيد', 'أمانات ناس فيه', 'بتاعك', 'النوع'], ['u', 'm', 'm', 'm', 't'], R.accs.map(a => [nm(a.name) + (a.hidden ? ' · ' + T('مش محسوب بره') : ''), a.balance, a.held, a.own, a.kind]), 'الإجمالي');
       add('ملخص', s);
     }
     /* Savings funds, each with what went in, what came out, what was borrowed from it and what's still owed to it. */
     if (R.funds.length) {
       const s = xlSheet({ T, rtl, title: 'صناديق التحويش', sub, widths: [24, 15, 15, 16, 16, 16, 16, 16], tab: 'FF00897B' });
-      s.table(['الصندوق', 'شهريًا', 'الهدف', 'اتحط فيه', 'اتسحب منه', 'اتسلف منه', 'عليك له', 'الرصيد'], ['t', 'm', 'm', 'in', 'm', 'm', 'out', 'm'], R.funds.map(f => [f.name, f.monthly, f.target, f.put, f.took, f.lent, f.owed, f.total]), 'الإجمالي');
+      s.table(['الصندوق', 'شهريًا', 'الهدف', 'اتحط فيه', 'اتسحب منه', 'اتسلف منه', 'عليك له', 'الرصيد'], ['u', 'm', 'm', 'in', 'm', 'm', 'out', 'm'], R.funds.map(f => [nm(f.name), f.monthly, f.target, f.put, f.took, f.lent, f.owed, f.total]), 'الإجمالي');
       s.row([], 8);
       const r = s.next; s.row([{ v: `«اتسلف منه» = اللي خدته من الصندوق كدين. «عليك له» = اللي لسه مارجّعتوش. لو رجّعته الرصيد هيبقى ${moneyText(R.savings + sum(R.funds, f => f.owed)).replace(/[⁦-⁩]/g, '')}.`, s: 16 }, ...[1, 2, 3, 4, 5, 6, 7].map(() => ({ v: '', s: 16 }))], 30); s.merge(`A${r}`, `H${r}`);
       add('الصناديق', s);
@@ -3687,37 +3699,37 @@
     /* 2. Every entry, money in and money out in their own columns. */
     {
       const s = xlSheet({ T, rtl, title: 'كل العمليات', sub, widths: [13, 14, 18, 34, 26, 16, 16, 16], tab: 'FF2D6CB5', landscape: true });
-      const accN = id => ((Store.get(id) || {}).name) || '';
-      const t = s.table(['التاريخ', 'النوع', 'البند', 'ملاحظة', 'الحساب', 'دخل', 'خرج', 'تحويل'], ['d', 't', 't', 't', 't', 'in', 'out', 'm'],
-        R.rows.map(x => { const sg = txSign(x), tr = x.kind === 'transfer'; return [x.date, TX_KIND(x), x.catId ? catOf(x.catId).name : '', x.note || '', tr ? `${accN(x.accountId)} ${rtl ? "←" : "→"} ${accN(x.toAccountId)}` : accN(x.accountId), sg > 0 ? x.amount : '', sg < 0 ? x.amount : '', tr ? x.amount : '']; }), 'الإجمالي');
+      const accN = id => own((Store.get(id) || {}).name);
+      const t = s.table(['التاريخ', 'النوع', 'البند', 'ملاحظة', 'الحساب', 'دخل', 'خرج', 'تحويل'], ['d', 't', 'u', 'u', 'u', 'in', 'out', 'm'],
+        R.rows.map(x => { const sg = txSign(x), tr = x.kind === 'transfer'; return [x.date, TX_KIND(x), x.catId ? own(catOf(x.catId).name) : '', own(x.note), tr ? `${accN(x.accountId)} ${rtl ? "←" : "→"} ${accN(x.toAccountId)}` : accN(x.accountId), sg > 0 ? x.amount : '', sg < 0 ? x.amount : '', tr ? x.amount : '']; }), 'الإجمالي');
       s.freeze(t.top); if (R.rows.length) s.filter(`A${t.top}:H${t.last}`);
       add('العمليات', s);
     }
     /* 3. Spending and income by category, with bars. */
     {
       const s = xlSheet({ T, rtl, title: 'المصاريف حسب البند', sub, widths: [26, 10, 18, 12], tab: 'FFC0504D' });
-      const t = s.table(['البند', 'المرات', 'المبلغ', 'النسبة'], ['t', 'n', 'm', 'p'], R.byCat.map(g => [g.name, g.count, g.total, R.spent ? g.total / R.spent : 0]), 'الإجمالي');
-      if (R.byCat.length) s.bar(`C${t.first}:C${t.last}`, 'FFE57373');
+      const t = s.table(['البند', 'المرات', 'المبلغ', 'النسبة'], ['u', 'n', 'm', 'p'], R.byCat.map(g => [nm(g.name), g.count, g.total, R.spent ? g.total / R.spent : 0]), 'الإجمالي');
+      if (R.byCat.length) s.bar(`C${t.first}:C${t.last}`, 'FFFFB39E');
       s.row([], 12);
       s.row([{ v: 'الدخل', s: 23 }, { v: '', s: 23 }, { v: '', s: 23 }, { v: '', s: 23 }], 24);
-      const t2 = s.table(['البند', 'المرات', 'المبلغ', 'النسبة'], ['t', 'n', 'in', 'p'], R.incCat.map(g => [g.name, g.count, g.total, R.income ? g.total / R.income : 0]), 'الإجمالي');
-      if (R.incCat.length) s.bar(`C${t2.first}:C${t2.last}`);
+      const t2 = s.table(['البند', 'المرات', 'المبلغ', 'النسبة'], ['u', 'n', 'in', 'p'], R.incCat.map(g => [nm(g.name), g.count, g.total, R.income ? g.total / R.income : 0]), 'الإجمالي');
+      if (R.incCat.length) s.bar(`C${t2.first}:C${t2.last}`, 'FFA8DDBF');
       add('البنود', s);
     }
     /* 4. Commitments: what was paid in the period and what's still running. */
     {
       const s = xlSheet({ T, rtl, title: 'الالتزامات', sub, widths: [24, 12, 18, 16, 14, 16], tab: 'FFE0A100' });
       const names = [...new Set([...R.comBy.map(g => g.name), ...R.commits.map(x => x.c.name)])];
-      s.table(['الالتزام', 'النوع', 'اتدفع في الفترة', 'القسط', 'الجاي', 'الباقي'], ['t', 't', 'm', 'mn', 'd', 't'], names.map(name => {
+      s.table(['الالتزام', 'النوع', 'اتدفع في الفترة', 'القسط', 'الجاي', 'الباقي'], ['u', 't', 'm', 'mn', 'd', 't'], names.map(name => {
         const g = R.comBy.find(x => x.name === name), x = R.commits.find(y => y.c.name === name);
-        return [name, x ? (COM_KINDS[x.c.kind] || x.c.kind || '') : g ? g.kind : '', g ? g.total : 0, x ? x.c.amount : '', x && x.n ? x.n.date : '', x && x.n && x.n.left !== null ? `${x.n.left}/${x.c.totalCount}` : x && x.n ? 'مستمر' : 'خلص'];
+        return [own(name), x ? (COM_KINDS[x.c.kind] || x.c.kind || '') : g ? g.kind : '', g ? g.total : 0, x ? x.c.amount : '', x && x.n ? x.n.date : '', x && x.n && x.n.left !== null ? `${x.n.left}/${x.c.totalCount}` : x && x.n ? 'مستمر' : 'خلص'];
       }), 'الإجمالي');
       add('الالتزامات', s);
     }
     /* 5. People: debts and amanat, each in its own column. */
     {
       const s = xlSheet({ T, rtl, title: 'الديون والأمانات', sub, widths: [22, 16, 16, 16, 16], tab: 'FF7E57C2' });
-      s.table(['الشخص', 'دين ليا', 'دين عليا', 'أمانتي عنده', 'أمانته عندي'], ['t', 'in', 'out', 'm', 'm'], R.people.map(P => [P.name, P.lent, P.borrowed, P.given, P.held]), 'الإجمالي');
+      s.table(['الشخص', 'دين ليا', 'دين عليا', 'أمانتي عنده', 'أمانته عندي'], ['u', 'in', 'out', 'm', 'm'], R.people.map(P => [P.name, P.lent, P.borrowed, P.given, P.held]), 'الإجمالي');
       add('الديون والأمانات', s);
     }
     const files = [
@@ -3860,7 +3872,7 @@
       b.className = 'dictate-btn';
       b.dataset.a = 'dictate';
       b.setAttribute('aria-label', 'اكتب الملاحظة بصوتك');
-      b.innerHTML = svg('mic');
+      b.innerHTML = '🎙';
       wrap.appendChild(b);
     });
   }
@@ -4484,7 +4496,7 @@
     },
     accAllIn() { accounts().filter(a => a.hideTotal).forEach(a => Store.put({ ...a, hideTotal: false })); render(); },
     newOuting() {
-      openSheet('خروجة جديدة', `<button type="button" class="vo-mic-big" data-a="voiceOuting" style="margin-bottom:6px">${svg('mic')}<span>احكيها بصوتك وأنا أقسّمها</span></button>
+      openSheet('خروجة جديدة', `<button type="button" class="vo-mic-big" data-a="voiceOuting" style="margin-bottom:6px">🎙<span>احكيها بصوتك وأنا أقسّمها</span></button>
         <p class="muted small" style="margin:0 0 12px;text-align:center">أو اعملها بإيدك:</p><form data-f="createOuting"><label class="f">اسم الخروجة<input name="title" required placeholder="عشا مع الشلة" autocomplete="off"></label>
         <div class="two"><label class="f">خدمة %<input name="servicePct" inputmode="decimal" value="0"></label><label class="f">ضريبة %<input name="taxPct" inputmode="decimal" value="0"></label></div><button class="btn block">يلا</button></form>`);
     },
@@ -5401,8 +5413,8 @@
   function renderNav(show) {
     nav.hidden = !show;
     if (!show) return;
-    const a = (r, ic, t) => `<a href="#/${r}" class="${S.route === r ? 'on' : ''}" ${S.route === r ? 'aria-current="page"' : ''}>${svg(ic)}<span>${t}</span></a>`;
-    nav.innerHTML = `<div class="in"><div class="brand"><img class="nav-logo" src="icons/icon-192.png" alt="">اظبطها</div>${a('home', 'home', 'الرئيسية')}${a('txs', 'list', 'المصاريف')}<button class="add" data-a="addTx" aria-label="سجّل عملية">+<span class="lbl">سجّل عملية</span></button>${a('reports', 'chart', 'التقارير')}${a('more', 'more', 'المزيد')}</div>`;
+    const a = (r, ic, t) => `<a href="#/${r}" class="${S.route === r ? 'on' : ''}" ${S.route === r ? 'aria-current="page"' : ''}><span class="ni" aria-hidden="true">${ic}</span><span>${t}</span></a>`;
+    nav.innerHTML = `<div class="in"><div class="brand"><img class="nav-logo" src="icons/icon-192.png" alt="">اظبطها</div>${a('home', '🏠', 'الرئيسية')}${a('txs', '🧾', 'المصاريف')}<button class="add" data-a="addTx" aria-label="سجّل عملية">+<span class="lbl">سجّل عملية</span></button>${a('reports', '📊', 'التقارير')}${a('more', '🗂', 'المزيد')}</div>`;
   }
 
   /* Swiping sideways moves between the page's tabs, wrapping around at both ends. In right-to-left order, a swipe

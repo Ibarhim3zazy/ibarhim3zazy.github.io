@@ -632,8 +632,8 @@
     "أمانة جديدة": "New amana",
     "أمانتك عنده": "Your amana with him",
     "أمانته عندك": "His amana with you",
-    "أمانته عندي": "His amana with me",
-    "أمانتي عنده": "My amana with him",
+    "أمانته عندي": "Their amana with me",
+    "أمانتي عنده": "My amana with them",
     "أنهي أمانة؟": "Which amana?",
     "أنهي ناحية؟": "Which side?",
     "اتدفعت منين": "Paid from",
@@ -1081,7 +1081,7 @@
     "افتحها": "Open it",
     "الأربع": "Wednesday",
     "الأيام": "Days",
-    "الباقي": "The rest",
+    "الباقي": "Remaining",
     "البنود": "Categories",
     "البيان": "Item",
     "التالت": "Third",
@@ -2025,7 +2025,9 @@
     "سجّل رسالة البنك بنفسك": "Record a bank message yourself",
     "من تطبيق الرسايل: دوس مطوّل على رسالة البنك، اختار «مشاركة»، وبعدها «اظبطها». هتظهرلك هنا تسجلها.": "In your messages app: press and hold the bank message, choose Share, then Ezbotha. It shows up here for you to record.",
     "مفيش حاجة بتتسجل غير لما تأكدها. ومن غيرها تقدر تشارك أي رسالة للتطبيق بنفسك.": "nothing is recorded until you confirm it. Without it you can still share any message to the app yourself.",
-    "رسالة شاركتها": "A message you shared"
+    "رسالة شاركتها": "A message you shared",
+    "صافي الفترة = الدخل − المصاريف − الالتزامات اللي اتدفعت في الفترة. يعني اللي فضل من دخل الفترة بعد كل اللي اتصرف، ولو بالسالب يبقى صرفت أكتر من الدخل": "Net for the period = income − spending − commitments paid in the period. It's what's left of the period's income after everything spent; if it's negative, you spent more than your income",
+    "بياناتك على جهازك بس": "Your data is on your device only"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
