@@ -2021,7 +2021,11 @@
     "اتزود ✓ كل رسايله هتتقرا": "Added ✓ All its messages will be read",
     "مفيش رسايل من بنوك أو شركات في آخر 4 شهور. اكتب الاسم فوق زي ما بيظهر في الرسايل.": "No messages from banks or companies in the last 4 months. Type the name above as it shows in your messages.",
     "النسخة دي من غير قراية الرسايل": "This copy doesn't read messages",
-    "انسخ رسالة البنك والصقها في خانة المصروف، وهو يفهمها. ولو عايزها تتقري لوحدها، نزّل النسخة الكاملة فوق دي وبياناتك هتفضل.": "Copy the bank message and paste it in the expense box, and it will be understood. To have messages read automatically, install the full copy over this one; your data stays."
+    "انسخ رسالة البنك والصقها في خانة المصروف، وهو يفهمها. ولو عايزها تتقري لوحدها، نزّل النسخة الكاملة فوق دي وبياناتك هتفضل.": "Copy the bank message and paste it in the expense box, and it will be understood. To have messages read automatically, install the full copy over this one; your data stays.",
+    "سجّل رسالة البنك بنفسك": "Record a bank message yourself",
+    "من تطبيق الرسايل: دوس مطوّل على رسالة البنك، اختار «مشاركة»، وبعدها «اظبطها». هتظهرلك هنا تسجلها.": "In your messages app: press and hold the bank message, choose Share, then Ezbotha. It shows up here for you to record.",
+    "مفيش حاجة بتتسجل غير لما تأكدها. ومن غيرها تقدر تشارك أي رسالة للتطبيق بنفسك.": "nothing is recorded until you confirm it. Without it you can still share any message to the app yourself.",
+    "رسالة شاركتها": "A message you shared"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

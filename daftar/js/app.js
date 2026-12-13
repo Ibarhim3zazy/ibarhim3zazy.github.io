@@ -1593,7 +1593,7 @@
   /* The APK also comes without the SMS permission, for phones that refuse to install an app that asks for it. */
   const smsLite = () => !!(Native && Native.smsAvailable && !Native.smsAvailable());
   const smsNative = () => Native && Native.smsSenders && !smsLite();
-  const smsOff = head => smsLite() ? `${head}<div class="card empty"><b>النسخة دي من غير قراية الرسايل</b>انسخ رسالة البنك والصقها في خانة المصروف، وهو يفهمها. ولو عايزها تتقري لوحدها، نزّل النسخة الكاملة فوق دي وبياناتك هتفضل.</div>` : `${head}<div class="card empty"><b>بتشتغل من التطبيق على الموبايل</b>قراءة رسايل البنك محتاجة الموبايل نفسه. وفي أي وقت تقدر تلصق نص الرسالة في خانة المصروف وهو يفهمها.</div>`;
+  const smsOff = head => smsLite() ? `${head}<div class="card empty"><b>سجّل رسالة البنك بنفسك</b>من تطبيق الرسايل: دوس مطوّل على رسالة البنك، اختار «مشاركة»، وبعدها «اظبطها». هتظهرلك هنا تسجلها.</div>${pendingSms().length ? `<div class="com-list" style="margin-top:12px">${pendingSms().slice().reverse().map(smsCard).join('')}</div>` : ''}` : `${head}<div class="card empty"><b>بتشتغل من التطبيق على الموبايل</b>قراءة رسايل البنك محتاجة الموبايل نفسه. وفي أي وقت تقدر تلصق نص الرسالة في خانة المصروف وهو يفهمها.</div>`;
   const smsCard = m => { const r = Parse.parseEntry(m.body, cats(), today()); return `<article class="com-card"><div class="between"><span class="bold">${esc(m.sender)}</span><span class="amt">${r.amount ? money(r.amount) : ''}</span></div>${m.ts ? `<span class="muted xs">${esc(tsLabel(m.ts))}</span>` : ''}<p class="small muted" style="margin:0">${esc(m.body)}</p><div class="sms-actions"><button class="btn sm" data-a="smsUse" data-id="${esc(m.id)}">سجّله</button><button class="btn sm ghost" data-a="smsDebt" data-id="${esc(m.id)}">دين</button><button class="btn sm ghost" data-a="smsRepay" data-id="${esc(m.id)}">سداد</button><button class="btn sm ghost" data-a="smsAmana" data-id="${esc(m.id)}">أمانة</button><button class="btn sm ghost" data-a="smsCommit" data-id="${esc(m.id)}">التزام</button><button class="btn sm ghost" data-a="smsDrop" data-id="${esc(m.id)}">تجاهل</button></div></article>`; };
   V.sms = () => {
     const head = topbar('رسايل البنوك', true);
@@ -1607,7 +1607,7 @@
       : on && access === 'noread'
         ? `<div class="notice bad"><span>⚠</span><span class="grow">اسمح بقراية الرسايل عشان مايفوتكش حاجة. <button data-a="smsAllowRead">اسمح</button></span></div>` : '';
     return `${head}
-      <label class="check card pad"><input type="checkbox" data-c="setSms" ${on ? 'checked' : ''}><span class="grow">اقرا رسايل البنوك<span class="muted xs" style="display:block;font-weight:500">على موبايلك بس، ومفيش حاجة بتتسجل غير لما تأكدها.</span></span></label>
+      <label class="check card pad"><input type="checkbox" data-c="setSms" ${on ? 'checked' : ''}><span class="grow">اقرا رسايل البنوك<span class="muted xs" style="display:block;font-weight:500">على موبايلك بس، ومفيش حاجة بتتسجل غير لما تأكدها. ومن غيرها تقدر تشارك أي رسالة للتطبيق بنفسك.</span></span></label>
       ${permNote}
       <div class="section"><div class="section-head"><h2>مستنية تأكيدك${pending.length ? ` (${pending.length})` : ''}</h2>${on && Native.smsScan ? '<button class="linkbtn" data-a="smsScan">🔄 دوّر على اللي فات</button>' : ''}</div>
       ${pending.length ? `<div class="com-list">${pending.slice().reverse().map(smsCard).join('')}</div>` : '<div class="card empty" style="padding:22px"><b>مفيش رسايل مستنية</b>أول ما رسالة بنك توصل هتلاقيها هنا.</div>'}</div>
@@ -1755,7 +1755,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.1</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.2</p>`;
   };
 
   V.outings = () => {
@@ -2245,6 +2245,8 @@
   }
   function quickAdd() {
     if (Native && Native.consumeQuickAdd && Native.consumeQuickAdd() && Store.household()) txSheet();
+    /* A message shared from another app waits with the bank ones; show it straight away. */
+    if (Native && Native.consumeShared && Native.consumeShared() && Store.household()) { if (sheetOpen) closeSheet(); setTimeout(() => { render(); A.smsInbox(); }, 50); }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseApp(); else if (S.pausedAt) { if (Date.now() - S.pausedAt > 60000) showLock(); } });
 
@@ -3466,27 +3468,27 @@
       @page { size: A4; margin: 12mm 11mm 14mm; }
       * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body { font-family: ${en ? "'Segoe UI', Roboto, Arial" : "'Noto Naskh Arabic', 'Segoe UI', Tahoma"}, sans-serif; color: #1b1f33; margin: 0; font-size: 11.5px; line-height: 1.45; }
-      header { background: linear-gradient(135deg, #22319c, #3146d3 60%, #4a5ee6); color: #fff; border-radius: 16px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
+      header { background: linear-gradient(135deg, #141c36, #1f2a4d 60%, #35467a); color: #fff; border-radius: 16px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
       header h1 { margin: 0; font-size: 24px; letter-spacing: .3px; } header .per { margin: 3px 0 0; font-size: 14px; opacity: .95; } header .when { text-align: end; font-size: 11px; opacity: .8; }
       .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; }
       .kpi { border: 1px solid #dee1ee; border-radius: 12px; padding: 10px 12px; background: #f7f8fe; break-inside: avoid; }
       .kpi small { display: block; color: #5b6078; font-size: 11px; margin-bottom: 3px; } .kpi b { font-size: 17px; font-weight: 800; } .kpi i { display: block; font-style: normal; color: #6b718a; font-size: 10px; margin-top: 3px; }
-      .kpi.main { background: #3146d3; border-color: #3146d3; color: #fff; } .kpi.main small, .kpi.main i { color: #d9dfff; }
+      .kpi.main { background: #1f2a4d; border-color: #1f2a4d; color: #fff; } .kpi.main small, .kpi.main i { color: #c6cde3; }
       .kpi.bad b { color: #b3261e; } .kpi.good b { color: #12703f; } .kpi.main.bad { background: #8f2a21; border-color: #8f2a21; } .kpi.main.bad b { color: #fff; }
       .explain { background: #fff8e6; border: 1px solid #f1dfae; border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; color: #6b5a24; font-size: 10.5px; }
-      h2 { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; color: #3146d3; break-after: avoid; }
-      h2::after { content: ''; flex: 1; height: 2px; background: linear-gradient(to ${en ? 'right' : 'left'}, #3146d3, transparent); }
+      h2 { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; color: #1f2a4d; break-after: avoid; }
+      h2::after { content: ''; flex: 1; height: 2px; background: linear-gradient(to ${en ? 'right' : 'left'}, #1f2a4d, transparent); }
       table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #dee1ee; border-radius: 10px; overflow: hidden; }
-      th { background: #e9ecfd; color: #3146d3; font-weight: 800; padding: 7px 9px; text-align: start; font-size: 11px; border-bottom: 1px solid #cdd4f7; }
+      th { background: #e9ecf6; color: #1f2a4d; font-weight: 800; padding: 7px 9px; text-align: start; font-size: 11px; border-bottom: 1px solid #d3d8ea; }
       td { padding: 6px 9px; border-bottom: 1px solid #eef0f8; vertical-align: middle; }
       tbody tr:nth-child(even) td { background: #fafbff; } tbody tr:last-child td { border-bottom: 0; }
       tr { break-inside: avoid; } thead { display: table-header-group; }
       td.n, th.n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; } td.c, th.c { text-align: center; }
-      tfoot td { font-weight: 800; background: #e9ecfd; border-top: 2px solid #3146d3; border-bottom: 0; }
+      tfoot td { font-weight: 800; background: #e9ecf6; border-top: 2px solid #1f2a4d; border-bottom: 0; }
       .neg { color: #b3261e; } .pos { color: #12703f; } .muted { color: #6b718a; }
-      .bar { display: inline-block; width: 70px; height: 7px; background: #eceef7; border-radius: 9px; overflow: hidden; vertical-align: middle; margin-inline-start: 6px; } .bar i { display: block; height: 100%; background: #3146d3; border-radius: 9px; }
+      .bar { display: inline-block; width: 70px; height: 7px; background: #f0ede6; border-radius: 9px; overflow: hidden; vertical-align: middle; margin-inline-start: 6px; } .bar i { display: block; height: 100%; background: #1f2a4d; border-radius: 9px; }
       .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10px; background: #eef0f8; color: #4b5168; }
-      .pill.exp { background: #fdeceb; color: #b3261e; } .pill.inc { background: #e6f4ec; color: #12703f; } .pill.com { background: #fff3dc; color: #8a5a00; } .pill.debt { background: #e8eefc; color: #2d4f9e; }
+      .pill.exp { background: #fdeceb; color: #b3261e; } .pill.inc { background: #e6f4ec; color: #12703f; } .pill.com { background: #fff3dc; color: #8a5a00; } .pill.debt { background: #e8eefc; color: #2c3b70; }
       .note { color: #5b6078; font-size: 10.5px; margin: 6px 0 0; } .none { color: #6b718a; margin: 4px 0; }
       .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
       footer { margin-top: 18px; color: #6b718a; font-size: 10px; text-align: center; border-top: 1px solid #e6e8f2; padding-top: 8px; }
@@ -3546,9 +3548,9 @@
     const q = xEsc(cur), H = rtl ? 'right' : 'left';
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00 &quot;${q}&quot;;[Red]-#,##0.00 &quot;${q}&quot;;&quot;—&quot;"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="0%"/></numFmts>
-<fonts count="11"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF5B6078"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF3146D3"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FF3146D3"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF6B5A24"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FF12703F"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FFB3261E"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF3146D3"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
-<fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF3146D3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF22319C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5F6FB"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE3FC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9ECFD"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7F8FE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF8E6"/></patternFill></fill></fills>
-<borders count="4"><border/><border><left style="thin"><color rgb="FFD3D8EE"/></left><right style="thin"><color rgb="FFD3D8EE"/></right><top style="thin"><color rgb="FFD3D8EE"/></top><bottom style="thin"><color rgb="FFD3D8EE"/></bottom></border><border><left style="thin"><color rgb="FFD3D8EE"/></left><right style="thin"><color rgb="FFD3D8EE"/></right><top style="medium"><color rgb="FF3146D3"/></top><bottom style="medium"><color rgb="FF3146D3"/></bottom></border><border><bottom style="medium"><color rgb="FF3146D3"/></bottom></border></borders>
+<fonts count="11"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF5B6078"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF1F2A4D"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FF1F2A4D"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF6B5A24"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FF12703F"/><name val="Arial"/></font><font><sz val="11"/><color rgb="FFB3261E"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF1F2A4D"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
+<fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2A4D"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF141C36"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5F6FB"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE1E5F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9ECF6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7F8FE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF8E6"/></patternFill></fill></fills>
+<borders count="4"><border/><border><left style="thin"><color rgb="FFDDD9D0"/></left><right style="thin"><color rgb="FFDDD9D0"/></right><top style="thin"><color rgb="FFDDD9D0"/></top><bottom style="thin"><color rgb="FFDDD9D0"/></bottom></border><border><left style="thin"><color rgb="FFDDD9D0"/></left><right style="thin"><color rgb="FFDDD9D0"/></right><top style="medium"><color rgb="FF1F2A4D"/></top><bottom style="medium"><color rgb="FF1F2A4D"/></bottom></border><border><bottom style="medium"><color rgb="FF1F2A4D"/></bottom></border></borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
 <cellXfs count="27"><xf/>
 <xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
@@ -3632,7 +3634,7 @@
       },
       xml() {
         const w = o.widths;
-        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><tabColor rgb="${o.tab || 'FF3146D3'}"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView ${o.rtl ? 'rightToLeft="1" ' : ''}showGridLines="0" workbookViewId="0" zoomScale="110">${freeze ? `<pane ySplit="${freeze}" topLeftCell="A${freeze + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${w.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}"${r.h ? ` ht="${r.h}" customHeight="1"` : ''}>${r.cells.map((c, ci) => cell(c, ci, i + 1)).join('')}</row>`).join('')}</sheetData>${filter ? `<autoFilter ref="${filter}"/>` : ''}${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${cfs.join('')}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${o.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><tabColor rgb="${o.tab || 'FF1F2A4D'}"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView ${o.rtl ? 'rightToLeft="1" ' : ''}showGridLines="0" workbookViewId="0" zoomScale="110">${freeze ? `<pane ySplit="${freeze}" topLeftCell="A${freeze + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${w.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}"${r.h ? ` ht="${r.h}" customHeight="1"` : ''}>${r.cells.map((c, ci) => cell(c, ci, i + 1)).join('')}</row>`).join('')}</sheetData>${filter ? `<autoFilter ref="${filter}"/>` : ''}${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${cfs.join('')}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${o.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
       }
     };
     /* Title band and the line under it, across all the columns. */
@@ -3651,7 +3653,7 @@
 
     /* 1. Summary: six boxes, what «صافي الفترة» means, the biggest categories and the accounts. */
     {
-      const s = xlSheet({ T, rtl, title: `ملخص ${R.title}`, sub, widths: [30, 18, 24, 20, 24, 20], tab: 'FF3146D3' });
+      const s = xlSheet({ T, rtl, title: `ملخص ${R.title}`, sub, widths: [30, 18, 24, 20, 24, 20], tab: 'FF1F2A4D' });
       const kpiRows = (items) => {
         const r1 = s.next, cells1 = [], cells2 = [];
         items.forEach(([label, v, main]) => { cells1.push({ v: label, s: main ? 25 : 14 }, { v: '', s: main ? 25 : 14 }); cells2.push({ v: v / 100, s: main ? 24 : 15 }, { v: '', s: main ? 24 : 15 }); });
@@ -4562,7 +4564,7 @@
       if (!items.length) return;
       openSheet('رسايل البنك', `<div class="stack">${items.map(m => {
         const r = Parse.parseEntry(m.body, cats(), today());
-        return `<div class="card pad" style="background:var(--sunk);box-shadow:none"><div class="between"><span class="bold">${esc(m.sender)}</span><span class="amt">${r.amount ? money(r.amount) : ''}</span></div><p class="small muted" style="margin:6px 0 10px">${esc(m.body)}</p><div class="btnrow"><button class="btn sm" data-a="smsUse" data-id="${esc(m.id)}">سجّله</button><button class="btn sm ghost" data-a="smsDebt" data-id="${esc(m.id)}">دين</button><button class="btn sm ghost" data-a="smsRepay" data-id="${esc(m.id)}">سداد</button><button class="btn sm ghost" data-a="smsAmana" data-id="${esc(m.id)}">أمانة</button><button class="btn sm ghost" data-a="smsCommit" data-id="${esc(m.id)}">التزام</button><button class="btn sm ghost" data-a="smsDrop" data-id="${esc(m.id)}">تجاهل</button><button class="btn sm ghost" data-a="smsMute" data-id="${esc(m.id)}" data-s="${esc(m.sender)}">اكتم الراسل</button></div></div>`;
+        return `<div class="card pad" style="background:var(--sunk);box-shadow:none"><div class="between"><span class="bold">${esc(m.sender)}</span><span class="amt">${r.amount ? money(r.amount) : ''}</span></div><p class="small muted" style="margin:6px 0 10px">${esc(m.body)}</p><div class="sms-actions"><button class="btn sm" data-a="smsUse" data-id="${esc(m.id)}">سجّله</button><button class="btn sm ghost" data-a="smsDebt" data-id="${esc(m.id)}">دين</button><button class="btn sm ghost" data-a="smsRepay" data-id="${esc(m.id)}">سداد</button><button class="btn sm ghost" data-a="smsAmana" data-id="${esc(m.id)}">أمانة</button><button class="btn sm ghost" data-a="smsCommit" data-id="${esc(m.id)}">التزام</button><button class="btn sm ghost" data-a="smsDrop" data-id="${esc(m.id)}">تجاهل</button>${m.sender === 'رسالة شاركتها' ? '' : `<button class="btn sm ghost" data-a="smsMute" data-id="${esc(m.id)}" data-s="${esc(m.sender)}">اكتم الراسل</button>`}</div></div>`;
       }).join('')}</div>`);
     },
     smsUse(d) {
