@@ -1590,8 +1590,10 @@
 
   /** Bank messages: turn reading on or off, confirm what was read, and choose which senders are read. */
   /* Bank messages: the main page is only what waits for you. The history and the list of banks have pages of their own. */
-  const smsNative = () => Native && Native.smsSenders;
-  const smsOff = head => `${head}<div class="card empty"><b>بتشتغل من التطبيق على الموبايل</b>قراءة رسايل البنك محتاجة الموبايل نفسه. وفي أي وقت تقدر تلصق نص الرسالة في خانة المصروف وهو يفهمها.</div>`;
+  /* The APK also comes without the SMS permission, for phones that refuse to install an app that asks for it. */
+  const smsLite = () => !!(Native && Native.smsAvailable && !Native.smsAvailable());
+  const smsNative = () => Native && Native.smsSenders && !smsLite();
+  const smsOff = head => smsLite() ? `${head}<div class="card empty"><b>النسخة دي من غير قراية الرسايل</b>انسخ رسالة البنك والصقها في خانة المصروف، وهو يفهمها. ولو عايزها تتقري لوحدها، نزّل النسخة الكاملة فوق دي وبياناتك هتفضل.</div>` : `${head}<div class="card empty"><b>بتشتغل من التطبيق على الموبايل</b>قراءة رسايل البنك محتاجة الموبايل نفسه. وفي أي وقت تقدر تلصق نص الرسالة في خانة المصروف وهو يفهمها.</div>`;
   const smsCard = m => { const r = Parse.parseEntry(m.body, cats(), today()); return `<article class="com-card"><div class="between"><span class="bold">${esc(m.sender)}</span><span class="amt">${r.amount ? money(r.amount) : ''}</span></div>${m.ts ? `<span class="muted xs">${esc(tsLabel(m.ts))}</span>` : ''}<p class="small muted" style="margin:0">${esc(m.body)}</p><div class="sms-actions"><button class="btn sm" data-a="smsUse" data-id="${esc(m.id)}">سجّله</button><button class="btn sm ghost" data-a="smsDebt" data-id="${esc(m.id)}">دين</button><button class="btn sm ghost" data-a="smsRepay" data-id="${esc(m.id)}">سداد</button><button class="btn sm ghost" data-a="smsAmana" data-id="${esc(m.id)}">أمانة</button><button class="btn sm ghost" data-a="smsCommit" data-id="${esc(m.id)}">التزام</button><button class="btn sm ghost" data-a="smsDrop" data-id="${esc(m.id)}">تجاهل</button></div></article>`; };
   V.sms = () => {
     const head = topbar('رسايل البنوك', true);
@@ -1616,30 +1618,55 @@
       </div>`;
   };
   V.smslog = () => `${topbar('سجل الرسايل', true)}${smsHistory()}`;
-  V.smsbanks = () => {
-    const canAdd = Native && Native.smsWatch;
-    const head = topbar('الرسايل بتتقري من', true, canAdd ? `<button class="iconbtn" data-a="smsAdd" aria-label="زوّد رقم">${svg('plus')}</button>` : '');
-    if (!smsNative()) return smsOff(head);
-    const muted = readJson(Native.smsMuted()).sort();
-    const watched = Native.smsWatched ? readJson(Native.smsWatched()) : [];
-    const wKeys = new Set(watched.map(senderKey));
-    const seen = readJson(Native.smsSenders()).filter(s => !muted.includes(s.sender));
-    const rows = [...watched.map(w => ({ ...(seen.find(s => senderKey(s.sender) === senderKey(w)) || {}), sender: w, mine: true })),
-      ...seen.filter(s => !wKeys.has(senderKey(s.sender))).sort((a, b) => b.last - a.last)];
-    const row = s => `<div class="item person-row"><span class="ico">${s.mine ? '⭐' : '🏦'}</span><span class="grow"><span class="t" style="display:block">${esc(s.sender)}</span><span class="s" style="display:block">${s.mine ? 'انت زودته · ' : ''}${s.count ? `${s.count} رسالة · آخر واحدة ${esc(tsLabel(s.last))}` : ''}</span></span>${s.mine ? `<button class="btn sm ghost" data-a="smsUnwatch" data-s="${esc(s.sender)}">شيله</button>` : `<button class="btn sm ghost" data-a="smsMuteSender" data-s="${esc(s.sender)}">وقّفه</button>`}</div>`;
-    return `${head}
-      ${rows.length ? `<div class="list">${rows.map(row).join('')}</div>` : '<div class="card empty"><b>لسه ما اتقريتش رسايل من حد</b>لو بنك بعتلك والتطبيق ماقراش رسالته، دوس ＋ واختاره.</div>'}
-      <p class="muted small" style="margin-top:10px">«وقّفه» بينقل الرقم لـ«مش بتتقري من»، وتقدر ترجّعه من هناك.</p>`;
+  /* Everyone who texted this phone, once each: read (on), stopped (off) or not read yet (new). */
+  function smsPeople() {
+    const map = new Map();
+    const add = (sender, o) => { const k = senderKey(sender); map.set(k, { sender, state: 'new', ...map.get(k), ...o }); };
+    (Native.smsInboxSenders ? readJson(Native.smsInboxSenders()) : []).forEach(s => add(s.sender, { count: s.count, last: s.last, sample: s.sample }));
+    readJson(Native.smsSenders()).forEach(s => { const x = map.get(senderKey(s.sender)); add(s.sender, { state: 'on', count: Math.max(s.count || 0, (x && x.count) || 0), last: Math.max(s.last || 0, (x && x.last) || 0) }); });
+    (Native.smsWatched ? readJson(Native.smsWatched()) : []).forEach(w => add(w, { state: 'on', mine: true, sender: w }));
+    readJson(Native.smsMuted()).forEach(m => add(m, { state: 'off', sender: m }));
+    return [...map.values()].sort((a, b) => (b.last || 0) - (a.last || 0) || a.sender.localeCompare(b.sender));
+  }
+  const SMS_STATE = { on: ['🏦', '<span class="tag good">بتتقري</span>'], off: ['🔕', '<span class="tag bad">متوقفة</span>'], new: ['📩', ''] };
+  const smsBtns = s => {
+    const d = `data-s="${esc(s.sender)}"`;
+    const stop = `<button class="btn sm ghost" data-a="smsStop" ${d}>وقّفه</button>`;
+    if (s.state === 'on') return stop;
+    if (s.state === 'off') return `<button class="btn sm" data-a="smsBack" ${d}>رجّعه</button>`;
+    return `${Native.smsWatch ? `<button class="btn sm" data-a="smsWatch" ${d}>زوّده</button>` : ''}${stop}`;
   };
-  /* Senders the user stopped: their messages don't show up. A tap brings one back; ＋ stops another. */
-  V.smsmuted = () => {
-    const head = topbar('مش بتتقري من', true, smsNative() ? `<button class="iconbtn" data-a="smsMutePick" aria-label="وقّف رقم">${svg('plus')}</button>` : '');
+  const smsRow = (s, tag) => `<div class="item person-row" data-find="${esc(senderKey(s.sender))}" data-text="${esc(senderKey(s.sample || ''))}"><span class="ico">${s.mine && s.state === 'on' ? '⭐' : SMS_STATE[s.state][0]}</span><span class="grow"><span class="t" style="display:block">${raw(s.sender)} ${tag ? SMS_STATE[s.state][1] : ''}</span><span class="s" style="display:block">${s.mine && s.state === 'on' ? 'انت زودته' : ''}${s.mine && s.state === 'on' && s.count ? ' · ' : ''}${s.count ? `${s.count} رسالة${s.last ? ` · آخر واحدة ${esc(tsLabel(s.last))}` : ''}` : ''}</span>${s.state === 'new' && s.sample ? `<span class="muted xs sms-sample" data-raw dir="auto">${esc(s.sample)}</span>` : ''}</span><span class="sms-btns">${smsBtns(s)}</span></div>`;
+  /* Filters the rows as you type, without redrawing them. */
+  function smsFilter(box, list, after) {
+    const run = () => {
+      const q = senderKey(box.value), rows = [...list.querySelectorAll('[data-find]')];
+      /* By name first; the message text counts only when no name has it (e.g. «انستاباي»). */
+      const byName = rows.filter(x => x.dataset.find.includes(q));
+      const hit = new Set(byName.length || q.length < 3 ? byName : rows.filter(x => x.dataset.text.includes(q))), n = hit.size;
+      rows.forEach(x => { x.hidden = !hit.has(x); });
+      after(box.value.trim(), n);
+    };
+    box.addEventListener('input', run); run();
+  }
+  const smsListPage = (title, state, empty) => {
+    const head = topbar(title, true, smsNative() ? `<button class="iconbtn" data-a="smsAdd" data-tab="${state}" aria-label="دوّر على رقم">${svg('plus')}</button>` : '');
     if (!smsNative()) return smsOff(head);
-    const muted = readJson(Native.smsMuted()).sort();
+    const rows = smsPeople().filter(s => s.state === state);
+    if (!rows.length) return `${head}${empty}`;
+    /* Redrawn while searching (after a tap): what was typed stays. */
+    const was = document.querySelector('[data-smsq]');
+    setTimeout(() => {
+      const box = document.querySelector('[data-smsq]'), list = document.querySelector('[data-smslist]'), none = document.querySelector('[data-smsnone]');
+      if (box && list) smsFilter(box, list, (q, n) => { list.hidden = !n; none.hidden = !!n; });
+    });
     return `${head}
-      ${muted.length ? `<div class="list">${muted.map(s => `<div class="item person-row"><span class="ico">🔕</span><span class="grow t">${esc(s)}</span><button class="btn sm" data-a="smsUnmute" data-s="${esc(s)}">رجّعه</button></div>`).join('')}</div>`
-        : '<div class="card empty"><b>مفيش أرقام متوقفة</b>لو رقم بيبعت رسايل ملهاش لازمة، دوس ＋ ووقّفه.</div>'}`;
+      ${rows.length > 5 ? `<input class="sms-q" type="search" data-smsq autocomplete="off" placeholder="دوّر في ${rows.length} رقم" aria-label="دوّر" value="${esc(was ? was.value : '')}">` : ''}
+      <div class="list" data-smslist>${rows.map(s => smsRow(s, false)).join('')}</div>
+      <p class="muted small" data-smsnone hidden>مش في القايمة دي. <button class="linkbtn" data-a="smsAdd" data-tab="${state}">دوّر في كل الأرقام</button></p>`;
   };
+  V.smsbanks = () => smsListPage('الرسايل بتتقري من', 'on', '<div class="card empty"><b>لسه ما اتقريتش رسايل من حد</b>لو بنك بعتلك والتطبيق ماقراش رسالته، دوس ＋ واختاره.</div>');
+  V.smsmuted = () => smsListPage('مش بتتقري من', 'off', '<div class="card empty"><b>مفيش أرقام متوقفة</b>لو رقم بيبعت رسايل ملهاش لازمة، دوس ＋ ووقّفه.</div>');
 
   /* Messages already handled: what happened to each, a way to open what it became, or to record it again. */
   function smsHistory() {
@@ -1659,28 +1686,47 @@
         : '<div class="card empty"><b>السجل فاضي</b>أي رسالة تسجلها أو تتجاهلها هتفضل هنا، وتقدر ترجعلها وتسجلها تاني.</div>'}</div>`;
   }
 
-  /* Adding a bank to read: pick it from who texted the phone lately, or type the name it sends as. */
-  function smsAddSheet() {
-    if (!Native || !Native.smsWatch) return;
+  /* One search over every sender: type a few letters, and each result says what you can do with it (add, stop, bring back). */
+  function smsAddSheet(tab) {
+    if (!smsNative()) return;
     if (!Native.smsEnabled()) return toast('شغّل قراية رسايل البنوك الأول');
-    const watched = new Set(readJson(Native.smsWatched()).map(senderKey));
-    const inbox = Native.smsInboxSenders ? readJson(Native.smsInboxSenders()) : [];
     const canRead = !Native.smsAccess || Native.smsAccess() === 'ok';
-    openSheet('زوّد رقم يتقري منه', `<form data-f="smsAddSender">
-      <label class="f">اسم الراسل زي ما بيظهر في الرسايل<input name="sender" required autocomplete="off" placeholder="مثلاً CIB أو BanqueMisr"></label>
-      <button class="btn block">زوّده</button></form>
-      <div class="section"><div class="section-head"><h2>أو اختار من اللي بعتولك</h2></div>
-      ${inbox.length ? `<div class="list">${inbox.map(s => `<div class="item person-row" style="align-items:flex-start"><span class="grow"><span class="t" style="display:block">${esc(s.sender)}</span><span class="s" style="display:block">${s.count} رسالة · آخر واحدة ${esc(tsLabel(s.last))}</span><span class="muted xs" style="display:block;margin-top:4px">${esc(s.sample || '')}</span></span>${watched.has(senderKey(s.sender)) ? '<span class="tag good">✓ بيتقرا</span>' : `<button class="btn sm" data-a="smsWatch" data-s="${esc(s.sender)}">زوّد</button>`}</div>`).join('')}</div>`
-        : canRead ? '<p class="muted small">مفيش رسايل من بنوك أو شركات في آخر 4 شهور.</p>'
-          : '<p class="muted small">عشان تشوف اللي بعتولك هنا، اسمح للتطبيق يقرا الرسايل. <button class="linkbtn" data-a="smsAllowRead">اسمح</button></p>'}</div>`);
+    /* From «مش بتتقري من» you are mostly here to stop one, so what is read comes first; otherwise what isn't. */
+    const rank = tab === 'off' ? { on: 0, new: 1, off: 2 } : { new: 0, off: 1, on: 2 };
+    const people = smsPeople().sort((a, b) => rank[a.state] - rank[b.state]);
+    openSheet('دوّر على رقم', `<input class="sms-q" type="search" autocomplete="off" placeholder="اكتب اسم البنك أو الرقم" aria-label="دوّر">
+      <div class="list" data-all>${people.map(s => smsRow(s, true)).join('')}</div>
+      <div data-typed hidden class="list sms-typed"></div>
+      ${canRead ? (people.length ? '' : '<p class="muted small">مفيش رسايل من بنوك أو شركات في آخر 4 شهور. اكتب الاسم فوق زي ما بيظهر في الرسايل.</p>')
+    : '<p class="muted small">عشان تشوف اللي بعتولك هنا، اسمح للتطبيق يقرا الرسايل. <button class="linkbtn" data-a="smsAllowRead">اسمح</button></p>'}`, root => {
+      const box = root.querySelector('.sms-q'), list = root.querySelector('[data-all]'), typed = root.querySelector('[data-typed]');
+      smsFilter(box, list, (q, n) => {
+        list.hidden = !n;
+        /* A name nobody on the list has exactly can still be added or stopped ahead of time. */
+        const known = !q || smsPeople().some(s => senderKey(s.sender) === senderKey(q));
+        typed.hidden = known;
+        typed.innerHTML = known ? '' : `<div class="item person-row"><span class="grow"><span class="t">${raw(q)}</span><span class="s" style="display:block">${n ? 'مش من اللي فوق؟' : 'مش في رسايلك'}</span></span><span class="sms-btns">${smsBtns({ sender: q, state: 'new' })}</span></div>`;
+      });
+    });
+  }
+  /* After a tap the row changes in place, so several can be done in one go with the search kept. */
+  function smsChanged(sender, text, ms) {
+    toast(text, ms || 2500);
+    const root = document.querySelector('#sheet-root'), list = root && root.querySelector('[data-all]');
+    if (list) {
+      const now = smsPeople().find(s => senderKey(s.sender) === senderKey(sender));
+      const old = [...list.querySelectorAll('[data-s]')].find(b => senderKey(b.dataset.s) === senderKey(sender));
+      if (now && old) old.closest('[data-find]').outerHTML = smsRow(now, true);
+      else if (now) list.insertAdjacentHTML('afterbegin', smsRow(now, true));
+      root.querySelector('.sms-q').dispatchEvent(new Event('input'));
+    }
+    render();
   }
   function watchSender(sender) {
     const s = String(sender || '').trim();
     if (!s) return toast('اكتب اسم الراسل');
     const n = Native.smsWatch(s);
-    closeSheet();
-    toast(n > 0 ? `اتزود ✓ ولقيت ${n === 1 ? 'رسالة' : n + ' رسايل'} منه مستنية تأكيدك` : n < 0 ? 'اتزود ✓ هيتقرا من الرسايل الجاية' : `اتزود ✓ كل رسايل ${s} هتتقرا`, 4500);
-    render();
+    smsChanged(s, n > 0 ? `اتزود ✓ ولقيت ${n === 1 ? 'رسالة' : n + ' رسايل'} منه مستنية تأكيدك` : n < 0 ? 'اتزود ✓ هيتقرا من الرسايل الجاية' : 'اتزود ✓ كل رسايله هتتقرا', 4500);
   }
 
   V.settings = () => {
@@ -1709,7 +1755,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.0</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.1</p>`;
   };
 
   V.outings = () => {
@@ -4124,19 +4170,18 @@
     },
     payPerson: d => pickDebtToPay(d.key),
     payDebt: d => debtPaySheet(Store.get(d.id)),
-    smsUnmute(d) { if (Native) Native.smsUnmute(d.s); toast('هيتقرا تاني ✓'); render(); },
-    smsMuteSender(d) { if (Native) Native.smsMute(d.s); toast('مش هيتقرا منه تاني'); if (sheetOpen) closeSheet(); render(); },
-    smsMutePick() {
-      const muted = readJson(Native.smsMuted());
-      const seen = readJson(Native.smsSenders()).filter(s => !muted.includes(s.sender)).sort((a, b) => b.last - a.last);
-      openSheet('وقّف رقم', seen.length ? `<div class="list">${seen.map(s => `<div class="item person-row"><span class="ico">📩</span><span class="grow"><span class="t" style="display:block">${esc(s.sender)}</span><span class="s" style="display:block">${s.count || 0} رسالة</span></span><button class="btn sm ghost" data-a="smsMuteSender" data-s="${esc(s.sender)}">وقّفه</button></div>`).join('')}</div>` : '<p class="muted">مفيش أرقام اتقري منها لسه.</p>');
+    smsStop(d) {
+      pendingSms().filter(m => senderKey(m.sender) === senderKey(d.s)).forEach(m => smsLog(m, 'mute'));
+      Native.smsMute(d.s); smsChanged(d.s, 'اتوقف ✓ رسايله مش هتتقرا');
     },
-    smsAdd: () => smsAddSheet(),
+    smsBack(d) {
+      Native.smsUnmute(d.s);
+      /* One that was read by itself goes back to that; one the user typed in has to be added to be read. */
+      if (Native.smsWatch && !readJson(Native.smsSenders()).some(s => senderKey(s.sender) === senderKey(d.s))) return watchSender(d.s);
+      smsChanged(d.s, 'هيتقرا تاني ✓');
+    },
+    smsAdd: d => smsAddSheet(d && d.tab),
     smsWatch: d => watchSender(d.s),
-    async smsUnwatch(d) {
-      if (!await confirmBox(`تشيل ${d.s} من البنوك اللي زودتها؟ رسايله هتتقرا بس لو شكلها رسالة فلوس.`, 'شيله')) return;
-      Native.smsUnwatch(d.s); render();
-    },
     smsScan() {
       const n = scanSms(true);
       toast(n > 0 ? `لقيت ${n === 1 ? 'رسالة' : n + ' رسايل'} مستنية تأكيدك` : n < 0 ? 'محتاج إذن قراية الرسايل الأول' : 'مفيش رسايل بنك جديدة', 3500);
@@ -5161,7 +5206,6 @@
       toast('اتسجلت ✓');
       render();
     },
-    smsAddSender(v) { watchSender(v.sender); },
     saveFundPlan(v, form) {
       const day = Number(Parse.digits(v.day || ''));
       const rows = Store.all('fund').map(f => ({ f, m: v['m_' + f.id] ? minorOf(v['m_' + f.id]) : 0 }));

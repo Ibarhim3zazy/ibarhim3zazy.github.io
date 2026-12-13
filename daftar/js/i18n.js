@@ -1315,7 +1315,7 @@
     "رسايل": "Messages",
     "رصيده": "its balance",
     "روحنا": "We went",
-    "زوّده": "Add to it",
+    "زوّده": "Add",
     "سادسه": "Sixth",
     "سجّله": "Record it",
     "سعرها": "its price",
@@ -2007,7 +2007,21 @@
     "لأ، ده جديد": "No, this is new",
     "اللي عندك هياخد نفس أرقامه، ومش هيتسجل مرتين.": "Yours takes the same numbers, and it isn't recorded twice.",
     "دول شبه حاجات مسجلة عندك. افتح كل واحد واختار": "These look like things you already recorded. Open each one and choose",
-    "وافقت ✓ والباقي شبه حاجات عندك، افتحه واختار": "Approved ✓ The rest look like things you have; open and choose"
+    "وافقت ✓ والباقي شبه حاجات عندك، افتحه واختار": "Approved ✓ The rest look like things you have; open and choose",
+    "دوّر على رقم": "Find a sender",
+    "اكتب اسم البنك أو الرقم": "Type the bank name or number",
+    "دوّر في كل الأرقام": "Search all senders",
+    "مش في القايمة دي.": "Not in this list.",
+    "دوّر في": "Search",
+    "بتتقري": "Reading",
+    "متوقفة": "Stopped",
+    "مش من اللي فوق؟": "Not one of those above?",
+    "مش في رسايلك": "Not in your messages",
+    "اتوقف ✓ رسايله مش هتتقرا": "Stopped ✓ Its messages won't be read",
+    "اتزود ✓ كل رسايله هتتقرا": "Added ✓ All its messages will be read",
+    "مفيش رسايل من بنوك أو شركات في آخر 4 شهور. اكتب الاسم فوق زي ما بيظهر في الرسايل.": "No messages from banks or companies in the last 4 months. Type the name above as it shows in your messages.",
+    "النسخة دي من غير قراية الرسايل": "This copy doesn't read messages",
+    "انسخ رسالة البنك والصقها في خانة المصروف، وهو يفهمها. ولو عايزها تتقري لوحدها، نزّل النسخة الكاملة فوق دي وبياناتك هتفضل.": "Copy the bank message and paste it in the expense box, and it will be understood. To have messages read automatically, install the full copy over this one; your data stays."
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

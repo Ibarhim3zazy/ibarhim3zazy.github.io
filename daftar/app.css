@@ -648,3 +648,13 @@ input[type="date"], input[type="month"], input[type="time"] { min-width: 0; max-
 .welcome .slog { justify-content: center; font-size: 17px; margin-top: 2px; }
 .welcome .promise { margin-top: 10px; font-size: 15px; font-weight: 700; }
 .nav-logo { width: 26px; height: 26px; border-radius: 8px; vertical-align: middle; margin-inline-end: 6px; }
+
+/* SMS senders: search and the add/stop buttons */
+.sms-q { width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); color: inherit; font: inherit; }
+.sms-q:focus { outline: none; border-color: var(--brand); }
+.sms-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.sms-sample { display: block; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person-row > .grow { min-width: 0; }
+.sms-typed { margin-top: 12px; }
+.sms-typed[hidden] { display: none; }
+[data-find][hidden], [data-smslist][hidden], [data-all][hidden] { display: none; }
