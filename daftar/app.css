@@ -189,7 +189,7 @@ label.f input[type="date"] { direction: rtl; }
 .calc-wrap input { padding-inline-end: 46px !important; }
 .calc-wrap .amount-input { padding-inline: 46px !important; }
 .calc-btn { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: var(--brand-text); background: var(--brand-soft); }
-.calc-btn .em.pic, .dictate-btn .em.pic { width: 24px; height: 24px; display: block; }
+.calc-btn .em, .dictate-btn .em { width: 22px; height: 22px; display: block; }
 .calc-layer { z-index: 55; }
 .calc { width: 100%; max-width: 420px; background: var(--card); border-radius: 22px 22px 0 0; padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px); }
 .calc-screen { background: var(--sunk); border-radius: 14px; padding: 12px 14px; text-align: right; margin-bottom: 10px; min-height: 86px; }
@@ -250,8 +250,7 @@ label.f input[type="date"] { direction: rtl; }
   display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
 #nav .in { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; max-width: 560px; height: var(--nav); align-items: center; }
 #nav a { display: grid; justify-items: center; gap: 1px; font-size: 11px; font-weight: 700; color: var(--muted); text-decoration: none; padding: 6px 0; }
-#nav .ni .em { width: 26px; height: 26px; display: block; filter: grayscale(.35); opacity: .72; transition: filter .15s, opacity .15s; }
-#nav a.on .ni .em { filter: none; opacity: 1; }
+#nav .ni .em { width: 25px; height: 25px; display: block; }
 #nav a.on { color: var(--brand-text); }
 #nav .add { justify-self: center; width: 54px; height: 54px; border-radius: 18px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 30px; line-height: 1; font-weight: 500; margin-top: -14px; box-shadow: 0 3px 10px rgba(255,122,89,.35); }
 
@@ -416,7 +415,7 @@ input[type="date"], input[type="month"], input[type="time"] { min-width: 0; max-
 .vo-story { width: 100%; min-height: 120px; padding: 12px; padding-inline-end: 52px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.7; resize: vertical; }
 .dictate-wrap textarea + .dictate-btn { top: 10px; transform: none; width: 42px; height: 42px; }
 .vo-mic-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 14px; background: var(--brand); color: var(--brand-ink); font-weight: 800; font-size: 16px; }
-.vo-mic-big .em.pic { width: 26px; height: 26px; background: #fff; border-radius: 50%; padding: 2px; }
+.vo-mic-big .em { width: 24px; height: 24px; }
 .vo-mic-big.rec { background: var(--bad); color: #fff; animation: pulse 1s infinite; }
 .vo-draft { display: grid; gap: 8px; }
 .vo-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--sunk); }
@@ -662,11 +661,17 @@ input[type="date"], input[type="month"], input[type="time"] { min-width: 0; max-
 .sms-typed[hidden] { display: none; }
 [data-find][hidden], [data-smslist][hidden], [data-all][hidden] { display: none; }
 
-/* Icons (js/icons.js): coloured pictures that sit in text like a letter, and fill their box where they stand alone */
-.em { width: 1.2em; height: 1.2em; flex: none; display: inline-block; vertical-align: -.26em; }
-.em.pic { width: 1.35em; height: 1.35em; vertical-align: -.32em; object-fit: contain; -webkit-user-drag: none; pointer-events: none; }
+/* Icons (js/icons.js): each symbol has its own colour (--c). Alone in a box, the box takes the colour and the
+   symbol is white, like phone settings; in a line of text the symbol is coloured; on buttons it follows the button. */
+.em { width: 1.2em; height: 1.2em; flex: none; display: inline-block; vertical-align: -.24em; pointer-events: none; }
+.em.ph { color: var(--c); color: color-mix(in srgb, var(--c) 85%, var(--ink)); }
 .ico .em, .tile .e .em, .iconbtn .em { width: 1.15em; height: 1.15em; display: block; }
-.ico .em.pic { width: 28px; height: 28px; } .tile .e .em.pic { width: 30px; height: 30px; } .iconbtn .em.pic { width: 24px; height: 24px; }
-.sh-big .em.pic { width: 44px; height: 44px; display: block; }
-.g-ico .em { width: 15px; height: 15px; display: block; stroke-width: 2; }
-.notice > span:first-child .em { width: 22px; height: 22px; vertical-align: -.35em; }
+.boxed { background: var(--c) !important; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 88%, #000)) !important;
+  box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--c) 45%, transparent); }
+.boxed .em.ph { color: #fff; width: 22px; height: 22px; display: block; }
+.tile .e.boxed .em.ph { width: 23px; height: 23px; }
+.sh-big.boxed .em.ph { width: 34px; height: 34px; }
+.iconbtn .em.ph, #nav .em.ph, .calc-btn .em.ph, .dictate-btn .em.ph, .vo-mic-big .em.ph, .btn .em.ph, .smart .iconbtn .em.ph { color: currentColor; }
+.iconbtn .em { width: 22px; height: 22px; }
+.g-ico .em { width: 15px; height: 15px; display: block; }
+.notice > span:first-child .em { width: 21px; height: 21px; vertical-align: -.3em; }
