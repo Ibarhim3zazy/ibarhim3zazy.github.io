@@ -2030,7 +2030,10 @@
     "بياناتك على جهازك بس": "Your data is on your device only",
     "خدمة الكلام في الموبايل ما ردتش. اتأكد إن تطبيق Google شغال ومتحدّث، أو استخدم مايك الكيبورد في خانة الكتابة.": "The phone's speech service didn't answer. Make sure the Google app is on and up to date, or use the keyboard's mic in the text box.",
     "المايك ما اشتغلش المرة دي. دوس عليه تاني، ولو فضل كده اتأكد إن «خدمات التعرّف على الكلام» شغالة في إعدادات الموبايل.": "The mic didn't start this time. Tap it again; if it keeps happening, check that speech recognition services are on in the phone's settings.",
-    "الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.": "This phone has no speech recognition service. Use the keyboard's mic in the text box."
+    "الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.": "This phone has no speech recognition service. Use the keyboard's mic in the text box.",
+    "مش قادر أوصل لخدمة الكلام. اتأكد إن النت شغال ودوس على المايك تاني.": "Can't reach the speech service. Check your internet and tap the mic again.",
+    "المايك ما ردّش المرة دي. دوس عليه تاني.": "The mic didn't respond this time. Tap it again.",
+    "المايك وقف فجأة. دوس عليه تاني.": "The mic stopped suddenly. Tap it again."
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

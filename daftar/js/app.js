@@ -1749,7 +1749,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.6</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.7</p>`;
   };
 
   V.outings = () => {
@@ -3932,11 +3932,11 @@
       /* Android SpeechRecognizer error codes, explained in plain words. */
       const msg = code === 'perm' || code === 9 ? 'محتاج إذن الميكروفون عشان أسمعك. اسمح بيه من إعدادات التطبيق.'
         : code === 6 || code === 7 ? 'ما سمعتش حاجة واضحة. قرّب الموبايل واتكلم تاني.'
-        : code === 1 || code === 2 || code === 4 || code === 12 || code === 13 ? 'الصوت محتاج باقة العربي أوفلاين على الموبايل أو نت. نزّلها من إعدادات اللغة والإدخال ← التعرف على الكلام.'
+        : code === 1 || code === 2 || code === 4 || code === 12 || code === 13 ? 'مش قادر أوصل لخدمة الكلام. اتأكد إن النت شغال ودوس على المايك تاني.'
         : code === 8 ? 'خدمة الصوت مشغولة، استنى ثانية وجرّب تاني.'
-        : code === 'silent' ? 'المايك ما اشتغلش المرة دي. دوس عليه تاني، ولو فضل كده اتأكد إن «خدمات التعرّف على الكلام» شغالة في إعدادات الموبايل.'
+        : code === 'silent' ? 'المايك ما ردّش المرة دي. دوس عليه تاني.'
         : code === 'none' ? 'الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.'
-        : 'مش قادر أسجّل صوت دلوقتي. جرّب مايك الكيبورد في خانة الكتابة.';
+        : 'المايك وقف فجأة. دوس عليه تاني.';
       toast(msg, 5000);
     },
     onSmsPermission(granted) {
