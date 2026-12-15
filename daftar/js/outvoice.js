@@ -12,7 +12,7 @@
     'ماعدا', 'غير', 'الا', 'الشله', 'صحابي', 'اصحابي', 'معانا', 'ومعانا', 'معايا', 'ومعايا', 'ونص', 'وربع', 'كاش', 'الكاش', 'فيزا', 'البنك',
     'المحفظه', 'حاجه', 'حاجات', 'تاني', 'تانيه', 'فلوس', 'فلوسه', 'حقه', 'حقي', 'اول', 'لسه', 'دين', 'ديون', 'مفيش', 'محدش', 'الميه', 'لوحدي',
     'سعر', 'بسعر', 'تمن', 'تمنها', 'تمنه', 'سعرها', 'سعره', 'بقيمه', 'مرات', 'مره', 'مثلا', 'تقريبا', 'حوالي', 'نفسه', 'لنفسه', 'منه',
-    'الفلوس', 'لا', 'مش', 'اقصد', 'قصدي', 'غلط', 'بص', 'يا', 'سيدي', 'اسمه', 'اسمها', 'مطعم', 'محل', 'احنا', 'وروحنا', 'روحنا', 'قسمهم', 'قسمها', 'قسم', 'علينا', 'بينا', 'بيننا', 'تمام', 'ماشي', 'وكان', 'التاني', 'التالت', 'الرابع']);
+    'الفلوس', 'لا', 'مش', 'اقصد', 'قصدي', 'غلط', 'بص', 'يا', 'سيدي', 'اسمه', 'اسمها', 'مطعم', 'محل', 'احنا', 'وروحنا', 'روحنا', 'قسمهم', 'قسمها', 'قسم', 'علينا', 'بينا', 'بيننا', 'تمام', 'ماشي', 'وكان', 'التاني', 'التالت', 'الرابع', 'برا', 'بره', 'بالخارج', 'اتعشيت', 'اتغديت', 'فطرت', 'اتعشوا', 'اتغدوا', 'دليفري', 'ديليفري', 'اونلاين', 'انستاباي', 'انستا', 'كارت', 'الكارت', 'بالكارت', 'بالفيزا', 'نص', 'ونص', 'الشباب', 'الجماعه', 'بكره', 'بكرا', 'النهارده', 'الصبح', 'بليل', 'وهو', 'وهي']);
   /* Food, drinks and outing things: never a person's name («مروان فول» is Marwan and beans), always fine as an item. */
   const FOOD = new Set(('بيتزا برجر برجرات بيرجر شاورما شاورمه كريب كريبات فول طعميه فلافل كشري مكرونه بشاميل سجق كبده حواوشي فطير فطيره ' +
     'مشويات مشوي كباب كفته كفتة ريش فراخ فرخه دجاج بانيه استربس سمك جمبري كاليماري سوشي رز سلطه سلطات بطاطس شيبسي عيش سندوتش ' +
@@ -44,14 +44,14 @@
   const GROUP_N = { 'الاتنين': 2, 'الاثنين': 2, 'التلاته': 3, 'الثلاثه': 3, 'الاربعه': 4, 'الخمسه': 5, 'السته': 6 };
   /* Words that really start with «و», so it isn't taken for «and». */
   const WAW_WORD = /^(وجبه|وجبات|وافل|ورق|ورد|وشاح|ولاعه)$/;
-  const EAT = /^[وف]?(اكل|اكلت|اكلنا|اكلوا|كلنا|طلب|طلبت|طلبنا|طلبوا|شرب|شربت|شربنا|شربوا|اخد|اخدت|اخدنا|اخدوا|خد|خدت|خدنا|خدوا|جاب|جبت|جبنا|جابوا|اشتري|اشتريت|اشترينا|اشتروا)$/;
+  const EAT = /^[وف]?(اكل|اكلت|اكلنا|اكلوا|كلنا|طلب|طلبت|طلبنا|طلبوا|شرب|شربت|شربنا|شربوا|اخد|اخدت|اخدنا|اخدوا|خد|خدت|خدنا|خدوا|جاب|جبت|جبنا|جابوا|اشتري|اشتريت|اشترينا|اشتروا|اتعشينا|اتغدينا|فطرنا|اتسحرنا|اتعشيت|اتغديت|فطرت|اتعشوا|اتغدوا)$/;
   const PAY3 = /^[وف]?(دفع|حاسب|دفعها|دفعه|دفعلنا|حاسبلنا|عزمنا|عزمني|عزمنى|عزمهم|عزمتنا|عزمتني)$/;
   const PAY1 = /^[وف]?(دفعت|حاسبت|دفعتها|دفعته|دفعتهم|حاسبتها|عزمتهم|عزمت|عزمته|عزمتها)$/;
   const TREAT = /^[وف]?(عزمنا|عزمني|عزمنى|عزمهم|عزمتنا|عزمتني)$/;
   const CASH_CUE = /^[وف]?(دفعلي|دفعهولي|دفعهالي|اداني|ادالي|اداهولي|ادهالي|ادهولي|اديني|حاسبني|رجعلي|رجعهولي|حولي|حوللي|دفعوا|حاسبوني|ادوني|دفعولي|ادتني|ادتلي|ادتهولي|ادتهالي|دفعتلي|حولتلي|حوللتلي|حاسبتني|رجعتلي|ادتنى)$/;
   const DEBT_CUE = /^[وف]?(عليه|عليهم|عليها|هيدفع|هيدفعلي|هيدفعوا|هيحاسبني|هيحاسبوني|هيديني|هيدوني|هيرجعلي|بعدين|دين|ديون|لسه|مادفعش|مادفعوش|ماادانيش|ماداش|هيسدد|هيسددوا|هيحول|هيحولي|هيحولولي|هيدفعولي|هيدفعولنا|هيدفعوها|هيبعتلي|هيبعتولي|هيدوهولي|هيرجعوا|هيرجعولي|هتدفع|هتدفعلي|هتحولي|هتحوللي|هتديني|هترجعلي|هتسدد|هتحاسبني|مادفعتش|لسه)$/;
-  const MY_CASH = /^[وف]?(اديته|اديتله|اديتهاله|دفعتله|دفعتلها|حاسبته|حاسبتها|حولتله|حولتلها|اديتها|اديتلها|اديتهوله)$/;
-  const MY_DEBT = /^[وف]?(هدفعله|هدفعلها|هديله|هديلها|هحاسبه|هحاسبها|هسدده|هسددها|هحوله|هحولها|هحولله|هرجعله|هرجعلها)$/;
+  const MY_CASH = /^[وف]?(اديته|اديتله|اديتهاله|دفعتله|دفعتلها|حاسبته|حاسبتها|حولتله|حولتلها|اديتها|اديتلها|اديتهوله|بعتله|بعتلها|بعتلهم|حولتلهم|اديتهم|ادتله|ادتلها|اديتهاله)$/;
+  const MY_DEBT = /^[وف]?(هدفعله|هدفعلها|هديله|هديلها|هحاسبه|هحاسبها|هسدده|هسددها|هحوله|هحولها|هحولله|هرجعله|هرجعلها|هديها|هديه|هديهوله|هديهالها|هبعتله|هبعتلها|هحولهاله|هدفعهوله|ماديتهوش|ماديتهاش|ماديتوش|مديتهوش|مديتهاش|محولتلوش|ماحولتلوش|محولتلهاش|ماحولتلهاش|مادفعتلوش|مادفعتلهاش|مدفعتلوش|مدفعتلهاش|هنحوله|هنحولها|هنديله|هنديها|هنديلها|هندفعله|هندفعلها|هنرجعله|هنرجعلها|هنحاسبه|هنحاسبها|هنسدده|هنسددها)$/;
   const PRICE_PRE = new Set(['ب', 'بسعر', 'سعر', 'سعرها', 'سعره', 'سعرهم', 'تمن', 'تمنها', 'تمنه', 'تمنهم', 'بقيمه', 'حقها', 'حقه', 'حقهم']);
   const TOTAL_W = new Set(['حساب', 'الحساب', 'والحساب', 'فاتوره', 'الفاتوره', 'والفاتوره', 'الشيك', 'المجموع', 'الاجمالي', 'الكل', 'التوتال']);
   const SVC_W = new Set(['خدمه', 'الخدمه', 'والخدمه', 'سيرفس', 'السيرفس', 'service']);
@@ -60,7 +60,7 @@
   const CUR = new Set(['جنيه', 'جنيهات', 'ج', 'جم', 'ريال', 'درهم', 'دولار']);
   const CLAUSE_W = new Set(['وبعدين', 'كمان', 'وكمان', 'والحساب', 'الحساب', 'وبالنسبه', 'بالنسبه', 'اما', 'واما']);
   const MEALS = { 'عشا': 'عشا', 'العشا': 'عشا', 'اتعشينا': 'عشا', 'غدا': 'غدا', 'الغدا': 'غدا', 'اتغدينا': 'غدا', 'فطار': 'فطار', 'الفطار': 'فطار',
-    'فطرنا': 'فطار', 'سحور': 'سحور', 'اتسحرنا': 'سحور', 'قهوه': 'قعدة قهوة', 'كافيه': 'قعدة كافيه', 'الكافيه': 'قعدة كافيه', 'سينما': 'سينما',
+    'فطرنا': 'فطار', 'اتعشيت': 'عشا', 'اتغديت': 'غدا', 'فطرت': 'فطار', 'سحور': 'سحور', 'اتسحرنا': 'سحور', 'قهوه': 'قعدة قهوة', 'كافيه': 'قعدة كافيه', 'الكافيه': 'قعدة كافيه', 'سينما': 'سينما',
     'السينما': 'سينما', 'رحله': 'رحلة', 'مصيف': 'مصيف', 'فسحه': 'فسحة', 'بولينج': 'بولينج', 'ماتش': 'ماتش', 'الماتش': 'ماتش' };
 
   const numberish = t => /^\d/.test(t) || /^[وب]?\d/.test(t);
@@ -71,7 +71,7 @@
      (a name, «انا» or a verb) right after something that isn't a name, so «احمد وسامي» stays one list. */
   function clauses(text) {
     const out = [];
-    String(text || '').replace(/(\d)\s*[%٪]/g, '$1 في المية').split(/[.,،؛!?؟\n]+/).forEach(sentence => {
+    String(text || '').replace(/(\d)\s*[%٪]/g, '$1 في المية').replace(/(^|\s)(و?)ب(ال|أل|ال)ف(?=\s|$)/g, '$1$2ب الف').split(/[.,،؛!?؟\n]+/).forEach(sentence => {
       const orig = P.tokenize(sentence);
       if (!orig.length) return;
       const n = orig.map(N);
@@ -80,7 +80,7 @@
         if (/^[و]?تمن$/.test(n[i]) && n[i + 1] && !P.numberRuns([n[i + 1]]).length) { n[i] = 'حق'; orig[i] = 'حق'; continue; }
         /* «برجرين», «عصيرين», «كوبايتين شاي»: two of them. */
         if (!P.numberRuns([n[i]]).length && !FOOD.has(n[i]) && !FOOD.has(bareWord(n[i]))) {
-          for (const pre of ['', 'و', 'ب', 'وب']) {
+          for (const pre of ['', 'و', 'ب', 'وب', 'ال', 'وال', 'بال']) {
             if (pre && !n[i].startsWith(pre)) continue;
             const m = /^(.{2,}?)(تين|ين)$/.exec(n[i].slice(pre.length));
             const base = m && (m[2] === 'تين' ? m[1] + 'ه' : m[1]);
@@ -143,6 +143,11 @@
         const w = /^و/.test(sn.n[i]) ? 'و' : '';
         sn.n.splice(i, 2, w + sn.n[i + 1]);
         sn.orig.splice(i, 2, w + sn.orig[i + 1]);
+        if (i > 0 && /^و?(ابن|بنت|ولاد)$/.test(sn.n[i - 1])) {
+          const w2 = /^و/.test(sn.n[i - 1]) ? 'و' : '';
+          sn.n.splice(i - 1, 2, w2 + sn.n[i].replace(/^و/, ''));
+          sn.orig.splice(i - 1, 2, w2 + sn.orig[i].replace(/^و/, ''));
+        }
       }
     });
     /* Pass 1: names, from known people, «مع X وY», «انا وX», and «X دفع». */
@@ -151,6 +156,16 @@
         who(t);
         const startsList = /^[و]?(مع|معايا|معانا)$/.test(t) || (/^[وف]?انا$/.test(t) && /^و/.test(n[i + 1] || ''))
           || /^[وف]?(عزمت|عزمنا)$/.test(t);
+        if (/^وانا$/.test(t) && i > 0) {
+          const back = [];
+          for (let j = i - 1; j >= 0; j--) {
+            const tj = n[j];
+            if (!(personLike(tj) || NAME_WORDS.has(unPrefix(tj))) || who(tj) === 'me') break;
+            back.unshift(j);
+            if (!/^و../.test(tj)) break;
+          }
+          if (back.length && !/^و/.test(n[back[0]]) && (back[0] === 0 || GROUP_START.test(n[back[0] - 1]) || REL.test(n[back[0] - 1]))) back.forEach(j => addPerson(/^و../.test(n[j]) ? orig[j].slice(1) : orig[j], /^و../.test(n[j]) ? n[j].slice(1) : n[j]));
+        }
         if (startsList) {
           let last = null;
           for (let j = i + 1; j < n.length; j++) {
@@ -159,7 +174,7 @@
             if (/^[وف]?انا$/.test(tj) || /^(صحابي|اصحابي|الشله|صحابنا)$/.test(tj)) { last = null; continue; }
             if (j > i + 1 && !/^و/.test(tj) && n[j - 1] !== 'و') {
               /* A second word right after a name is its family name: «احمد فتوح». */
-              if (last && !last.full && personLike(tj) && !known.has(tj)) {
+              if (last && !last.full && personLike(tj) && !known.has(tj) && !people.some(p => p.key === tj) && !PAY3.test(n[j + 1] || '') && !PAY1.test(n[j + 1] || '')) {
                 last.key = last.key + ' ' + tj; last.name = last.name + ' ' + orig[j]; last.full = true;
                 continue;
               }
@@ -226,17 +241,21 @@
     res.title = meal ? meal + (place ? ' في ' + place : '') : place ? 'خروجة في ' + place : '';
 
     /* Payer. */
+    const PRON = /^و?(هو|هي|اللي|الي|كان|بقي|بقى)$/;
+    let lastP = null;
+    const subjectAt = (n, i) => { let j = i - 1, pron = false; while (j >= 0 && PRON.test(n[j])) { if (/^و?(هو|هي)$/.test(n[j])) pron = true; j--; } const p = j >= 0 ? who(n[j]) : null; return p || (pron ? lastP : null); };
     cl.forEach(({ n }) => n.forEach((t, i) => {
+      if (i > 0) { const q = who(n[i - 1]); if (q && q !== 'me') lastP = q; }
+      /* «سامح دفعلي تمن العشا»: he paid for me. */
+      if (/^[وف]?(دفعلي|دفعتلي|حاسبلي|حاسبتلي|دفعهولي)$/.test(t) && /^(حق|تمن)$/.test(n[i + 1] || '')) { const p = subjectAt(n, i); if (p && p !== 'me') { res.payer = p; return; } }
       /* «سارة دفعت» is Sara paying (she), not «I paid». */
       /* «وهي دفعت»: the last woman/person named before. */
       const lastNamed = () => { for (let k = i - 2; k >= 0; k--) { const p = who(n[k]); if (p && p !== 'me') return p; } return people.length ? people[people.length - 1].key : null; };
-      const she = PAY1.test(t) && i > 0 ? (/^و?هي$/.test(n[i - 1]) ? lastNamed() : who(n[i - 1])) : null;
+      const she = PAY1.test(t) && i > 0 ? (/^و?هي$/.test(n[i - 1]) ? lastNamed() : subjectAt(n, i)) : null;
       if (she && she !== 'me') { res.payer = she; return; }
       if (PAY1.test(t) && !/^(نصيبي|حقي)$/.test(n[i + 1] || '')) { res.payer = 'me'; if (TREAT.test(t) || /عزمت/.test(t)) res.treat = false; }
       if (PAY3.test(t)) {
-        let j = i - 1;
-        while (j >= 0 && /^(هو|هي|اللي|الي|كان|بقي|بقى)$/.test(n[j])) j--;
-        let p = j >= 0 ? who(n[j]) : null;
+        let p = subjectAt(n, i);
         if (!p) for (let k = i + 1; k <= i + 3 && k < n.length; k++) { if (n[k] === 'الحساب') continue; p = who(n[k]); if (p) break; }
         if (p && p !== 'me' && n.slice(i + 1, i + 5).some(x => SELF.test(x))) { res.self.push(p); return; }
         if (p && !(p !== 'me' && /^(نصيبه|حقه)$/.test(n[i + 1] || ''))) { res.payer = p; if (TREAT.test(t)) res.treat = p !== 'me'; }
@@ -262,7 +281,7 @@
       /* «كنا خمسة»: how many we were, not money. */
       else if (/^[و]?(كنا|احنا|كل|لكل)$/.test(prev) || /^(افراد|اشخاص|انفار|نفر|افرد)$/.test(next)) kind = 'count';
       /* «احمد اداني 150», «انا دفعت 200 وفادي دفع 200»: money handed over, not something bought. */
-      else if ((CASH_CUE.test(prev) || MY_CASH.test(prev) || ((payNums > 1 || hasTotal) && (PAY1.test(prev) || PAY3.test(prev)))) && !/^(حق|حقه)$/.test(next)) kind = 'paid';
+      else if ((CASH_CUE.test(prev) || MY_CASH.test(prev) || MY_DEBT.test(prev) || DEBT_CUE.test(prev) || /^[وف]?(عليه|عليها|عليهم|عليا)$/.test(prev) || ((payNums > 1 || hasTotal) && (PAY1.test(prev) || PAY3.test(prev)))) && !/^(حق|حقه)$/.test(next)) kind = 'paid';
       else if ([prev, prev2, c.n[r.from - 3] || ''].some(x => TOTAL_W.has(x))) kind = 'total';
       else if (next && word(next) && !CUR.has(next) && !STOP.has(next) && r.value <= 30 && Number.isInteger(r.value)) kind = 'qty';
       else kind = r.value >= 5 ? 'price' : 'qty';
@@ -286,6 +305,11 @@
       if (subj.length && /ت$/.test(verb) && subj.includes('me')) return ['me'];
       if (subj.length) return [...new Set(/نا$/.test(verb) ? ['me', ...subj] : subj)];
       if (/نا$/.test(verb)) return 'all';
+      if (/ت$/.test(verb) && /^[وف]?انا$/.test(c.n[v + 1] || '') && /^و/.test(c.n[v + 2] || '')) {
+        const after = [];
+        for (let k = v + 1; k < c.n.length; k++) { const p = who(c.n[k]); if (p) after.push(p); else break; }
+        if (after.length > 1) return after;
+      }
       if (/(ت)$/.test(verb)) return ['me'];
       return null;
     };
@@ -341,15 +365,18 @@
           if (after.length > 1) eaters = after;
         }
         else if (/نا$/.test(verb)) eaters = 'all';
-        else if (/(ت)$/.test(verb)) eaters = /^و?(مع|معا|معاهم|معاه|معاها)$/.test(c.n[v + 1] || '') ? 'all' : ['me'];
+        else if (/(ت)$/.test(verb)) eaters = seg.some(i => i > v && /^و?(مع|معا|معاهم|معاه|معاها)$/.test(c.n[i])) ? 'all' : ['me'];
         if (/وا$/.test(verb) && subj.length) eaters = [...subj];
         /* «عمر عزمنا، انا وخالد اكلنا…»: whoever treated ate too. */
         if (res.treat && res.payer && Array.isArray(eaters) && /نا$/.test(verb) && !eaters.includes(res.payer)) eaters = 'all';
       }
       const body = seg.filter(i => i > v);
-      const mentioned = body.map(i => who(c.n[i])).filter(Boolean);
+      const payVerb = t => PAY1.test(t) || PAY3.test(t) || CASH_CUE.test(t) || DEBT_CUE.test(t) || MY_CASH.test(t) || MY_DEBT.test(t);
+      const subjOfPay = i => { if (/^(علي|على)$/.test(c.n[i - 1] || '') && TOTAL_W.has(c.n[i - 2] || '')) return true; let k = i + 1; while (k < c.n.length && PRON.test(c.n[k])) k++; return payVerb(c.n[k] || ''); };
+      const mentioned = body.filter(i => !subjOfPay(i)).map(i => who(c.n[i])).filter(Boolean);
+      if (!eaters && seg.some(i => /عزم/.test(c.n[i]))) eaters = 'all';
       /* Names after «مع / عزمت» are who came, not who had this. */
-      if (!eaters && mentioned.length && !seg.some(i => /^[وف]?(عزمت|عزمنا|مع|معايا|معانا)$/.test(c.n[i]))) eaters = mentioned;
+      if (!eaters && mentioned.length && !seg.some(i => /^[وف]?(عزمت|عزمنا|مع|معايا|معانا)$/.test(c.n[i]) || GROUP_START.test(c.n[i]))) eaters = mentioned;
       /* Nothing said here: it's still the last one who was buying/eating (« تيشيرت تاني بـ…»). */
       const said = cctx[r.ci] && (cctx[r.ci].ci === r.ci ? null : cctx[r.ci]);
       if (!eaters && said && said.eaters) eaters = said.eaters;
@@ -369,6 +396,7 @@
         const k = after + 1;
         if (c.n[k] && itemLike(c.n[k]) && !who(c.n[k])) { tailName = c.orig[k]; after = k + 1; } else after = k;
       }
+      else if (c.n[after] && isFood(c.n[after]) && !who(c.n[after]) && !seg.some(i => i > v && isFood(c.n[i]))) { tailName = /^و../.test(c.n[after]) ? '' : c.orig[after]; if (tailName) after++; }
       lastEnd = { ci: r.ci, i: after };
       if (excl.length) eaters = (eaters === 'all' ? allPeople() : eaters).filter(p => !excl.includes(p));
       const qtyRun = runs.find(q => q.ci === r.ci && q.kind === 'qty' && q.from >= (v >= 0 ? v + 1 : start) && q.to <= r.from);
@@ -381,12 +409,13 @@
       /* «واحد تاني بـ500» after «اشترى تيشرتين»: another one of the same thing. */
       if (!name && another) name = (cctx[r.ci] && cctx[r.ci].noun && (!lastItem || cctx[r.ci].ci > lastItem.ci) ? cctx[r.ci].noun : lastItem ? lastItem.name : '') || '';
       if (!name && tailName) name = tailName;
+      if (!name && said && said.noun && !runs.some(q => q.ci === said.ci && q.kind === 'price') && !res.items.some(it => it.ci === said.ci || it.name === said.noun)) { name = said.noun; if (!eaters || eaters === 'all') eaters = said.eaters || 'all'; }
       if (!name) name = 'بند';
       const value = Math.round(r.value * 100);
       const price = unit || qty === 1 ? value : Math.round(value / qty);
       /* «كل واحد اخد طبق بـ60» or a ticket: one each, for everyone it's on. */
       const perHead = !qtyRun && ((v >= 2 && /^(كل|لكل)$/.test(c.n[v - 2]) && UNIT_W.has(c.n[v - 1])) || nameToks.some(i => PER_HEAD.has(bareWord(c.n[i])))
-        || /^(للواحد|للواحده|للفرد|للشخص)$/.test(c.n[r.to] || ''));
+        || /^(للواحد|للواحده|للفرد|للشخص)$/.test(CUR.has(c.n[r.to] || '') ? c.n[r.to + 1] || '' : c.n[r.to] || ''));
       lastItem = { name, qty, price: perHead ? value : price, eaters, ci: r.ci, another, perHead };
       res.items.push(lastItem);
     });
@@ -437,16 +466,18 @@
     const accs = ctx.accounts || [];
     const bare = s => N(s).replace(/(^|\s)ال/g, '$1').trim();
     const said = ' ' + bare(all) + ' ';
-    const byName = accs.filter(a => bare(a.name).length >= 2 && said.includes(' ' + bare(a.name) + ' ')).sort((a, b) => b.name.length - a.name.length)[0];
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const byName = accs.filter(a => bare(a.name).length >= 2 && new RegExp(' (و|ب|وب|من )?' + esc(bare(a.name)) + ' ').test(said)).sort((a, b) => b.name.length - a.name.length)[0];
     const byKind = k => accs.find(a => a.kind === k);
     if (byName) res.accountId = byName.id;
+    else if (/(محفظه|فودافون كاش|اتصالات كاش|اورنج كاش|وي باي|والت)/.test(all) && byKind('wallet')) res.accountId = byKind('wallet').id;
     else if (/(^| )(من |ب)?(ال)?(كاش|نقدي|نقدا|جيبي)( |$)/.test(all) && byKind('cash')) res.accountId = byKind('cash').id;
     else if (/(فيزا|كارت|بطاقه|البنك|انستاباي|بنكي)/.test(all) && byKind('debit')) res.accountId = byKind('debit').id;
     else if (/(محفظه|فودافون كاش|اتصالات كاش|اورنج كاش|والت)/.test(all) && byKind('wallet')) res.accountId = byKind('wallet').id;
 
     /* Who still owes, who paid on the spot. */
     if (/(كلهم|الكل|كله) (دفع|دفعوا|حاسب|حاسبوا|ادوني|اداني)|محدش عليه|مفيش ديون|من غير ديون|ماتسجلش ديون|كله خالص|كلهم خالصين/.test(all)) res.allStatus = 'cash';
-    if (/(كلهم|الكل|كله) (عليهم|عليه|هيدفعوا|هيحاسبوني|لسه)|سجلهم ديون|سجلها ديون|كلهم ديون|(^| )و?(هما|هم|همه) (عليهم|هيحولولي|هيحولوا|هيدفعوا|هيدفعولي|لسه)/.test(all)) res.allStatus = 'debt';
+    if (/(كلهم|الكل|كله) (عليهم|عليه|هيدفعوا|هيحاسبوني|لسه)|سجلهم ديون|سجلها ديون|كلهم ديون|(كلهم|الكل) (هيحولولي|هيحولوا|هيدفعولي|هيبعتولي|هيرجعولي|هيدوني|هيدفعوها)|(محدش|ماحدش|محدش فيهم) (اداني|ادالي|دفعلي|حولي|حوللي|رجعلي|دفع)|(^| )و?(هما|هم|همه) (عليهم|هيحولولي|هيحولوا|هيدفعوا|هيدفعولي|لسه)/.test(all)) res.allStatus = 'debt';
     /* «والباقيين هيحولولي»: everyone not named otherwise. */
     if (/(^| )و?الباقي(ين|ن|ه)? (دفعوا|دفع|ادوني|حاسبوا|حولوا|دفعولي)/.test(all)) res.allStatus = 'cash';
     if (/(^| )و?الباقي(ين|ن|ه)? (عليهم|هيحولولي|هيحولوا|هيدفعوا|هيدفعولي|هيحاسبوني|لسه|هيدوني)/.test(all)) res.allStatus = 'debt';
@@ -466,11 +497,12 @@
         });
       }
     });
+    if (!res.payer && Object.values(res.status).length && !res.eachOwn) res.payer = 'me';
     if (res.payer && res.payer !== 'me') {
       const toks = cl.flatMap(c => c.n);
       if (res.treat) res.myShare = 'treat';
       else if (toks.some(t => MY_CASH.test(t))) res.myShare = 'cash';
-      else if (toks.some(t => MY_DEBT.test(t)) || /عليا (له|ليه|لها)|انا عليا/.test(all)) res.myShare = 'debt';
+      else if (toks.some(t => MY_DEBT.test(t)) || /عليا (له|ليه|لها|ليها|ليهم|لهم)|انا عليا|انا لسه|لسه ما?(اديت|حولت|دفعت)/.test(all)) res.myShare = 'debt';
     }
     /* «لا محمود ماكانش معانا»: he's taken out of everything. */
     const gone = new Set(dropPeople);

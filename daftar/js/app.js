@@ -1749,7 +1749,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.5</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.6</p>`;
   };
 
   V.outings = () => {
@@ -3879,7 +3879,7 @@
 
   /* If the phone's speech service never answers, the mic must not stay red forever. */
   let voiceWait = 0;
-  const voiceWatch = on => { clearTimeout(voiceWait); if (on) voiceWait = setTimeout(() => window.AppNative.onVoiceError('silent'), 15000); };
+  const voiceWatch = on => { clearTimeout(voiceWait); if (on) voiceWait = setTimeout(() => window.AppNative.onVoiceError('silent'), 20000); };
   window.AppNative = {
     onVoiceState(state) {
       voiceWatch(false);
@@ -3934,7 +3934,8 @@
         : code === 6 || code === 7 ? 'ما سمعتش حاجة واضحة. قرّب الموبايل واتكلم تاني.'
         : code === 1 || code === 2 || code === 4 || code === 12 || code === 13 ? 'الصوت محتاج باقة العربي أوفلاين على الموبايل أو نت. نزّلها من إعدادات اللغة والإدخال ← التعرف على الكلام.'
         : code === 8 ? 'خدمة الصوت مشغولة، استنى ثانية وجرّب تاني.'
-        : code === 'silent' ? 'خدمة الكلام في الموبايل ما ردتش. اتأكد إن تطبيق Google شغال ومتحدّث، أو استخدم مايك الكيبورد في خانة الكتابة.'
+        : code === 'silent' ? 'المايك ما اشتغلش المرة دي. دوس عليه تاني، ولو فضل كده اتأكد إن «خدمات التعرّف على الكلام» شغالة في إعدادات الموبايل.'
+        : code === 'none' ? 'الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.'
         : 'مش قادر أسجّل صوت دلوقتي. جرّب مايك الكيبورد في خانة الكتابة.';
       toast(msg, 5000);
     },

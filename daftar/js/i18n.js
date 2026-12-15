@@ -2028,7 +2028,9 @@
     "رسالة شاركتها": "A message you shared",
     "صافي الفترة = الدخل − المصاريف − الالتزامات اللي اتدفعت في الفترة. يعني اللي فضل من دخل الفترة بعد كل اللي اتصرف، ولو بالسالب يبقى صرفت أكتر من الدخل": "Net for the period = income − spending − commitments paid in the period. It's what's left of the period's income after everything spent; if it's negative, you spent more than your income",
     "بياناتك على جهازك بس": "Your data is on your device only",
-    "خدمة الكلام في الموبايل ما ردتش. اتأكد إن تطبيق Google شغال ومتحدّث، أو استخدم مايك الكيبورد في خانة الكتابة.": "The phone's speech service didn't answer. Make sure the Google app is on and up to date, or use the keyboard's mic in the text box."
+    "خدمة الكلام في الموبايل ما ردتش. اتأكد إن تطبيق Google شغال ومتحدّث، أو استخدم مايك الكيبورد في خانة الكتابة.": "The phone's speech service didn't answer. Make sure the Google app is on and up to date, or use the keyboard's mic in the text box.",
+    "المايك ما اشتغلش المرة دي. دوس عليه تاني، ولو فضل كده اتأكد إن «خدمات التعرّف على الكلام» شغالة في إعدادات الموبايل.": "The mic didn't start this time. Tap it again; if it keeps happening, check that speech recognition services are on in the phone's settings.",
+    "الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.": "This phone has no speech recognition service. Use the keyboard's mic in the text box."
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
