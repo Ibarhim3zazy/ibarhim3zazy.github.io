@@ -2027,7 +2027,8 @@
     "مفيش حاجة بتتسجل غير لما تأكدها. ومن غيرها تقدر تشارك أي رسالة للتطبيق بنفسك.": "nothing is recorded until you confirm it. Without it you can still share any message to the app yourself.",
     "رسالة شاركتها": "A message you shared",
     "صافي الفترة = الدخل − المصاريف − الالتزامات اللي اتدفعت في الفترة. يعني اللي فضل من دخل الفترة بعد كل اللي اتصرف، ولو بالسالب يبقى صرفت أكتر من الدخل": "Net for the period = income − spending − commitments paid in the period. It's what's left of the period's income after everything spent; if it's negative, you spent more than your income",
-    "بياناتك على جهازك بس": "Your data is on your device only"
+    "بياناتك على جهازك بس": "Your data is on your device only",
+    "خدمة الكلام في الموبايل ما ردتش. اتأكد إن تطبيق Google شغال ومتحدّث، أو استخدم مايك الكيبورد في خانة الكتابة.": "The phone's speech service didn't answer. Make sure the Google app is on and up to date, or use the keyboard's mic in the text box."
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

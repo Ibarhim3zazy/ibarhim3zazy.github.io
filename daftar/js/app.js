@@ -1749,7 +1749,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.3</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.4</p>`;
   };
 
   V.outings = () => {
@@ -3877,26 +3877,32 @@
     });
   }
 
+  /* If the phone's speech service never answers, the mic must not stay red forever. */
+  let voiceWait = 0;
+  const voiceWatch = on => { clearTimeout(voiceWait); if (on) voiceWait = setTimeout(() => window.AppNative.onVoiceError('silent'), 15000); };
   window.AppNative = {
     onVoiceState(state) {
+      voiceWatch(false);
       if (voiceTarget) { voiceTarget.input.placeholder = state === 'listening' ? 'اتكلم دلوقتي…' : state === 'thinking' ? 'بكتب اللي قلته…' : voiceTarget.ph || ''; return; }
       const box = document.getElementById('smartText');
       if (box && state === 'listening') box.placeholder = 'اتكلم دلوقتي… مثلاً: دفعت مية جنيه بنزين';
       if (box && state === 'thinking') box.placeholder = 'بفهم اللي قلته…';
     },
     onVoicePartial(text) {
+      voiceWatch(false);
       if (voiceTarget) { dictateWrite(text); return; }
       const box = document.getElementById('smartText');
       if (box) box.value = text;
     },
     onVoice(text) {
+      voiceWatch(false);
       if (voiceTarget) {
         dictateWrite(text);
         /* The phone stops listening at every pause. For a long story, carry on until the user taps the mic again. */
         if (voiceTarget && voiceTarget.keep && !voiceTarget.stopped && Native && Native.startVoice) {
           voiceTarget.base = voiceTarget.input.value.trim();
           voiceTarget.misses = 0;
-          Native.startVoice();
+          voiceWatch(true); Native.startVoice();
           return;
         }
         dictateEnd(); return;
@@ -3909,10 +3915,12 @@
       if (form) form.dispatchEvent(new CustomEvent('voice-result', { detail: text }));
     },
     onVoiceError(code) {
+      voiceWatch(false);
+      if (code === 'silent' && Native && Native.stopVoice) Native.stopVoice();
       const t = voiceTarget;
       if (t && t.keep && (code === 6 || code === 7)) {
         /* Silence while telling a story: keep listening a little longer, and end quietly once the user stops or goes quiet. */
-        if (!t.stopped && (t.misses = (t.misses || 0) + 1) <= 3 && Native && Native.startVoice) { Native.startVoice(); return; }
+        if (!t.stopped && (t.misses = (t.misses || 0) + 1) <= 3 && Native && Native.startVoice) { voiceWatch(true); Native.startVoice(); return; }
         dictateEnd();
         return;
       }
@@ -3926,6 +3934,7 @@
         : code === 6 || code === 7 ? 'ما سمعتش حاجة واضحة. قرّب الموبايل واتكلم تاني.'
         : code === 1 || code === 2 || code === 4 || code === 12 || code === 13 ? 'الصوت محتاج باقة العربي أوفلاين على الموبايل أو نت. نزّلها من إعدادات اللغة والإدخال ← التعرف على الكلام.'
         : code === 8 ? 'خدمة الصوت مشغولة، استنى ثانية وجرّب تاني.'
+        : code === 'silent' ? 'خدمة الكلام في الموبايل ما ردتش. اتأكد إن تطبيق Google شغال ومتحدّث، أو استخدم مايك الكيبورد في خانة الكتابة.'
         : 'مش قادر أسجّل صوت دلوقتي. جرّب مايك الكيبورد في خانة الكتابة.';
       toast(msg, 5000);
     },
@@ -4043,12 +4052,13 @@
       dictateEnd();
       voiceTarget = { input, btn: el, base: input.value.trim(), ph: input.placeholder };
       el.classList.add('rec');
+      voiceWatch(true);
       Native.startVoice();
     },
     voice(d, el) {
       /* Tapping the mic while it's listening stops it, and whatever was heard is used. */
       if (el.classList.contains('rec') && Native && Native.stopVoice) { Native.stopVoice(); return; }
-      if (Native && Native.voiceAvailable()) { el.classList.add('rec'); Native.startVoice(); }
+      if (Native && Native.voiceAvailable()) { el.classList.add('rec'); voiceWatch(true); Native.startVoice(); }
       else { const b = document.getElementById('smartText'); if (b) b.focus(); toast('دوس على مايك الكيبورد واتكلم، والتطبيق هيفهم الجملة', 3500); }
     },
     /* The report: PDF goes through the phone's print screen («حفظ كـ PDF»), Excel is shared as a file. */
@@ -4386,6 +4396,7 @@
       voiceTarget = { input: ta, btn: el, base: ta.value.trim(), ph: ta.placeholder, keep: true };
       el.classList.add('rec');
       el.querySelector('span').textContent = 'بسمعك… اضغط تاني لما تخلص';
+      voiceWatch(true);
       Native.startVoice();
     },
     voAnswer() {
