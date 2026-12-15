@@ -1749,7 +1749,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.11</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.12</p>`;
   };
 
   V.outings = () => {
@@ -3106,7 +3106,8 @@
     if (st.payer === 'me') {
       if (st.eachOwn) row('💳', `كل واحد دفع حاجته${st.accountId ? ` · انت من ${esc(acc(st.accountId))}` : ''}`);
       else row('💳', `انت دفعت${st.accountId ? ` من ${esc(acc(st.accountId))}` : VO.over.accountId === '' ? ' (من غير حساب)' : ''}`);
-      const lines = st.people.filter(p => st.status[p.key]).map(p => !shareOf(p.key) ? `<span class="vo-ok">✓ ${esc(p.name)} دفع لنفسه، مش داخل في الحساب ده</span>` : st.status[p.key] === 'cash' ? `<span class="vo-ok">✓ ${esc(p.name)} دفعلك ${moneyText(shareOf(p.key))} في ساعتها</span>` : `🤝 ${esc(p.name)} عليه ليك ${moneyText(shareOf(p.key))} <small>هيتسجل في الديون (ليا)</small>`);
+      const own = new Set(st.r.ownPaid || []);
+      const lines = st.people.filter(p => st.status[p.key]).map(p => own.has(p.key) && shareOf(p.key) && st.status[p.key] === 'cash' ? `<span class="vo-ok">✓ ${esc(p.name)} دفع نصيبه ${moneyText(shareOf(p.key))} بنفسه</span>` : !shareOf(p.key) ? `<span class="vo-ok">✓ ${esc(p.name)} دفع لنفسه، مش داخل في الحساب ده</span>` : st.status[p.key] === 'cash' ? `<span class="vo-ok">✓ ${esc(p.name)} دفعلك ${moneyText(shareOf(p.key))} في ساعتها</span>` : `🤝 ${esc(p.name)} عليه ليك ${moneyText(shareOf(p.key))} <small>هيتسجل في الديون (ليا)</small>`);
       if (lines.length && !st.eachOwn) row('📒', lines.join('<br>'));
     } else if (st.payer) {
       const pn = esc(nameOf(st.payer));
@@ -3842,10 +3843,22 @@
   }
   /* Speaking into one field (a note): the words land in that field as they're heard, added after what's already there. */
   let voiceTarget = null;
+  /* When listening carries on after a pause, the phone sometimes starts the new part with the end of the last one
+     («جبنا اكل» + «جبنا اكل بـ920»): that overlap is written once. */
+  const joinHeard = (base, text) => {
+    const a = String(base || '').trim().split(/\s+/).filter(Boolean), b = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (!a.length) return b.join(' ');
+    for (let k = Math.min(a.length, b.length, 8); k >= 1; k--) {
+      const tail = a.slice(-k).join(' '), head = b.slice(0, k).join(' ');
+      if (tail === head && (k > 1 || /\d/.test(head))) return [...a, ...b.slice(k)].join(' ');
+    }
+    if (b.length > 1 && a.join(' ').endsWith(b.join(' '))) return a.join(' ');
+    return [...a, ...b].join(' ');
+  };
   const dictateWrite = text => {
     const t = voiceTarget;
     if (!t || !document.body.contains(t.input)) { voiceTarget = null; return false; }
-    t.input.value = (t.base ? t.base + ' ' : '') + String(text || '').trim();
+    t.input.value = joinHeard(t.base, text);
     t.input.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   };

@@ -2034,7 +2034,9 @@
     "مش قادر أوصل لخدمة الكلام. اتأكد إن النت شغال ودوس على المايك تاني.": "Can't reach the speech service. Check your internet and tap the mic again.",
     "المايك ما ردّش المرة دي. دوس عليه تاني.": "The mic didn't respond this time. Tap it again.",
     "المايك وقف فجأة. دوس عليه تاني.": "The mic stopped suddenly. Tap it again.",
-    "فيه تطبيق تاني ماسك المايك (مكالمة أو تسجيل). اقفله ودوس تاني.": "Another app is using the mic (a call or a recording). Close it and tap again."
+    "فيه تطبيق تاني ماسك المايك (مكالمة أو تسجيل). اقفله ودوس تاني.": "Another app is using the mic (a call or a recording). Close it and tap again.",
+    "دفع نصيبه": "paid his share",
+    "بنفسه": "himself"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
