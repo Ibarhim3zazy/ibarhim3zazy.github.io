@@ -2033,7 +2033,8 @@
     "الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.": "This phone has no speech recognition service. Use the keyboard's mic in the text box.",
     "مش قادر أوصل لخدمة الكلام. اتأكد إن النت شغال ودوس على المايك تاني.": "Can't reach the speech service. Check your internet and tap the mic again.",
     "المايك ما ردّش المرة دي. دوس عليه تاني.": "The mic didn't respond this time. Tap it again.",
-    "المايك وقف فجأة. دوس عليه تاني.": "The mic stopped suddenly. Tap it again."
+    "المايك وقف فجأة. دوس عليه تاني.": "The mic stopped suddenly. Tap it again.",
+    "فيه تطبيق تاني ماسك المايك (مكالمة أو تسجيل). اقفله ودوس تاني.": "Another app is using the mic (a call or a recording). Close it and tap again."
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

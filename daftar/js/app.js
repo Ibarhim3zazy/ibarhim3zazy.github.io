@@ -1749,7 +1749,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.7</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.8</p>`;
   };
 
   V.outings = () => {
@@ -3933,11 +3933,12 @@
       const msg = code === 'perm' || code === 9 ? 'محتاج إذن الميكروفون عشان أسمعك. اسمح بيه من إعدادات التطبيق.'
         : code === 6 || code === 7 ? 'ما سمعتش حاجة واضحة. قرّب الموبايل واتكلم تاني.'
         : code === 1 || code === 2 || code === 4 || code === 12 || code === 13 ? 'مش قادر أوصل لخدمة الكلام. اتأكد إن النت شغال ودوس على المايك تاني.'
+        : code === 3 ? 'فيه تطبيق تاني ماسك المايك (مكالمة أو تسجيل). اقفله ودوس تاني.'
         : code === 8 ? 'خدمة الصوت مشغولة، استنى ثانية وجرّب تاني.'
         : code === 'silent' ? 'المايك ما ردّش المرة دي. دوس عليه تاني.'
         : code === 'none' ? 'الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.'
         : 'المايك وقف فجأة. دوس عليه تاني.';
-      toast(msg, 5000);
+      toast(typeof code === 'number' ? msg + ' (كود ' + code + ')' : msg, 5000);
     },
     onSmsPermission(granted) {
       if (!granted) toast('الإذن اترفض. لو الاختيار مقفول، افتح معلومات التطبيق وفعّل الإعدادات المقيّدة.', 5000);
