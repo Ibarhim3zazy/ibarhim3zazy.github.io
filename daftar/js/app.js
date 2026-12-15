@@ -1749,7 +1749,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.9</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.10</p>`;
   };
 
   V.outings = () => {
@@ -3914,7 +3914,7 @@
       const form = sheetRoot.querySelector('form');
       if (form) form.dispatchEvent(new CustomEvent('voice-result', { detail: text }));
     },
-    onVoiceError(code) {
+    onVoiceError(code, tried) {
       voiceWatch(false);
       if (code === 'silent' && Native && Native.stopVoice) Native.stopVoice();
       const t = voiceTarget;
@@ -3938,7 +3938,7 @@
         : code === 'silent' ? 'المايك ما ردّش المرة دي. دوس عليه تاني.'
         : code === 'none' ? 'الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.'
         : 'المايك وقف فجأة. دوس عليه تاني.';
-      toast(typeof code === 'number' ? msg + ' (كود ' + code + ')' : msg, 5000);
+      toast(typeof code === 'number' ? msg + ' (كود ' + code + (tried ? ' — ' + tried : '') + ')' : msg, tried ? 12000 : 5000);
     },
     onSmsPermission(granted) {
       if (!granted) toast('الإذن اترفض. لو الاختيار مقفول، افتح معلومات التطبيق وفعّل الإعدادات المقيّدة.', 5000);
