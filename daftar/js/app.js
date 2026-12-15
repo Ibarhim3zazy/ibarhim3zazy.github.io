@@ -1749,7 +1749,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.12</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.13</p>`;
   };
 
   V.outings = () => {
@@ -3942,10 +3942,17 @@
       if (mic) mic.classList.remove('rec');
       const box = document.getElementById('smartText');
       if (box) box.placeholder = 'دفعت مية بنزين، أو الصق رسالة البنك';
+      /* No internet, or the speech service has no Arabic: offline it needs Arabic downloaded on the phone once. */
+      const online = Native && Native.online ? Native.online() : navigator.onLine;
+      if ((!online && [1, 2, 4, 11, 12, 13].includes(code)) || code === 12 || code === 13) {
+        const why = online ? 'خدمة الكلام اللي على موبايلك محتاجة العربي يتنزّل عليها.' : 'مفيش نت دلوقتي، والعربي لسه مش متنزّل على موبايلك.';
+        confirmBox(why + ' نزّله مرة واحدة وانت على النت، وبعدها المايك هيشتغل من غير نت على طول.', 'نزّل العربي').then(ok => { if (ok && Native && Native.downloadSpeech) Native.downloadSpeech(); });
+        return;
+      }
       /* Android SpeechRecognizer error codes, explained in plain words. */
       const msg = code === 'perm' || code === 9 ? 'محتاج إذن الميكروفون عشان أسمعك. اسمح بيه من إعدادات التطبيق.'
         : code === 6 || code === 7 ? 'ما سمعتش حاجة واضحة. قرّب الموبايل واتكلم تاني.'
-        : code === 1 || code === 2 || code === 4 || code === 12 || code === 13 ? 'مش قادر أوصل لخدمة الكلام. اتأكد إن النت شغال ودوس على المايك تاني.'
+        : code === 1 || code === 2 || code === 4 || code === 12 || code === 13 ? 'النت ضعيف دلوقتي. دوس على المايك تاني.'
         : code === 3 ? 'فيه تطبيق تاني ماسك المايك (مكالمة أو تسجيل). اقفله ودوس تاني.'
         : code === 8 ? 'خدمة الصوت مشغولة، استنى ثانية وجرّب تاني.'
         : code === 'silent' ? 'المايك ما ردّش المرة دي. دوس عليه تاني.'
@@ -3957,6 +3964,7 @@
       if (!granted) toast('الإذن اترفض. لو الاختيار مقفول، افتح معلومات التطبيق وفعّل الإعدادات المقيّدة.', 5000);
       render();
     },
+    onSpeechDownload(ok) { toast(ok ? 'اختار العربي ونزّله. بعد ما يخلص المايك هيشتغل من غير نت.' : 'من «التعرّف على الكلام» اختار جوجل، وبعدين اللغات ← العربي ← نزّله أوفلاين.', 7000); },
     onShareError() { toast('مش قادر أجهز الملف. اتأكد إن فيه مساحة فاضية.', 4000); },
     onPause: pauseApp,
     onResume: resumeApp

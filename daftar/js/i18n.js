@@ -2036,7 +2036,14 @@
     "المايك وقف فجأة. دوس عليه تاني.": "The mic stopped suddenly. Tap it again.",
     "فيه تطبيق تاني ماسك المايك (مكالمة أو تسجيل). اقفله ودوس تاني.": "Another app is using the mic (a call or a recording). Close it and tap again.",
     "دفع نصيبه": "paid his share",
-    "بنفسه": "himself"
+    "بنفسه": "himself",
+    "خدمة الكلام اللي على موبايلك محتاجة العربي يتنزّل عليها.": "The speech service on your phone needs Arabic downloaded.",
+    "مفيش نت دلوقتي، والعربي لسه مش متنزّل على موبايلك.": "There's no internet right now, and Arabic isn't downloaded on your phone yet.",
+    "نزّله مرة واحدة وانت على النت، وبعدها المايك هيشتغل من غير نت على طول.": "Download it once while online, and the mic will work offline from then on.",
+    "نزّل العربي": "Download Arabic",
+    "النت ضعيف دلوقتي. دوس على المايك تاني.": "The internet is weak right now. Tap the mic again.",
+    "اختار العربي ونزّله. بعد ما يخلص المايك هيشتغل من غير نت.": "Choose Arabic and download it. Once it's done, the mic works offline.",
+    "من «التعرّف على الكلام» اختار جوجل، وبعدين اللغات ← العربي ← نزّله أوفلاين.": "In «Speech recognition» choose Google, then Languages → Arabic → download offline."
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
