@@ -394,18 +394,48 @@
   const raw = s => `<bdi data-raw>${esc(s)}</bdi>`;
   const topbar = (title, back, extra) => `<header class="topbar">${back ? `<button class="iconbtn back" data-a="goBack" aria-label="رجوع">${svg('back')}</button>` : ''}<h1>${title && title.html ? title.html : esc(title)}</h1>${extra || ''}</header>`;
 
+  /* One repayment (or amana return) can be spread over several debts or amanat, each keeping its own part.
+     Everywhere it's shown it's one line again: same person, side, account and kind, saved in the same moment. */
+  const paysOf = r => (r.type === 'debt' ? r.payments : r.returns) || [];
+  function payBatches(recs) {
+    const out = [], last = new Map();
+    recs.flatMap(r => paysOf(r).map(p => ({ r, p, at: Store.createdOf(p) }))).sort((a, b) => a.at - b.at).forEach(x => {
+      const k = [x.r.type, x.r.type === 'debt' ? x.r.dir : amanaDir(x.r), x.p.accountId || '', x.p.settle ? 1 : 0, x.p.used ? 1 : 0, x.p.via || ''].join('|'), g = last.get(k);
+      if (g && x.at && x.at - g.end < 1500) { g.parts.push(x); g.end = x.at; } else { const n = { parts: [x], at: x.at, end: x.at }; last.set(k, n); out.push(n); }
+    });
+    return out.map(g => ({ ...g, amount: sum(g.parts, x => x.p.amount), date: g.parts.map(x => x.p.date).sort().pop(), note: (g.parts.find(x => x.p.note) || { p: {} }).p.note || '' }));
+  }
+  const payIdOf = p => p.id || p.date + ':' + p.amount;
+  const batchOf = (r, pid) => payBatches(r.type === 'amana' ? amanat().filter(a => personKey(a.person) === personKey(r.person)) : r.fundId ? [r] : personDebts(personKey(r.person))).find(g => g.parts.some(x => x.r.id === r.id && payIdOf(x.p) === pid));
+  const partsText = (type, n) => type === 'debt' ? (n === 2 ? 'من دينين' : `من ${n} ديون`) : (n === 2 ? 'من أمانتين' : `من ${n} أمانات`);
+  /* The same for the money moves it made in an account. */
+  function joinTx(list) {
+    const out = [], last = new Map();
+    list.slice().sort((a, b) => Store.createdOf(a) - Store.createdOf(b)).forEach(t => {
+      const back = (t.kind === 'debt' && t.role === 'pay') || (t.kind === 'amana' && t.role === 'return');
+      if (!back) return out.push(t);
+      const at = Store.createdOf(t), k = [t.kind, t.flow, t.accountId, t.date, personKey(t.note)].join('|'), g = last.get(k);
+      if (g && at - g.end < 1500) { g.t.amount += t.amount; g.end = at; } else { const c = { ...t }; last.set(k, { t: c, end: at }); out.push(c); }
+    });
+    return out;
+  }
+  const payOfTx = t => { const r = Store.get(t.amanaId || t.debtId); return r ? paysOf(r).find(p => p.txId === t.id) : null; };
+  const txNote = t => { const r = Store.get(t.amanaId || t.debtId), n = r && (t.role === 'open' ? r.note : (payOfTx(t) || {}).note); return n ? ' · ' + raw(n) : ''; };
+  const noteOf = v => { const note = String(v.note || '').trim(); return note ? { note } : {}; };
+  const payNoteField = '<label class="f">ملاحظة (اختياري)<input name="note" autocomplete="off"></label>';
+
   function txItem(t) {
     if (t.kind === 'amana') {
       const a = Store.get(t.amanaId), who = a ? a.person : t.note || '', given = a && amanaDir(a) === 'given';
       const title = given ? (t.role === 'return' ? `أمانتي رجعتلي من ${who}` : `سبت أمانة مع ${who}`) : (t.role === 'return' ? `رجّعت أمانة لـ ${who}` : `أمانة من ${who}`);
-      return `<button class="item" data-a="editTx" data-id="${esc(t.id)}"><span class="ico">${given ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${esc(title)}</span><span class="s" style="display:block">${given ? 'فلوسك، بس مش معاك' : 'ملكه، مش محسوبة معاك'}</span></span><span class="amt ${t.flow === 'in' ? 'in' : ''}">${money(t.amount, t.flow === 'in' ? '+' : '−')}</span></button>`;
+      return `<button class="item" data-a="editTx" data-id="${esc(t.id)}"><span class="ico">${given ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${esc(title)}</span><span class="s" style="display:block">${given ? 'فلوسك، بس مش معاك' : 'ملكه، مش محسوبة معاك'}${txNote(t)}</span></span><span class="amt ${t.flow === 'in' ? 'in' : ''}">${money(t.amount, t.flow === 'in' ? '+' : '−')}</span></button>`;
     }
     if (t.kind === 'debt') {
       const d = Store.get(t.debtId), who = d ? d.person : t.note || '';
       const label = t.role === 'pay'
         ? (t.flow === 'in' ? `استلمت من ${who}` : `دفعت لـ ${who}`)
         : (t.flow === 'in' ? `عليا لـ ${who}` : `ليا عند ${who}`);
-      return `<button class="item" data-a="editTx" data-id="${esc(t.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${esc(label)}</span><span class="s" style="display:block">${esc((Store.get(t.accountId) || {}).name || '') || '&nbsp;'}</span></span><span class="amt ${t.flow === 'in' ? 'in' : ''}">${money(t.amount, t.flow === 'in' ? '+' : '−')}</span></button>`;
+      return `<button class="item" data-a="editTx" data-id="${esc(t.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${esc(label)}</span><span class="s" style="display:block">${esc((Store.get(t.accountId) || {}).name || '') || '&nbsp;'}${txNote(t)}</span></span><span class="amt ${t.flow === 'in' ? 'in' : ''}">${money(t.amount, t.flow === 'in' ? '+' : '−')}</span></button>`;
     }
     const isT = t.kind === 'transfer';
     const c = isT ? { name: 'تحويل', emoji: '🔁' } : catOf(t.catId);
@@ -422,7 +452,7 @@
     });
     return [...groups].map(([d, l]) => {
       const dayTotal = sum(l.filter(isSpend), x => x.amount);
-      return `<div class="section"><div class="section-head"><h2>${esc(dateLabel(d))}</h2>${dayTotal ? `<span class="muted small">${money(dayTotal)}</span>` : ''}</div><div class="list">${l.map(txItem).join('')}</div></div>`;
+      return `<div class="section"><div class="section-head"><h2>${esc(dateLabel(d))}</h2>${dayTotal ? `<span class="muted small">${money(dayTotal)}</span>` : ''}</div><div class="list">${joinTx(l).sort((a, b) => Store.createdOf(b) - Store.createdOf(a)).map(txItem).join('')}</div></div>`;
     }).join('');
   }
 
@@ -630,7 +660,7 @@
     amanaUsed().forEach(u => notices.push(usedNotice(u)));
     if (backupOld) notices.push(`<div class="notice info"><span>💾</span><span class="grow">بياناتك على الموبايل ده بس، ولو مسحت التطبيق هتروح. <button data-a="go" data-to="settings">خد نسخة احتياطية</button></span></div>`);
     /* Latest recorded first, even when it was entered with an older date. */
-    const recent = allTx().filter(t => t.date <= today() && t.kind !== 'amana').sort((a, b) => Store.createdOf(b) - Store.createdOf(a)).slice(0, 6);
+    const recent = joinTx(allTx().filter(t => t.date <= today() && t.kind !== 'amana')).sort((a, b) => Store.createdOf(b) - Store.createdOf(a)).slice(0, 6);
     const noticeHtml = homeNotices(notices);
     return `${topbar({ html: `<span class="bn">اظبطها</span>${slogan()}` }, false, cloudBtn() + (notices.length > 1 ? `<button class="iconbtn bell" data-a="showNotices" aria-label="التنبيهات (${notices.length})">🔔<span class="dot"></span></button>` : ''))}
       <section class="hero">
@@ -1033,7 +1063,7 @@
     const bal = accountBalance(a, tx, moves);
     const accName = x => (Store.get(x) || {}).name || 'حساب محذوف';
     const rows = [];
-    tx.forEach(t => {
+    joinTx(tx).forEach(t => {
       let dir = null;
       if (t.kind === 'expense' && t.accountId === id) dir = 'out';
       else if (t.kind === 'income' && t.accountId === id) dir = 'in';
@@ -1181,8 +1211,9 @@
       ${left ? `<form data-f="returnAmana" data-id="${esc(a.id)}" data-sms="${esc(pre.smsId || '')}" data-from="${esc(pre.fromTx || '')}" class="pay-form"><h2 class="pay-title">${T.back}</h2>
         <div class="two"><label class="f">المبلغ<input name="amount" inputmode="decimal" value="${esc(inputAmount(retAmt))}" required></label><label class="f">التاريخ<input type="date" name="date" value="${esc(pre.date && pre.date >= a.date ? pre.date : today())}" min="${esc(a.date)}" max="${today()}"></label></div>
         <label class="f">${T.from}<select name="accountId" data-add="account"><option value="">برّه الحسابات</option>${debtAccOpts(preAcc)}</select></label>
+        ${payNoteField}
         <button class="btn block">${T.backBtn}</button></form>` : ''}
-      ${rets.length ? `<details class="log-fold"><summary>📜 السجل (${rets.length})</summary><div class="list flat">${rets.map(r => `<div class="item"><span class="ico">↩️</span><span class="grow"><span class="t" style="display:block">${money(r.amount)}</span><span class="s" style="display:block">${esc(dateLabel(r.date))} · ${r.used ? 'اتصرفت ← بقت دين' : r.settle ? (r.via ? `تسوية عن طريق ${esc(r.via)}` : 'تسوية') : esc(accN(r.accountId))}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delAmanaReturn" data-id="${esc(a.id)}" data-r="${esc(r.id)}" aria-label="الغي ده">✕</button></div>`).join('')}</div></details>` : ''}
+      ${rets.length ? `<details class="log-fold"><summary>📜 السجل (${rets.length})</summary><div class="list flat">${rets.map(r => `<div class="item"><span class="ico">↩️</span><span class="grow"><span class="t" style="display:block">${money(r.amount)}</span><span class="s" style="display:block">${esc(dateLabel(r.date))} · ${r.used ? 'اتصرفت ← بقت دين' : r.settle ? (r.via ? `تسوية عن طريق ${esc(r.via)}` : 'تسوية') : esc(accN(r.accountId))}${partOf(a, r)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delAmanaReturn" data-id="${esc(a.id)}" data-r="${esc(r.id)}" aria-label="الغي ده">✕</button></div>`).join('')}</div></details>` : ''}
       <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-a="editAmana" data-id="${esc(a.id)}">تعديل</button><button class="btn danger" data-a="delAmana" data-id="${esc(a.id)}">احذف</button></div>`);
   }
   /* A bank message or an entry that is an amana. Money in: someone left it with me, or mine came back.
@@ -1206,6 +1237,7 @@
       <div data-split></div>
       <div class="two"><label class="f">${given ? 'دخلت حساب' : 'طلعت من'}<select name="accountId" data-add="account"><option value="">من غير حساب</option>${accounts().map(a => `<option value="${esc(a.id)}" ${defAcc === a.id ? 'selected' : ''}>${esc(accLabel(a))}</option>`).join('')}</select></label>
       <label class="f">التاريخ<input type="date" name="date" value="${esc(pre.date || today())}" max="${today()}" required></label></div>
+      ${payNoteField}
       <button class="btn block" data-save>سجّل</button></form>`, root => {
       const form = root.querySelector('form');
       const paint = () => {
@@ -1241,7 +1273,7 @@
     const id = Store.uid('amana');
     const move = (txId, role) => { const t = txId && Store.get(txId); if (t) { const n = { ...t, kind: 'amana', role, amanaId: id, source: 'amana' }; delete n.debtId; Store.put(n); } };
     move(d.txId, 'open');
-    const returns = (d.payments || []).map(p => { move(p.txId, 'return'); return { id: p.id || Store.uid('ret'), date: p.date, amount: p.amount, accountId: p.accountId || null, txId: p.txId || null, ...(p.createdAt ? { createdAt: p.createdAt } : {}) }; });
+    const returns = (d.payments || []).map(p => { move(p.txId, 'return'); return { id: p.id || Store.uid('ret'), date: p.date, amount: p.amount, accountId: p.accountId || null, txId: p.txId || null, ...(p.note ? { note: p.note } : {}), ...(p.createdAt ? { createdAt: p.createdAt } : {}) }; });
     Store.del(d.id);
     Store.all('smslog').filter(l => l.ref === d.id).forEach(l => Store.put({ ...l, ref: id, what: 'amana' }));
     return Store.put({ id, type: 'amana', dir: d.dir === 'lent' ? 'given' : 'held', person: d.person, amount: d.amount, date: d.date, accountId: d.accountId || null, txId: d.txId || null, note: d.note || '', returns, ...(d.sh ? { sh: d.sh } : {}) });
@@ -1250,7 +1282,7 @@
     const id = Store.uid('debt');
     const move = (txId, role) => { const t = txId && Store.get(txId); if (t) { const n = { ...t, kind: 'debt', role, debtId: id, source: 'debt' }; delete n.amanaId; Store.put(n); } };
     move(a.txId, 'open');
-    const payments = (a.returns || []).map(r => { move(r.txId, 'pay'); return { id: r.id || Store.uid('pay'), date: r.date, amount: r.amount, accountId: r.accountId || null, txId: r.txId || null, ...(r.createdAt ? { createdAt: r.createdAt } : {}) }; });
+    const payments = (a.returns || []).map(r => { move(r.txId, 'pay'); return { id: r.id || Store.uid('pay'), date: r.date, amount: r.amount, accountId: r.accountId || null, txId: r.txId || null, ...(r.note ? { note: r.note } : {}), ...(r.createdAt ? { createdAt: r.createdAt } : {}) }; });
     Store.del(a.id);
     Store.all('smslog').filter(l => l.ref === a.id).forEach(l => Store.put({ ...l, ref: id, what: 'debt' }));
     return Store.put({ id, type: 'debt', dir: amanaDir(a) === 'given' ? 'lent' : 'borrowed', person: a.person, amount: a.amount, date: a.date, accountId: a.accountId || null, txId: a.txId || null, ...(a.sh ? { sh: a.sh } : {}), note: a.note || '', payments });
@@ -1395,6 +1427,20 @@
   V.person = param => personView(param, 'd');
   V.personam = param => personView(param, 'a');
   /* The full story with one person, newest first, with where things stood after each step: debts or amanat. */
+  const payMine = r => (r.type === 'debt' ? r.dir === 'lent' : amanaDir(r) === 'given');
+  const payTitle = (r, p) => p.used ? 'اتصرفت وبقت دين' : p.settle ? 'تسوية' : r.type === 'debt' ? (payMine(r) ? 'استلمت منه' : 'دفعتله') : payMine(r) ? 'رجعتلي أمانة' : 'رجّعتله أمانة';
+  const payWhere = p => p.via ? `عن طريق ${p.via}` : p.settle ? 'من غير فلوس' : p.accountId ? ((Store.get(p.accountId) || {}).name || 'حساب محذوف') : 'من غير حساب';
+  /* One repayment or return as it happened: the whole amount, its note, what it was taken off, and undoing all of it. */
+  const partOf = (r, p) => { const g = batchOf(r, payIdOf(p)); return (g && g.parts.length > 1 ? ` · جزء من ${moneyText(g.amount)}` : '') + (p.note ? ' · ' + raw(p.note) : ''); };
+  function payBatchSheet(rec, pid) {
+    const g = batchOf(rec, pid);
+    if (!g) return rec.type === 'debt' ? debtDetail(rec) : amanaDetail(rec);
+    const { r, p } = g.parts[0], isD = r.type === 'debt', n = g.parts.length, ids = `data-id="${esc(rec.id)}" data-p="${esc(pid)}"`;
+    openSheet(`${payTitle(r, p)} · ${r.person}`, `<section class="debt-sum ${payMine(r) ? 'mine' : ''}"><div class="debt-big">${money(g.amount)}</div><div class="debt-meta"><span>${esc(dateLabel(g.date))}</span><span>${esc(payWhere(p))}</span></div></section>
+      <form data-f="payNote" ${ids} class="stack" style="margin-top:12px"><label class="f">ملاحظة<input name="note" value="${esc(g.note)}" autocomplete="off"></label><button class="btn block">احفظ الملاحظة</button></form>
+      <details class="log-fold" ${n === 1 ? 'open' : ''}><summary>${n > 1 ? `اتخصم ${partsText(r.type, n)}` : 'اتخصم من'}</summary><div class="list flat">${g.parts.map(x => `<button class="item" data-a="${isD ? 'editDebt' : 'amanaOpen'}" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}${x.r.note ? ' · ' + raw(x.r.note) : ''}</span></span><span class="amt">${money(x.p.amount)}</span></button>`).join('')}</div></details>
+      <button class="btn danger block" data-a="delPayBatch" ${ids} style="margin-top:14px">${isD ? 'احذف السداد ده' : 'الغي الرجوع ده'}</button>`);
+  }
   function personLogView(param, mode) {
     const key = decodeURIComponent(param || '');
     const P = personState(key);
@@ -1403,13 +1449,15 @@
     const ev = [];
     if (mode !== 'a') P.debts.forEach(d => {
       const lent = d.dir === 'lent';
-      ev.push({ at: Store.createdOf(d), date: d.date, a: 'editDebt', id: d.id, ico: lent ? '↗️' : '↙️', t: lent ? ['ليا', 'good'] : ['عليا', 'bad'], amount: d.amount, where: d.via ? `عن طريق ${d.via}` : accName(d.accountId), change: lent ? d.amount : -d.amount, open: 1 });
-      (d.payments || []).forEach(p => ev.push({ at: Store.createdOf(p), date: p.date, a: 'editDebt', id: d.id, ico: '✅', t: [p.settle ? 'تسوية' : lent ? 'استلمت منه' : 'دفعتله', ''], amount: p.amount, where: p.via ? `عن طريق ${p.via}` : p.settle ? 'من غير فلوس' : accName(p.accountId), change: lent ? -p.amount : p.amount }));
+      ev.push({ at: Store.createdOf(d), date: d.date, a: 'editDebt', id: d.id, ico: lent ? '↗️' : '↙️', t: lent ? ['ليا', 'good'] : ['عليا', 'bad'], amount: d.amount, where: d.via ? `عن طريق ${d.via}` : accName(d.accountId), change: lent ? d.amount : -d.amount, open: 1, note: d.note });
     });
     if (mode === 'a') P.ams.forEach(a => {
       const given = amanaDir(a) === 'given';
-      ev.push({ at: Store.createdOf(a), date: a.date, a: 'amanaOpen', id: a.id, ico: given ? '📤' : '🔐', t: given ? ['سبت أمانة معاه', 'good'] : ['أمانة سابها عندي', 'bad'], amount: a.amount, where: accName(a.accountId), change: given ? a.amount : -a.amount, open: 1 });
-      (a.returns || []).forEach(r => ev.push({ at: Store.createdOf(r), date: r.date, a: 'amanaOpen', id: a.id, ico: '↩️', t: [r.used ? 'اتصرفت وبقت دين' : r.settle ? 'تسوية' : given ? 'رجعتلي أمانة' : 'رجّعتله أمانة', ''], amount: r.amount, where: r.settle ? (r.via ? 'عن طريق ' + r.via : 'من غير فلوس') : accName(r.accountId), change: given ? -r.amount : r.amount }));
+      ev.push({ at: Store.createdOf(a), date: a.date, a: 'amanaOpen', id: a.id, ico: given ? '📤' : '🔐', t: given ? ['سبت أمانة معاه', 'good'] : ['أمانة سابها عندي', 'bad'], amount: a.amount, where: accName(a.accountId), change: given ? a.amount : -a.amount, open: 1, note: a.note });
+    });
+    payBatches(mode === 'a' ? P.ams : P.debts).forEach(g => {
+      const { r, p } = g.parts[0], n = g.parts.length, mine = payMine(r);
+      ev.push({ at: g.at, date: g.date, a: 'payBatch', id: r.id, p: payIdOf(p), ico: r.type === 'debt' ? '✅' : '↩️', t: [payTitle(r, p), ''], amount: g.amount, where: payWhere(p) + (n > 1 ? ' · ' + partsText(r.type, n) : ''), change: mine ? -g.amount : g.amount, note: g.note });
     });
     ev.sort((x, y) => x.at - y.at || (y.open || 0) - (x.open || 0));
     let run = 0;
@@ -1417,7 +1465,7 @@
     const after = v => mode === 'a' ? (v > 0 ? `بعدها أمانتك عنده ${moneyText(v)}` : v < 0 ? `بعدها أمانته عندك ${moneyText(-v)}` : 'بعدها مفيش أمانات')
       : (v > 0 ? `بعدها ليك ${moneyText(v)}` : v < 0 ? `بعدها عليك ${moneyText(-v)}` : 'بعدها خالصين');
     return `${topbar({ html: `${esc(mode === 'a' ? 'سجل الأمانات' : 'السجل')} · ${raw(P.name)}` }, true)}
-      ${ev.length ? `<div class="list">${ev.reverse().map(e => `<button class="item" data-a="${e.a}" data-id="${esc(e.id)}"><span class="ico">${e.ico}</span><span class="grow"><span class="t" style="display:block">${e.t[1] ? `<span class="tag ${e.t[1]}">${e.t[0]}</span>` : esc(e.t[0])} ${money(e.amount)}</span><span class="s" style="display:block">${esc(dateLabel(e.date))} · ${esc(e.where)} · ${esc(after(e.after))}</span></span></button>`).join('')}</div>` : '<div class="card empty">لسه مفيش حاجة هنا</div>'}`;
+      ${ev.length ? `<div class="list">${ev.reverse().map(e => `<button class="item" data-a="${e.a}" data-id="${esc(e.id)}"${e.p ? ` data-p="${esc(e.p)}"` : ''}><span class="ico">${e.ico}</span><span class="grow"><span class="t" style="display:block">${e.t[1] ? `<span class="tag ${e.t[1]}">${e.t[0]}</span>` : esc(e.t[0])} ${money(e.amount)}</span><span class="s" style="display:block">${esc(dateLabel(e.date))} · ${esc(e.where)}</span><span class="s" style="display:block">${esc(after(e.after))}</span>${e.note ? `<span class="s" style="display:block">📝 ${raw(e.note)}</span>` : ''}</span></button>`).join('')}</div>` : '<div class="card empty">لسه مفيش حاجة هنا</div>'}`;
   }
   V.personlog = param => personLogView(param, 'd');
   V.personamlog = param => personLogView(param, 'a');
@@ -1751,7 +1799,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.14</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.15</p>`;
   };
 
   V.outings = () => {
@@ -1824,17 +1872,27 @@
   const openedAt = Date.now();
   const slogan = () => `<span class="slog"><span>يلا اظبط</span><span class="rot" style="--t:${((openedAt - Date.now()) / 1000).toFixed(1)}s"><i>مصاريفك</i><i aria-hidden="true">ديونك</i><i aria-hidden="true">تحويشك</i><i aria-hidden="true">جمعياتك</i></span></span>`;
 
+  /* First run: with an account or without, then the few basics. Someone with an account gets everything from it and skips them. */
   function viewWelcome() {
-    return `<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>اظبطها</h1>${slogan()}<p class="promise">.. وفلوسك تكفي الشهر</p><p class="muted small">شغال من غير نت. ولو عملت حساب، يتزامن على كل أجهزتك وتربط ديونك مع صحابك.</p></div>
-      ${syncE && syncE.ready() ? `<button class="card pad sync-welcome" data-a="syncAuth" data-m="in"><span class="ico">☁️</span><span class="grow"><b>عندك حساب؟</b><small>ادخل وهات بياناتك من موبايلك أو كمبيوترك التاني</small></span><span class="chev" aria-hidden="true">‹</span></button>` : ''}
+    const head = `<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>اظبطها</h1>${slogan()}<p class="promise">.. وفلوسك تكفي الشهر</p></div>`;
+    if (S.joining) return `${head}<div class="card pad wl-wait" role="status"><b>بنجيب بياناتك…</b><span class="muted small">ثواني وكل حاجة تبقى عندك</span></div>`;
+    const canSync = syncE && syncE.ready(), inAcc = canSync && syncE.signedIn();
+    if (canSync && !inAcc && !S.welcomeForm) return `${head}
+      <section class="card pad wl-pick"><div class="wl-row"><span class="ico">☁️</span><span class="grow"><b>بحساب</b><small>بياناتك تتزامن على كل أجهزتك، وما تضيعش لو غيّرت الموبايل، وتربط ديونك مع صحابك</small></span></div>
+        <button class="btn block" data-a="syncAuth" data-m="up">اعمل حساب جديد</button><button class="btn ghost block" data-a="syncAuth" data-m="in">عندي حساب، ادخل</button></section>
+      <section class="card pad wl-pick"><div class="wl-row"><span class="ico">📱</span><span class="grow"><b>من غير حساب</b><small>بياناتك على الجهاز ده بس. وتقدر تعمل حساب في أي وقت</small></span></div>
+        <button class="btn ghost block" data-a="welcomeLocal">كمّل من غير حساب</button></section>
+      <button class="linkbtn wl-restore" data-a="importFile">عندك نسخة احتياطية؟ استرجعها</button>`;
+    return `${head}
       <form class="card pad stack" data-f="createHousehold">
+        <h2 class="wl-title">${inAcc ? 'حسابك جاهز ✓ فاضل خطوة' : 'فاضل خطوة واحدة'}</h2>
         <div class="two"><label class="f">العملة<select name="currency">${Object.entries(CURRENCIES).map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join('')}</select></label>
         <label class="f">شهرك بيبدأ يوم<select name="startDay">${Array.from({ length: 28 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label></div>
         <label class="f">معاك كاش كام دلوقتي؟<input name="cash" inputmode="decimal" placeholder="0"></label>
-        <label class="f">ميزانية الشهر (اختياري)<input name="budget" inputmode="decimal" placeholder="13000"></label>
+        <label class="f">ميزانية الشهر (اختياري)<input name="budget" inputmode="decimal" placeholder="0"></label>
         <button class="btn block">يلا نبدأ</button>
-      </form>
-      <div class="btnrow" style="margin-top:12px"><button class="btn ghost" data-a="importFile">استرجع نسخة احتياطية</button><button class="btn ghost" data-a="demo">جرّب ببيانات تجريبية</button></div>`;
+        ${canSync && !inAcc ? '<button type="button" class="linkbtn" data-a="welcomeBack">رجوع</button>' : ''}
+      </form>`;
   }
 
   function createHousehold({ currency, startDay, budget, cash }) {
@@ -1843,41 +1901,6 @@
       ...DEFAULT_CATS.map(c => ({ ...c })), ...INCOME_CATS.map(c => ({ ...c })),
       { type: 'account', kind: 'cash', name: 'الكاش', opening: cash || 0, order: 0 }
     ]);
-  }
-
-  function seedDemo() {
-    createHousehold({ currency: 'EGP', startDay: 1, budget: 1300000 });
-    const recs = [];
-    const bank = Store.uid('account'), cash = accounts()[0].id;
-    recs.push({ ...accounts()[0], opening: 2500000 });
-    recs.push({ id: bank, type: 'account', kind: 'debit', name: 'حساب البنك', opening: 2500000, order: 1 }, { type: 'debt', dir: 'borrowed', dtype: 'qard', person: 'خالي', amount: 500000, date: today(), payments: [] });
-    let seed = 7;
-    const rnd = n => (seed = (seed * 16807) % 2147483647) % n;
-    const pick = [['groceries', 'كارفور', 90000], ['food', 'كشري', 25000], ['fuel', '', 50000], ['bills', 'كهربا', 60000], ['phone', 'باقة النت', 30000], ['transport', 'أوبر', 12000], ['health', 'صيدلية', 18000], ['clothes', '', 70000], ['groceries', 'خضار', 22000]];
-    const base = periodOf(today(), 1);
-    for (let m = 0; m < 3; m++) {
-      const p = shiftPeriod(base, -m);
-      recs.push({ type: 'tx', kind: 'income', amount: 1800000, catId: 'salary', accountId: bank, date: p.start, source: 'manual' });
-      for (let i = 0; i < 18; i++) {
-        const [catId, note, amt] = pick[rnd(pick.length)];
-        const date = addDays(p.start, rnd(28));
-        if (date > today()) continue;
-        recs.push({ type: 'tx', kind: 'expense', amount: Math.round(amt * (0.6 + rnd(80) / 100) / 500) * 500, catId, note, accountId: rnd(2) ? cash : bank, date, source: ['manual', 'manual', 'voice', 'sms'][rnd(4)] });
-      }
-    }
-    recs.push({ type: 'tx', kind: 'expense', amount: 32000, catId: 'groceries', note: 'سوبر ماركت', accountId: cash, date: today(), source: 'manual' });
-    ['لبن', 'عيش', 'زيت', 'طماطم'].forEach(name => recs.push({ type: 'shop', name }));
-    const ym = monthKey(today());
-    recs.push({ type: 'commitment', kind: 'subscription', name: 'اشتراك النت', amount: 45000, dueDay: Math.min(28, new Date().getDate() + 2), catId: 'phone', startMonth: ym, paidLog: [] });
-    recs.push({ type: 'commitment', kind: 'installment', name: 'قسط التلاجة', amount: 120000, dueDay: 15, catId: 'home', startMonth: shiftMonth(ym, -4), fromMonth: ym, totalCount: 12, paidLog: [] });
-    recs.push({ type: 'commitment', kind: 'gameya', name: 'جمعية الشغل', amount: 200000, dueDay: 20, catId: 'other', startMonth: shiftMonth(ym, -2), fromMonth: ym, totalCount: 10, turn: 3, paidLog: [] });
-    const fund = Store.uid('fund');
-    recs.push({ id: fund, type: 'fund', name: 'رحلة المصيف', emoji: '🏖️', target: 2000000 }, { type: 'fundmove', fundId: fund, amount: 750000, date: today() });
-    recs.push({ type: 'debt', dir: 'lent', person: 'أحمد', amount: 100000, date: today(), payments: [] });
-    recs.push({ type: 'template', name: 'عيش وفول', kind: 'expense', amount: 4500, catId: 'groceries', accountId: cash, note: 'عيش وفول' });
-    recs.push({ type: 'recurring', kind: 'income', amount: 1800000, catId: 'salary', accountId: bank, note: 'المرتب', day: 1, nextMonth: shiftMonth(monthKey(today()), 1) });
-    recs.push({ type: 'account', kind: 'asset', name: 'دهب', opening: 10000000, order: 3 });
-    Store.putMany(recs);
   }
 
   /* ---------- transaction sheet ---------- */
@@ -2436,6 +2459,7 @@
       <p class="limit-msg" data-limit role="status"></p>
       <div class="two"><label class="f">${lent ? 'دخلت حساب' : 'من حساب'}<select name="accountId" data-add="account">${d.fundId ? '' : '<option value="">من غير حساب</option>'}${debtAccOpts(debtPayAccount(d))}</select></label>
       <label class="f">التاريخ<input type="date" name="date" value="${today()}" min="${esc(d.date)}" max="${today()}" required></label></div>
+      ${payNoteField}
       <button class="btn block" data-pay>سجّل سداد</button>
     </form>`;
   }
@@ -2487,7 +2511,7 @@
       ${canAmana ? `<button class="to-amana" data-a="debtToAmana" data-id="${esc(d.id)}"><span>🔐</span><span class="grow">دي أمانة مش دين؟</span><b>حوّلها</b></button>` : ''}
       ${debtSummary(d)}${shLine(d)}
       ${rem > 0 ? debtPayForm(d, false) : '<div class="notice info" style="margin:0"><span>🎉</span><span class="grow">الدين ده اتسدد بالكامل.</span></div>'}
-      ${pays.length ? `<details class="log-fold"><summary>📜 السجل (${pays.length})</summary><div class="list flat">${pays.map(p => `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${money(p.amount)}</span><span class="s" style="display:block">${esc(dateLabel(p.date))} · ${p.settle ? (p.via ? `تسوية عن طريق ${esc(p.via)}` : 'تسوية') : esc(debtAccName(p.accountId))}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delPay" data-id="${esc(d.id)}" data-p="${esc(p.id || p.date + ':' + p.amount)}" aria-label="احذف السداد ده">✕</button></div>`).join('')}</div></details>` : ''}
+      ${pays.length ? `<details class="log-fold"><summary>📜 السجل (${pays.length})</summary><div class="list flat">${pays.map(p => `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${money(p.amount)}</span><span class="s" style="display:block">${esc(dateLabel(p.date))} · ${p.settle ? (p.via ? `تسوية عن طريق ${esc(p.via)}` : 'تسوية') : esc(debtAccName(p.accountId))}${partOf(d, p)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delPay" data-id="${esc(d.id)}" data-p="${esc(p.id || p.date + ':' + p.amount)}" aria-label="احذف السداد ده">✕</button></div>`).join('')}</div></details>` : ''}
       <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-a="editDebtForm" data-id="${esc(d.id)}">تعديل</button><button class="btn danger" data-a="delDebt" data-id="${esc(d.id)}">احذف</button></div>
       `, root => attachDebtPay(root, d));
   }
@@ -2723,6 +2747,7 @@
       <div class="two"><label class="f" data-acc-label>الحساب<select name="accountId" data-add="account"><option value="">من غير حساب</option>${debtAccOpts(firstAcc)}</select></label>
       <label class="f">التاريخ<input type="date" name="date" value="${esc(payDateFrom(pre.date, openDebtsOf(key, startDir)))}" max="${today()}" required></label></div>
       ${pre.amount ? `<label class="alloc-check" data-extra hidden><input type="checkbox" name="extraDebt" value="1" checked><span class="grow small" data-extra-text></span></label>` : ''}
+      ${payNoteField}
       <button class="btn block" data-pay>سجّل السداد</button>
     </form>`, root => {
       const form = root.querySelector('form');
@@ -3317,9 +3342,11 @@
     if (res.serverHas && hasOwnData()) return syncJoinSheet();
     toast('☁️ اتوصلت. بيزامن…');
     /* A fresh device (just the starting records) takes the account's data as it is, so nothing is doubled. */
-    if (res.serverHas) await syncE.firstJoin('server'); else await syncE.syncNow();
+    const first = !Store.household();
+    if (first) { S.joining = !!res.serverHas; render(); }
+    try { if (res.serverHas) await syncE.firstJoin('server'); else await syncE.syncNow(); } finally { if (first) { S.joining = false; render(); } }
     afterRemote();
-    toast('✓ المزامنة شغالة. أي حاجة تسجلها هتتزامن لوحدها', 3500);
+    if (!first || Store.household()) toast('✓ المزامنة شغالة. أي حاجة تسجلها هتتزامن لوحدها', 3500);
   }
   function afterRemote() {
     if (!window.__ready) return;
@@ -3960,7 +3987,8 @@
         : code === 'silent' ? 'المايك ما ردّش المرة دي. دوس عليه تاني.'
         : code === 'none' ? 'الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.'
         : 'المايك وقف فجأة. دوس عليه تاني.';
-      toast(typeof code === 'number' ? msg + ' (كود ' + code + (tried ? ' — ' + tried : '') + ')' : msg, tried ? 12000 : 5000);
+      if (typeof code === 'number') Store.setDevice({ voiceErr: `كود ${code}${tried ? ' · ' + tried : ''}` });
+      toast(msg, 5000);
     },
     onSmsPermission(granted) {
       if (!granted) toast('الإذن اترفض. لو الاختيار مقفول، افتح معلومات التطبيق وفعّل الإعدادات المقيّدة.', 5000);
@@ -3984,6 +4012,9 @@
     editTx: d => {
       const t = Store.get(d.id);
       if (!t) return;
+      /* A repayment spread over several opens as the one repayment it was. */
+      const back = (t.kind === 'debt' || t.kind === 'amana') && payOfTx(t), whole = back && batchOf(Store.get(t.amanaId || t.debtId), payIdOf(back));
+      if (whole && whole.parts.length > 1) return payBatchSheet(Store.get(t.amanaId || t.debtId), payIdOf(back));
       if (t.kind === 'debt') { const loan = Store.get(t.debtId); if (loan) debtDetail(loan); return; }
       if (t.kind === 'amana') { const am = Store.get(t.amanaId); if (am) amanaDetail(am); return; }
       txSheet(t);
@@ -4272,7 +4303,7 @@
       pushReminders(true);
       Native.requestNotifications();
       Native.testNotification();
-      toast('بعتلك تنبيه تجريبي. لو ما وصلش، افتح إشعارات التطبيق من الإعدادات.', 4000);
+      toast('بعتلك تنبيه. لو ما وصلش، افتح إشعارات التطبيق من الإعدادات.', 4000);
     },
     allowNotify() {
       if (!Native) return;
@@ -4513,6 +4544,20 @@
     },
     folderClose() { flushGroupName(); S.homeFolder = null; if (!S.homeEdit) tilesRelease(); render(); },
     newAmana: () => amanaSheet(),
+    payBatch: d => { const r = Store.get(d.id); if (r) payBatchSheet(r, d.p); },
+    async delPayBatch(d) {
+      const rec = Store.get(d.id), g = rec && batchOf(rec, d.p);
+      if (!g) return;
+      const { r, p } = g.parts[0], moved = sum(g.parts.filter(x => x.p.txId), x => x.p.amount);
+      const low = payMine(r) && moved && Store.get(p.accountId) && balanceOf(p.accountId) - moved < 0;
+      if (!await confirmBox(`تلغي ${moneyText(g.amount)} كلها؟ المبلغ هيرجع للباقي، ورصيد الحساب هيترجع زي ما كان.` + (low ? ` تحذير: رصيد ${Store.get(p.accountId).name} هيبقى بالسالب.` : ''), 'احذف', true)) return;
+      g.parts.forEach(x => {
+        if (x.p.txId) Store.del(x.p.txId);
+        const cur = Store.get(x.r.id), f = cur.type === 'debt' ? 'payments' : 'returns';
+        Store.put({ ...cur, [f]: paysOf(cur).filter(y => payIdOf(y) !== payIdOf(x.p)) });
+      });
+      closeSheet(); toast('اتلغى ✓'); render();
+    },
     amanaOpen: d => { const a = Store.get(d.id); if (a) amanaDetail(a); },
     editAmana: d => { const a = Store.get(d.id); if (a) amanaSheet(a); },
     async delAmana(d) {
@@ -4606,7 +4651,9 @@
       location.hash = '';
       location.reload();
     },
-    demo() { seedDemo(); go('home'); render(); },
+    welcomeLocal() { S.welcomeForm = true; render(); window.scrollTo(0, 0); },
+    welcomeBack() { S.welcomeForm = false; render(); },
+    voiceInfo() { const v = Store.device().voiceErr; if (v) toast(v, 9000); },
     smsInbox() {
       const items = pendingSms();
       if (!items.length) return;
@@ -4993,6 +5040,15 @@
       amanaPre = null;
       closeSheet(); toast(shSaved(person, dir === 'given' ? 'اتسجلت ✓ فلوسك عند ' + person : 'اتسجلت الأمانة ✓ ومش هتتحسب من فلوسك'), 3500); render();
     },
+    payNote(v, form) {
+      const rec = Store.get(form.dataset.id), g = rec && batchOf(rec, form.dataset.p), note = String(v.note || '').trim();
+      if (!g) return closeSheet();
+      g.parts.forEach(x => {
+        const cur = Store.get(x.r.id), f = cur.type === 'debt' ? 'payments' : 'returns';
+        Store.put({ ...cur, [f]: paysOf(cur).map(y => { if (payIdOf(y) !== payIdOf(x.p)) return y; const z = { ...y, note }; if (!note) delete z.note; return z; }) });
+      });
+      closeSheet(); toast('اتحفظت ✓'); render();
+    },
     returnAmanaAll(v, form) {
       const key = form.dataset.key, dir = form.dataset.dir, given = dir === 'given';
       const list = amanat().filter(a => personKey(a.person) === key && amanaDir(a) === dir && amanaLeft(a) > 0).sort(byOldest);
@@ -5009,7 +5065,7 @@
         const t = Math.min(left, amanaLeft(a)), day = date < a.date ? a.date : date;
         left -= t;
         const txId = accountId ? Store.put({ type: 'tx', kind: 'amana', role: 'return', amanaId: a.id, source: 'amana', flow: given ? 'in' : 'out', amount: t, accountId, date: day, note: a.person }).id : null;
-        Store.put({ ...a, returns: [...(a.returns || []), { id: Store.uid('ret'), date: day, amount: t, accountId, txId }] });
+        Store.put({ ...a, returns: [...(a.returns || []), { id: Store.uid('ret'), date: day, amount: t, accountId, txId, ...noteOf(v) }] });
       });
       if (form.dataset.from && Store.get(form.dataset.from)) Store.del(form.dataset.from);
       smsDone(form.dataset.sms, 'amana', list[0].id);
@@ -5029,7 +5085,7 @@
       const given = amanaDir(a) === 'given';
       if (!given && accountId && !form.dataset.from) { const short = noFunds(accountId, amount); if (short) return toast(short, 4000); }
       const txId = accountId ? Store.put({ type: 'tx', kind: 'amana', role: 'return', amanaId: a.id, source: 'amana', flow: given ? 'in' : 'out', amount, accountId, date, note: a.person }).id : null;
-      Store.put({ ...a, returns: [...(a.returns || []), { id: Store.uid('ret'), date, amount, accountId, txId }] });
+      Store.put({ ...a, returns: [...(a.returns || []), { id: Store.uid('ret'), date, amount, accountId, txId, ...noteOf(v) }] });
       if (form.dataset.from && Store.get(form.dataset.from)) Store.del(form.dataset.from);
       smsDone(form.dataset.sms, 'amana', a.id);
       amanaPre = null;
@@ -5201,7 +5257,7 @@
       }
       const name = rows[0].d.person;
       if (form.dataset.from && Store.get(form.dataset.from)) Store.del(form.dataset.from);
-      rows.forEach(r => recordDebtPayment(r.d, r.amount, v.accountId || null, v.date));
+      rows.forEach(r => recordDebtPayment(r.d, r.amount, v.accountId || null, v.date, noteOf(v)));
       if (extra) putDebt(null, { dir: dir === 'borrowed' ? 'lent' : 'borrowed', person: name, amount: extra, date: v.date, accountId: v.accountId || null, note: form.dataset.note || 'زيادة عن السداد' });
       smsDone(form.dataset.sms, 'repay', rows[0].d.id);
       const left = sum(openDebtsOf(key, dir), x => debtRemaining(x));
@@ -5222,7 +5278,7 @@
         if (short) return toast(short, 4000);
         if (v.date > today() || v.date < d.date) return toast('تاريخ السداد لازم يكون بين تاريخ الدين والنهارده', 4000);
         const mv = Store.put({ type: 'fundmove', fundId: d.fundId, debtId: d.id, amount, accountId: v.accountId, date: v.date, note: 'سداد دين' });
-        const after = Store.put({ ...d, payments: [...d.payments, { id: Store.uid('pay'), date: v.date, amount, accountId: v.accountId, moveId: mv.id }] });
+        const after = Store.put({ ...d, payments: [...d.payments, { id: Store.uid('pay'), date: v.date, amount, accountId: v.accountId, moveId: mv.id, ...noteOf(v) }] });
         toast(debtRemaining(after) === 0 ? 'رجّعت الدين كله للصندوق 🎉' : `اتسجل ✓ الباقي ${moneyText(debtRemaining(after))}`);
         if (form.dataset.quick) { closeSheet(); render(); } else { render(); debtDetail(after); }
         return;
@@ -5234,7 +5290,7 @@
       if (v.date > today() || v.date < d.date) return toast('تاريخ السداد لازم يكون بين تاريخ الدين والنهارده', 4000);
       const accountId = v.accountId || null;
       const txId = accountId ? Store.put({ type: 'tx', kind: 'debt', role: 'pay', debtId: d.id, source: 'debt', flow: d.dir === 'lent' ? 'in' : 'out', amount, accountId, date: v.date, note: d.person }).id : null;
-      const next = Store.put({ ...d, payments: [...(d.payments || []), { id: Store.uid('pay'), date: v.date, amount, accountId, txId }] });
+      const next = Store.put({ ...d, payments: [...(d.payments || []), { id: Store.uid('pay'), date: v.date, amount, accountId, txId, ...noteOf(v) }] });
       toast(debtRemaining(next) === 0 ? 'اتسددت بالكامل 🎉' : `اتسجل ✓ الباقي ${moneyText(debtRemaining(next))}`);
       /* A quick payment from a list goes back to that list; inside the debt's page it stays there. */
       if (form.dataset.quick) { closeSheet(); render(); } else { render(); debtDetail(next); }

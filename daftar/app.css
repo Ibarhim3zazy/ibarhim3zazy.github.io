@@ -612,11 +612,14 @@ input[type="date"], input[type="month"], input[type="time"] { min-width: 0; max-
 .sync-perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .sync-perks li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.6; }
 .sync-perks li span { flex: 0 0 auto; min-width: 28px; text-align: center; }
-.sync-welcome { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 12px; text-align: start; border: 1px solid var(--line); cursor: pointer; font: inherit; color: inherit; }
-.sync-welcome .ico { font-size: 24px; }
-.sync-welcome b { display: block; font-size: 15px; }
-.sync-welcome small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-.sync-welcome .chev { color: var(--muted); font-size: 20px; }
+.wl-pick { display: grid; gap: 10px; margin-bottom: 12px; }
+.wl-row { display: flex; align-items: center; gap: 12px; }
+.wl-row .ico { font-size: 24px; }
+.wl-row b { display: block; font-size: 16px; }
+.wl-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.6; margin-top: 2px; }
+.wl-restore { display: block; margin: 6px auto 0; }
+.wl-title { margin: 0; font-size: 17px; }
+.wl-wait { display: grid; gap: 4px; text-align: center; }
 
 /* Shared with another user */
 .sh-intro { text-align: center; display: grid; gap: 10px; padding: 24px 18px; }
