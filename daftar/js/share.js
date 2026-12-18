@@ -120,10 +120,13 @@
       delete s.items[key];
       p[side] = { seq: row.seq, v };
       if (side === 'me' || !was || was.seq === row.seq) return null;
+      const fresh = [];
       for (const sid of Object.keys(v)) {
-        const had = new Set((((was.v || {})[sid] || {}).mv || []).map(m => m.i)), mv = (v[sid].mv || []).filter(m => !had.has(m.i)).pop();
-        if (mv) return { what: 'move', who: f.username, mv };
+        const had = new Set((((was.v || {})[sid] || {}).mv || []).map(m => m.i));
+        fresh.push(...(v[sid].mv || []).filter(m => !had.has(m.i)));
       }
+      const mv = fresh[fresh.length - 1];
+      if (mv) return { what: 'move', who: f.username, mv: { ...mv, n: (mv.b ? fresh.filter(m => m.b === mv.b) : [mv]).reduce((a, m) => a + (Number(m.n) || 0), 0) } };
       return null;
     }
     async function sendPlaces(f) {

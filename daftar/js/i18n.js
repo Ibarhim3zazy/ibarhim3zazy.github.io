@@ -2118,7 +2118,19 @@
     "عنده في كاش": "In their cash",
     "عنده في محفظة إلكترونية": "In their e-wallet",
     "عنده في برّه حساباته": "Outside their accounts",
-    "عنده في حساب تاني": "In another account"
+    "عنده في حساب تاني": "In another account",
+    "من حساب لحساب عندك، مش رجوع: أمانته هتفضل عندك زي ما هي.": "Between your own accounts, not a return: you still hold their amana as it is.",
+    "من حساب لحساب عندك، مش سداد: الدين هيفضل زي ما هو.": "Between your own accounts, not a repayment: the debt stays as it is.",
+    "نقل": "Move",
+    "انقل": "Move",
+    "لحساب": "To account",
+    "فيه ليه": "holds",
+    "اختار حساب تاني غير اللي هي فيه": "Pick an account other than the one it's in",
+    "اللي هناك": "What's there is",
+    "مفيش فلوس تتنقل": "There's no money to move",
+    "أمانة مين اللي نقلتها؟": "Whose amana did you move?",
+    "من فلوسك من": "of your money from",
+    "من فلوسك": "of your money"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

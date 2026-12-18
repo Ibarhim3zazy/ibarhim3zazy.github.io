@@ -284,11 +284,27 @@
     return (Number(d.amount) || 0) - sum(pays, p => p.amount);
   }
 
-  /** The account a debt's or an amana's money sits in (optionally as it stood at the end of `date`): where it was first put, or where it was last moved. */
-  function placeOf(r, date) {
-    const mv = (r.moves || []).filter(m => !date || m.date <= date);
-    return (mv.length ? mv[mv.length - 1].to : r.accountId) || null;
+  /** How much of a debt or an amana one move carried. Moves from 5.16 (no amt) took everything left at the time. */
+  function moveAmt(m, r) {
+    if (m.amt !== undefined) return m.amt;
+    const had = new Set(m.paid || []);
+    return Math.max(0, (Number(r.amount) || 0) - sum((r.payments || r.returns || []).filter(p => had.has(p.id || p.date + ':' + p.amount)), p => p.amount));
   }
+  /** Where the money of one or more debts/amanat of the same person sits: [[accountId or null, amount], ...] adding up to what's
+      left. What was repaid comes off the account it was paid from; paid from elsewhere, it frees the money where it was. */
+  function placesOf(recs, date) {
+    const d = new Map(), add = (id, n) => d.set(id || '', (d.get(id || '') || 0) + n), till = x => !date || x.date <= date;
+    const list = [].concat(recs);
+    list.forEach(r => add(r.accountId, Number(r.amount) || 0));
+    list.forEach(r => (r.moves || []).filter(till).forEach(m => { const n = moveAmt(m, r); add(m.from, -n); add(m.to, n); }));
+    list.forEach(r => (r.payments || r.returns || []).filter(till).forEach(p => add(p.at || p.accountId, -p.amount)));
+    let short = 0;
+    d.forEach((n, id) => { if (n < 0) { short -= n; d.set(id, 0); } });
+    d.forEach((n, id) => { const t = Math.min(n, short); short -= t; d.set(id, n - t); });
+    return [...d].filter(x => x[1] > 0).map(([id, n]) => [id || null, n]);
+  }
+  /** The account holding most of it. */
+  const placeOf = (r, date) => placesOf(r, date).reduce((a, b) => (b[1] > a[1] ? b : a), [null, 0])[0];
 
   /** Everything owned at the end of `date`: accounts, money in savings funds, and loans given minus loans taken. */
   function netWorth(accounts, txs, moves, date, debts, amanat) {
@@ -299,8 +315,10 @@
     const ids = new Set(accounts.map(a => a.id));
     /* Mine left with someone else (dir 'given') left the account but is still mine. */
     const leftOf = a => Math.max(0, a.amount - sum((a.returns || []).filter(r => r.date <= date), r => r.amount));
-    const inAcc = (amanat || []).filter(a => ids.has(placeOf(a, date)) && a.date <= date);
-    const held = sum(inAcc.filter(a => a.dir !== 'given'), leftOf), given = sum(inAcc.filter(a => a.dir === 'given'), leftOf);
+    const then = (amanat || []).filter(a => a.date <= date), by = new Map();
+    then.filter(a => a.dir !== 'given').forEach(a => { const k = a.person || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(a); });
+    const held = sum([...by.values()], l => sum(placesOf(l, date).filter(x => ids.has(x[0])), x => x[1]));
+    const given = sum(then.filter(a => a.dir === 'given' && ids.has(a.accountId)), leftOf);
     return sum(accounts, a => accountBalance(a, tx, mv)) + sum(mv, m => m.amount) + loans - held + given;
   }
 
@@ -309,7 +327,7 @@
   root.Logic = {
     ymd, today, addDays, daysBetween, monthKey, shiftMonth, MONTHS, periodOf, shiftPeriod, inPeriod,
     periodLabel, shortMonth, dateLabel, sum, accountBalance, commitmentNext, computeOuting,
-    dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, gameyaTurns, monthLabel, debtRemaining, placeOf,
+    dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, gameyaTurns, monthLabel, debtRemaining, placeOf, placesOf, moveAmt,
     schedOf, isPlainMonthly, onSchedule, nextOn, afterOn, commitmentDueUntil, perMonth, weekday
   };
 })(typeof window !== 'undefined' ? window : globalThis);
