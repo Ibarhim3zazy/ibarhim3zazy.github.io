@@ -284,6 +284,12 @@
     return (Number(d.amount) || 0) - sum(pays, p => p.amount);
   }
 
+  /** The account a debt's or an amana's money sits in (optionally as it stood at the end of `date`): where it was first put, or where it was last moved. */
+  function placeOf(r, date) {
+    const mv = (r.moves || []).filter(m => !date || m.date <= date);
+    return (mv.length ? mv[mv.length - 1].to : r.accountId) || null;
+  }
+
   /** Everything owned at the end of `date`: accounts, money in savings funds, and loans given minus loans taken. */
   function netWorth(accounts, txs, moves, date, debts, amanat) {
     const tx = txs.filter(x => x.date <= date), mv = (moves || []).filter(x => !x.date || x.date <= date);
@@ -293,7 +299,7 @@
     const ids = new Set(accounts.map(a => a.id));
     /* Mine left with someone else (dir 'given') left the account but is still mine. */
     const leftOf = a => Math.max(0, a.amount - sum((a.returns || []).filter(r => r.date <= date), r => r.amount));
-    const inAcc = (amanat || []).filter(a => a.accountId && ids.has(a.accountId) && a.date <= date);
+    const inAcc = (amanat || []).filter(a => ids.has(placeOf(a, date)) && a.date <= date);
     const held = sum(inAcc.filter(a => a.dir !== 'given'), leftOf), given = sum(inAcc.filter(a => a.dir === 'given'), leftOf);
     return sum(accounts, a => accountBalance(a, tx, mv)) + sum(mv, m => m.amount) + loans - held + given;
   }
@@ -303,7 +309,7 @@
   root.Logic = {
     ymd, today, addDays, daysBetween, monthKey, shiftMonth, MONTHS, periodOf, shiftPeriod, inPeriod,
     periodLabel, shortMonth, dateLabel, sum, accountBalance, commitmentNext, computeOuting,
-    dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, gameyaTurns, monthLabel, debtRemaining,
+    dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, gameyaTurns, monthLabel, debtRemaining, placeOf,
     schedOf, isPlainMonthly, onSchedule, nextOn, afterOn, commitmentDueUntil, perMonth, weekday
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -347,6 +347,11 @@ label.f input[type="date"] { direction: rtl; }
 .debt-sub { color: var(--muted); font-size: 13.5px; }
 .debt-sum .bartrack { background: rgba(0,0,0,.08); margin: 4px 0; }
 .debt-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.place-row { display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--sunk); border: 0; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; text-align: start; }
+.place-row > span:first-child { font-size: 20px; }
+.place-row small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.place-row b { color: var(--brand-text); font-size: 14px; }
+.place-name .muted { font-weight: 500; }
 .debt-note { margin: 0; font-size: 13px; color: var(--muted); }
 .sheet form.pay-form { border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 12px; }
 .pay-title { font-size: 16px; font-weight: 800; }

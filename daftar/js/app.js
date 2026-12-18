@@ -1,6 +1,6 @@
 /* UI layer. All user text goes through esc(), including restored backups. */
 (function () {
-  const { today, addDays, periodOf, shiftPeriod, inPeriod, periodLabel, shortMonth, dateLabel, sum, accountBalance, commitmentNext, computeOuting, monthKey, shiftMonth, daysBetween, dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, monthLabel, debtRemaining } = Logic;
+  const { today, addDays, periodOf, shiftPeriod, inPeriod, periodLabel, shortMonth, dateLabel, sum, accountBalance, commitmentNext, computeOuting, monthKey, shiftMonth, daysBetween, dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, monthLabel, debtRemaining, placeOf } = Logic;
   const Native = window.AndroidApp || null;
   const app = document.getElementById('app'), nav = document.getElementById('nav'), sheetRoot = document.getElementById('sheet-root'), toastEl = document.getElementById('toast');
 
@@ -425,6 +425,11 @@
   const payNoteField = '<label class="f">ملاحظة (اختياري)<input name="note" autocomplete="off"></label>';
 
   function txItem(t) {
+    const held = (t.kind === 'transfer' || t.role === 'move') && Store.get(t.amanaId || t.debtId);
+    if (held) {
+      const m = movesOf(held).find(x => x.txId === t.id) || { from: t.accountId, to: t.toAccountId };
+      return `<button class="item" data-a="editTx" data-id="${esc(t.id)}"><span class="ico">🔁</span><span class="grow"><span class="t" style="display:block">${held.type === 'debt' ? 'نقل دين' : 'نقل أمانة'} ${raw(held.person)}</span><span class="s" style="display:block">${placeHtml(held, m.from)} ← ${placeHtml(held, m.to)}</span></span><span class="amt">${money(t.amount)}</span></button>`;
+    }
     if (t.kind === 'amana') {
       const a = Store.get(t.amanaId), who = a ? a.person : t.note || '', given = a && amanaDir(a) === 'given';
       const title = given ? (t.role === 'return' ? `أمانتي رجعتلي من ${who}` : `سبت أمانة مع ${who}`) : (t.role === 'return' ? `رجّعت أمانة لـ ${who}` : `أمانة من ${who}`);
@@ -1020,7 +1025,7 @@
     /* A hidden account stays out of every total on this page, with its debts and savings moves too.
        Inside its own page, and on the debts page, everything still counts. */
     const hidden = new Set(list.filter(x => x.a.hideTotal).map(x => x.a.id));
-    const loans = Store.all('debt').filter(d => !hidden.has(d.accountId));
+    const loans = Store.all('debt').filter(d => !hidden.has(placeOf(d)));
     const shownMoves = moves.filter(m => !hidden.has(m.accountId));
     /* Same totals as the debts page when nothing is hidden. */
     const lentOut = sum(loans.filter(d => d.dir === 'lent'), d => debtRemaining(d));
@@ -1106,7 +1111,7 @@
   const amanaLeft = a => Math.max(0, (Number(a.amount) || 0) - sum(a.returns || [], r => r.amount));
   const amanat = () => Store.all('amana').sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : Store.createdOf(b) - Store.createdOf(a)));
   /* What's still held for others inside the given accounts (or everywhere when no list is given). */
-  const amanaHeld = accIds => sum(amanat().filter(a => amanaDir(a) === 'held' && a.accountId && (!accIds || accIds.has(a.accountId))), a => amanaLeft(a));
+  const amanaHeld = accIds => sum(amanat().filter(a => amanaDir(a) === 'held' && placeOf(a) && (!accIds || accIds.has(placeOf(a)))), a => amanaLeft(a));
   /* What of mine is still with others, out of the given accounts. */
   const amanaGiven = accIds => sum(amanat().filter(a => amanaDir(a) === 'given' && a.accountId && (!accIds || accIds.has(a.accountId))), a => amanaLeft(a));
   /* An account whose balance is lower than the amanat kept in it: the shortfall is someone's amana that got spent.
@@ -1114,7 +1119,7 @@
   function amanaUsed() {
     const tx = allTx(), moves = Store.all('fundmove');
     return accounts().map(acc => {
-      const list = amanat().filter(a => amanaDir(a) === 'held' && a.accountId === acc.id && amanaLeft(a) > 0).sort(byOldest);
+      const list = amanat().filter(a => amanaDir(a) === 'held' && placeOf(a) === acc.id && amanaLeft(a) > 0).sort(byOldest);
       const held = sum(list, a => amanaLeft(a));
       if (!held) return null;
       const bal = accountBalance(acc, tx, moves), short = Math.min(held, held - bal);
@@ -1122,19 +1127,78 @@
     }).filter(Boolean);
   }
   const usedNames = u => [...new Set(u.list.map(a => a.person))].join(' و');
-  const usedNotice = u => `<div class="notice bad"><span>🔐</span><span class="grow">صرفت ${money(u.short)} من أمانة ${esc(usedNames(u))} اللي في ${esc(u.acc.name)}، فبقت دين عليك. <button data-a="amanaUsedDebt" data-id="${esc(u.acc.id)}">سجّلها دين</button></span></div>`;
+  const usedNotice = u => `<div class="notice bad"><span>🔐</span><span class="grow">صرفت ${money(u.short)} من أمانة ${esc(usedNames(u))} اللي في ${esc(u.acc.name)}، فبقت دين عليك. <button data-a="amanaUsedDebt" data-id="${esc(u.acc.id)}">سجّلها دين</button> <button data-a="amanaUsedMoved" data-id="${esc(u.acc.id)}">نقلتها لحساب تاني</button></span></div>`;
   /* The account's money split into what's yours, what's set aside for the savings funds, and what's others' amanat. */
   function accParts(acc, bal) {
-    const held = sum(amanat().filter(a => amanaDir(a) === 'held' && a.accountId === acc.id), a => amanaLeft(a));
+    const held = sum(amanat().filter(a => amanaDir(a) === 'held' && placeOf(a) === acc.id), a => amanaLeft(a));
+    /* Borrowed money is yours to use, so it's named but not taken out of «بتاعك». */
+    const owed = sum(Store.all('debt').filter(d => d.dir === 'borrowed' && !d.fundId && placeOf(d) === acc.id), d => debtRemaining(d));
     const bits = [];
     if (held) bits.push(`منها ${moneyText(held)} أمانات`);
     if (held) bits.push(`<b class="${bal - held < 0 ? 'neg' : ''}">بتاعك ${money(bal - held)}</b>`);
+    if (owed) bits.push(`داخله ${moneyText(owed)} دين عليك`);
     return bits.join(' · ');
   }
   const AMANA_TXT = {
     held: { tag: 'عندي', who: p => `أمانة ${p} عندي`, open: 'حد ساب معايا فلوس', back: 'رجّعتله منها', backBtn: 'سجّل إنها رجعتله', from: 'طلعت من', inAcc: 'حطيتها في', none: 'برّه الحسابات (شايلها لوحدها)', note: 'ملكه، مش محسوبة معاك' },
     given: { tag: 'عندهم', who: p => `أمانتي عند ${p}`, open: 'سبت فلوسي مع حد', back: 'رجعتلي منها', backBtn: 'سجّل إنها رجعتلي', from: 'دخلت في', inAcc: 'طلعت من', none: 'برّه الحسابات', note: 'فلوسك، بس مش معاك' }
   };
+  /* ---------- where the money of a debt or an amana is: the account it was first put in, then wherever it was moved ---------- */
+  const movesOf = r => (r && r.moves) || [];
+  /* I'm the one holding the money: someone's amana with me, or money I borrowed. */
+  const isHolder = r => (r.type === 'debt' ? r.dir === 'borrowed' : amanaDir(r) === 'held');
+  const leftOf = r => (r.type === 'debt' ? debtRemaining(r) : amanaLeft(r));
+  const canMove = r => isHolder(r) && leftOf(r) > 0 && !r.fundId && !r.outingId && !r.fromAmana;
+  const noPlace = r => (r.type === 'debt' ? 'من غير حساب' : 'برّه الحسابات');
+  const placeName = (r, id) => (id ? (Store.get(id) || {}).name || 'حساب محذوف' : noPlace(r));
+  const placeHtml = (r, id) => (id ? raw(placeName(r, id)) : noPlace(r));
+  /* Everything still left when it was moved goes with it, so editing the amount or undoing an earlier return changes the move too. */
+  const moveAmount = (r, m) => { const had = new Set(m.paid || []); return Math.max(0, r.amount - sum(paysOf(r).filter(p => had.has(payIdOf(p))), p => p.amount)); };
+  function syncMoves(r) {
+    movesOf(r).forEach(m => { const t = m.txId && Store.get(m.txId), amount = moveAmount(r, m); if (t && (t.amount !== amount || t.note !== r.person)) Store.put({ ...t, amount, note: r.person }); });
+    return r;
+  }
+  const dropMoves = r => movesOf(r).forEach(m => { if (m.txId) Store.del(m.txId); });
+  /* What the other side is told: only the kind of account, never its name or balance. */
+  const PLACE_KIND = { cash: ['💵', 'كاش'], debit: ['🏦', 'حساب بنك'], wallet: ['📲', 'محفظة إلكترونية'], none: ['👜', 'برّه حساباته'], other: ['💼', 'حساب تاني'] };
+  const placeKind = id => { if (!id) return 'none'; const a = Store.get(id); return a && ['cash', 'debit', 'wallet'].includes(a.kind) ? a.kind : 'other'; };
+  const kindText = k => (PLACE_KIND[k] || PLACE_KIND.other)[1];
+  const theirPlace = r => { const p = !isHolder(r) && shareE && shareE.placeOf(r); return p && !(r.type === 'debt' && p.at === 'none') ? p : null; };
+  const theirMoves = r => { const p = !isHolder(r) && shareE && shareE.placeOf(r); return (p && Array.isArray(p.mv) && p.mv) || []; };
+  const moveWords = m => `من ${kindText(m.f)} لـ ${kindText(m.t)}${m.f === m.t ? ' تاني' : ''}`;
+  /* One short bit for the lists. */
+  const placeBit = r => {
+    if (canMove(r)) { const id = placeOf(r); return id || r.type === 'amana' ? ` · 📍 ${placeHtml(r, id)}` : ''; }
+    const p = leftOf(r) > 0 && theirPlace(r);
+    return p ? ` · 📍 عنده في ${esc(kindText(p.at))}` : '';
+  };
+  function placeRow(r) {
+    if (canMove(r)) {
+      const id = placeOf(r), a = id && Store.get(id), k = a ? kindInfo(a.kind) : ['👜', ''], n = placeName(r, id);
+      return `<button type="button" class="place-row" data-a="moveHeld" data-id="${esc(r.id)}"><span>${k[0]}</span><span class="grow"><small>${r.type === 'debt' ? 'فلوسه دلوقتي في' : 'مكانها دلوقتي'}</small><span class="place-name">${placeHtml(r, id)}${k[1] && k[1] !== n ? ` <span class="muted">· ${esc(k[1])}</span>` : ''}</span></span><b>انقلها</b></button>`;
+    }
+    const p = leftOf(r) > 0 && theirPlace(r), k = p && (PLACE_KIND[p.at] || PLACE_KIND.other);
+    return p ? `<div class="place-row"><span>${k[0]}</span><span class="grow"><small>عنده دلوقتي في</small><span class="place-name">${esc(k[1])}</span></span></div>` : '';
+  }
+  /* Moves as lines for the item's own log: mine (the last one can be undone), or the ones the other side made. */
+  function moveLog(r) {
+    const line = (date, what, x) => `<div class="item"><span class="ico">🔁</span><span class="grow"><span class="t" style="display:block">${what}</span><span class="s" style="display:block">${esc(dateLabel(date))}</span></span>${x || ''}</div>`;
+    const ms = movesOf(r);
+    if (isHolder(r)) return ms.map((m, i) => ({ at: Store.createdOf(m), html: line(m.date, `اتنقلت من ${placeHtml(r, m.from)} لـ ${placeHtml(r, m.to)}`, i === ms.length - 1 ? `<button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delMove" data-id="${esc(r.id)}" data-m="${esc(m.id)}" aria-label="الغي النقل ده">✕</button>` : '') }));
+    return theirMoves(r).map(m => ({ at: Store.createdOf({ id: m.i }), html: line(m.d, `نقلها ${esc(moveWords(m))}`) }));
+  }
+  function moveSheet(r, fix) {
+    const from = placeOf(r), left = leftOf(r), f = r.sh && r.sh !== 'off' && shareE && shareE.friendOf(r.sh);
+    const last = movesOf(r).slice(-1)[0], min = last && last.date > r.date ? last.date : r.date;
+    const opts = accounts().filter(a => ['cash', 'debit', 'wallet'].includes(a.kind) && a.id !== from);
+    openSheet(`${r.type === 'debt' ? 'نقل دين' : 'نقل أمانة'} ${r.person}`, `<form data-f="moveHeld" data-id="${esc(r.id)}" class="stack">
+      <section class="debt-sum"><div class="debt-big">${money(left)}</div><div class="debt-sub">دلوقتي في ${placeHtml(r, from)}</div></section>
+      <label class="f">انقلها لـ<select name="to" data-add="account">${opts.map(a => `<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('')}${from ? `<option value="">${noPlace(r)}</option>` : ''}</select></label>
+      <label class="f">التاريخ<input type="date" name="date" value="${today()}" min="${esc(min)}" max="${today()}" required></label>
+      <label class="check"><input type="checkbox" name="fix" ${fix ? 'checked' : ''}><span class="grow">الفلوس محسوبة هناك أصلًا<span class="muted small" style="display:block;font-weight:500">علّم عليها لو نقلتها قبل كده: المكان بس هيتغير، ورصيد حساباتك مش هيتحرك</span></span></label>
+      ${f ? `<p class="muted small" style="margin:0">🔗 ${raw(f.name)} هيشوف نوع الحساب بس (كاش أو بنك)، من غير اسمه ولا رصيده.</p>` : ''}
+      <button class="btn block">انقلها</button></form>`);
+  }
   function putAmana(base, fields) {
     const rec = { ...(base || { type: 'amana', returns: [] }), ...fields };
     if (!rec.id) rec.id = Store.uid('amana');
@@ -1146,7 +1210,7 @@
       if (rec.txId) Store.del(rec.txId);
       rec.txId = null;
     }
-    return Store.put(rec);
+    return syncMoves(Store.put(rec));
   }
   V.amanat = () => {
     const list = amanat(), open = list.filter(a => amanaLeft(a) > 0), done = list.filter(a => amanaLeft(a) <= 0);
@@ -1177,7 +1241,7 @@
     a = a || {};
     const dir = amanaDir(a);
     const names = allNames();
-    const locked = (a.returns || []).length > 0;
+    const locked = (a.returns || []).length > 0 || movesOf(a).length > 0;
     /* Most amanat are kept aside, outside the accounts. A bank message is the exception: that money did move in the bank. */
     const defAcc = a.id || a.accountId !== undefined ? (a.accountId || '') : a.smsId ? ((accounts().find(x => x.kind === 'debit') || {}).id || '') : '';
     openSheet(a.id ? 'تعديل الأمانة' : 'أمانة جديدة', `<form data-f="saveAmana" data-id="${esc(a.id || '')}" data-sms="${esc(a.smsId || '')}" data-from="${esc(a.fromTx || '')}">
@@ -1198,22 +1262,22 @@
     const d = amanaDir(a), T = AMANA_TXT[d];
     const left = amanaLeft(a);
     const retAmt = pre.amount ? Math.min(pre.amount, left) : left;
-    const rets = [...(a.returns || [])].reverse();
     const accN = id => id ? ((Store.get(id) || {}).name || 'حساب محذوف') : 'برّه الحسابات';
+    const log = [...(a.returns || []).map(r => ({ at: Store.createdOf(r), html: `<div class="item"><span class="ico">↩️</span><span class="grow"><span class="t" style="display:block">${money(r.amount)}</span><span class="s" style="display:block">${esc(dateLabel(r.date))} · ${r.used ? 'اتصرفت ← بقت دين' : r.settle ? (r.via ? `تسوية عن طريق ${esc(r.via)}` : 'تسوية') : esc(accN(r.accountId))}${partOf(a, r)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delAmanaReturn" data-id="${esc(a.id)}" data-r="${esc(r.id)}" aria-label="الغي ده">✕</button></div>` })), ...moveLog(a)].sort((x, y) => y.at - x.at);
     /* The return comes out of (or goes back into) the account the amana was put in, unless told otherwise. */
-    const preAcc = pre.accountId !== undefined && pre.accountId !== null ? pre.accountId : (a.accountId && Store.get(a.accountId)) ? a.accountId : pre.smsId ? ((accounts().find(x => x.kind === 'debit') || {}).id || '') : '';
+    const preAcc = pre.accountId !== undefined && pre.accountId !== null ? pre.accountId : Store.get(placeOf(a)) ? placeOf(a) : pre.smsId ? ((accounts().find(x => x.kind === 'debit') || {}).id || '') : '';
     openSheet(T.who(a.person), `
       <button class="to-amana" data-a="amanaToDebt" data-id="${esc(a.id)}"><span>🤝</span><span class="grow">دي دين مش أمانة؟</span><b>حوّلها</b></button>
       <section class="debt-sum ${d === 'given' ? 'mine' : ''}"><div class="debt-tags"><span class="tag">${d === 'given' ? '📤' : '🔐'} أمانة ${T.tag}</span></div><div class="debt-big">${money(left)}</div>
         <div class="debt-sub">${left ? (d === 'given' ? 'لسه عنده' : 'لسه عندك') : 'رجعت كلها'} من ${money(a.amount)} · ${T.note}</div>
-        <div class="debt-meta"><span>${esc(dateLabel(a.date))}</span><span>${esc(accN(a.accountId))}</span></div>${a.note ? `<p class="debt-note">${raw(a.note)}</p>` : ''}</section>
-      ${shLine(a)}
+        <div class="debt-meta"><span>${esc(dateLabel(a.date))}</span><span>${canMove(a) ? '' : a.accountId && d === 'given' ? `طلعت من ${raw(accN(a.accountId))}` : placeHtml(a, a.accountId)}</span></div>${a.note ? `<p class="debt-note">${raw(a.note)}</p>` : ''}</section>
+      ${placeRow(a)}${shLine(a)}
       ${left ? `<form data-f="returnAmana" data-id="${esc(a.id)}" data-sms="${esc(pre.smsId || '')}" data-from="${esc(pre.fromTx || '')}" class="pay-form"><h2 class="pay-title">${T.back}</h2>
         <div class="two"><label class="f">المبلغ<input name="amount" inputmode="decimal" value="${esc(inputAmount(retAmt))}" required></label><label class="f">التاريخ<input type="date" name="date" value="${esc(pre.date && pre.date >= a.date ? pre.date : today())}" min="${esc(a.date)}" max="${today()}"></label></div>
         <label class="f">${T.from}<select name="accountId" data-add="account"><option value="">برّه الحسابات</option>${debtAccOpts(preAcc)}</select></label>
         ${payNoteField}
         <button class="btn block">${T.backBtn}</button></form>` : ''}
-      ${rets.length ? `<details class="log-fold"><summary>📜 السجل (${rets.length})</summary><div class="list flat">${rets.map(r => `<div class="item"><span class="ico">↩️</span><span class="grow"><span class="t" style="display:block">${money(r.amount)}</span><span class="s" style="display:block">${esc(dateLabel(r.date))} · ${r.used ? 'اتصرفت ← بقت دين' : r.settle ? (r.via ? `تسوية عن طريق ${esc(r.via)}` : 'تسوية') : esc(accN(r.accountId))}${partOf(a, r)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delAmanaReturn" data-id="${esc(a.id)}" data-r="${esc(r.id)}" aria-label="الغي ده">✕</button></div>`).join('')}</div></details>` : ''}
+      ${log.length ? `<details class="log-fold"><summary>📜 السجل (${log.length})</summary><div class="list flat">${log.map(x => x.html).join('')}</div></details>` : ''}
       <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-a="editAmana" data-id="${esc(a.id)}">تعديل</button><button class="btn danger" data-a="delAmana" data-id="${esc(a.id)}">احذف</button></div>`);
   }
   /* A bank message or an entry that is an amana. Money in: someone left it with me, or mine came back.
@@ -1230,7 +1294,7 @@
     if (list.length === 1) return amanaDetail(list[0], pre);
     const given = dir === 'given', total = sum(list, a => amanaLeft(a)), name = list[0].person;
     /* Same account the amanat were put in (the oldest one first, since that's what's returned first). */
-    const defAcc = pre.accountId !== undefined && pre.accountId !== null ? (pre.accountId || '') : ((list.find(a => a.accountId && Store.get(a.accountId)) || {}).accountId || '');
+    const defAcc = pre.accountId !== undefined && pre.accountId !== null ? (pre.accountId || '') : (list.map(a => placeOf(a)).find(id => id && Store.get(id)) || '');
     openSheet(`${given ? 'رجعتلي أمانة من' : 'رجّعت أمانة لـ'} ${name}`, `<form data-f="returnAmanaAll" data-key="${esc(key)}" data-dir="${dir}" data-sms="${esc(pre.smsId || '')}" data-from="${esc(pre.fromTx || '')}" class="pay-form">
       <p class="muted small" style="margin:0">${given ? 'أمانتك عنده' : 'أمانته عندك'} ${money(total)} على ${list.length === 2 ? "مرتين" : `${list.length} مرات`}. اللي يرجع بيتخصم من الأقدم للأحدث.</p>
       <label class="f">المبلغ<input name="amount" inputmode="decimal" required autocomplete="off" value="${esc(inputAmount(Math.min(pre.amount || total, total)))}"></label>
@@ -1273,19 +1337,21 @@
     const id = Store.uid('amana');
     const move = (txId, role) => { const t = txId && Store.get(txId); if (t) { const n = { ...t, kind: 'amana', role, amanaId: id, source: 'amana' }; delete n.debtId; Store.put(n); } };
     move(d.txId, 'open');
+    movesOf(d).forEach(m => { const t = m.txId && Store.get(m.txId); if (t) { const n = { ...t, amanaId: id, ...(t.kind === 'transfer' ? {} : { kind: 'amana' }) }; delete n.debtId; Store.put(n); } });
     const returns = (d.payments || []).map(p => { move(p.txId, 'return'); return { id: p.id || Store.uid('ret'), date: p.date, amount: p.amount, accountId: p.accountId || null, txId: p.txId || null, ...(p.note ? { note: p.note } : {}), ...(p.createdAt ? { createdAt: p.createdAt } : {}) }; });
     Store.del(d.id);
     Store.all('smslog').filter(l => l.ref === d.id).forEach(l => Store.put({ ...l, ref: id, what: 'amana' }));
-    return Store.put({ id, type: 'amana', dir: d.dir === 'lent' ? 'given' : 'held', person: d.person, amount: d.amount, date: d.date, accountId: d.accountId || null, txId: d.txId || null, note: d.note || '', returns, ...(d.sh ? { sh: d.sh } : {}) });
+    return Store.put({ id, type: 'amana', dir: d.dir === 'lent' ? 'given' : 'held', person: d.person, amount: d.amount, date: d.date, accountId: d.accountId || null, txId: d.txId || null, note: d.note || '', returns, ...(movesOf(d).length ? { moves: d.moves } : {}), ...(d.sh ? { sh: d.sh } : {}) });
   }
   function amanaToDebt(a) {
     const id = Store.uid('debt');
     const move = (txId, role) => { const t = txId && Store.get(txId); if (t) { const n = { ...t, kind: 'debt', role, debtId: id, source: 'debt' }; delete n.amanaId; Store.put(n); } };
     move(a.txId, 'open');
+    movesOf(a).forEach(m => { const t = m.txId && Store.get(m.txId); if (t) { const n = { ...t, debtId: id, ...(t.kind === 'transfer' ? {} : { kind: 'debt' }) }; delete n.amanaId; Store.put(n); } });
     const payments = (a.returns || []).map(r => { move(r.txId, 'pay'); return { id: r.id || Store.uid('pay'), date: r.date, amount: r.amount, accountId: r.accountId || null, txId: r.txId || null, ...(r.note ? { note: r.note } : {}), ...(r.createdAt ? { createdAt: r.createdAt } : {}) }; });
     Store.del(a.id);
     Store.all('smslog').filter(l => l.ref === a.id).forEach(l => Store.put({ ...l, ref: id, what: 'debt' }));
-    return Store.put({ id, type: 'debt', dir: amanaDir(a) === 'given' ? 'lent' : 'borrowed', person: a.person, amount: a.amount, date: a.date, accountId: a.accountId || null, txId: a.txId || null, ...(a.sh ? { sh: a.sh } : {}), note: a.note || '', payments });
+    return Store.put({ id, type: 'debt', dir: amanaDir(a) === 'given' ? 'lent' : 'borrowed', person: a.person, amount: a.amount, date: a.date, accountId: a.accountId || null, txId: a.txId || null, ...(movesOf(a).length ? { moves: a.moves } : {}), ...(a.sh ? { sh: a.sh } : {}), note: a.note || '', payments });
   }
 
   /* ---------- people: debts are grouped by name so everything with one person is in one place ---------- */
@@ -1405,8 +1471,8 @@
       .filter(x => x[0]).map(([v, t, tone]) => `<span class="pchip ${tone}">${t} <b>${money(v)}</b></span>`).join('');
     const openD = P.debts.filter(d => debtRemaining(d) > 0), openA = P.ams.filter(a => amanaLeft(a) > 0);
     const items = isA
-      ? openA.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(a => `<button class="item" data-a="amanaOpen" data-id="${esc(a.id)}"><span class="ico">${amanaDir(a) === 'given' ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${amanaDir(a) === 'given' ? '<span class="tag good">أمانتي عنده</span>' : '<span class="tag bad">أمانته عندي</span>'}${shTag(a)}</span><span class="s" style="display:block">${esc(dateLabel(a.date))}${a.note ? ' · ' + raw(a.note) : ''}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`)
-      : openD.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(d => `<button class="item" data-a="editDebt" data-id="${esc(d.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${d.dir === 'lent' ? '<span class="tag good">ليا</span>' : '<span class="tag bad">عليا</span>'} ${debtTypeTag(d.dtype)}${shTag(d)}</span><span class="s" style="display:block">${esc(dateLabel(d.date))}${d.note ? ' · ' + raw(d.note) : ''}${d.due ? ' · ' + dueTag(d.due) : ''}</span></span><span class="amt">${money(debtRemaining(d))}</span></button>`);
+      ? openA.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(a => `<button class="item" data-a="amanaOpen" data-id="${esc(a.id)}"><span class="ico">${amanaDir(a) === 'given' ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${amanaDir(a) === 'given' ? '<span class="tag good">أمانتي عنده</span>' : '<span class="tag bad">أمانته عندي</span>'}${shTag(a)}</span><span class="s wrap" style="display:block">${esc(dateLabel(a.date))}${placeBit(a)}${a.note ? ' · ' + raw(a.note) : ''}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`)
+      : openD.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(d => `<button class="item" data-a="editDebt" data-id="${esc(d.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${d.dir === 'lent' ? '<span class="tag good">ليا</span>' : '<span class="tag bad">عليا</span>'} ${debtTypeTag(d.dtype)}${shTag(d)}</span><span class="s wrap" style="display:block">${esc(dateLabel(d.date))}${placeBit(d)}${d.note ? ' · ' + raw(d.note) : ''}${d.due ? ' · ' + dueTag(d.due) : ''}</span></span><span class="amt">${money(debtRemaining(d))}</span></button>`);
     /* The other side, folded into one quiet line. */
     const oMine = isA ? P.lent : P.given, oTheirs = isA ? P.borrowed : P.held;
     const other = oMine || oTheirs ? `<button class="item other-side" data-a="go" data-to="${isA ? 'person' : 'personam'}/${esc(encodeURIComponent(key))}"><span class="ico">${isA ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isA ? 'ديون' : 'أمانات'} مع ${esc(P.name)}</span><span class="s" style="display:block">${[oMine ? `${isA ? 'ليا' : 'أمانتي عنده'} ${moneyText(oMine)}` : '', oTheirs ? `${isA ? 'عليا' : 'أمانته عندي'} ${moneyText(oTheirs)}` : ''].filter(Boolean).join(' · ')}</span></span><span class="chev" aria-hidden="true">‹</span></button>` : '';
@@ -1459,13 +1525,18 @@
       const { r, p } = g.parts[0], n = g.parts.length, mine = payMine(r);
       ev.push({ at: g.at, date: g.date, a: 'payBatch', id: r.id, p: payIdOf(p), ico: r.type === 'debt' ? '✅' : '↩️', t: [payTitle(r, p), ''], amount: g.amount, where: payWhere(p) + (n > 1 ? ' · ' + partsText(r.type, n) : ''), change: mine ? -g.amount : g.amount, note: g.note });
     });
+    (mode === 'a' ? P.ams : P.debts).forEach(r => {
+      const isD = r.type === 'debt', add = (at, date, t, where, amount) => ev.push({ at, date, a: isD ? 'editDebt' : 'amanaOpen', id: r.id, ico: '🔁', t: [t, ''], amount, where, change: 0 });
+      if (isHolder(r)) movesOf(r).forEach(m => add(Store.createdOf(m), m.date, isD ? 'نقلت فلوس الدين' : 'نقلت أمانته', `من ${placeName(r, m.from)} لـ ${placeName(r, m.to)}`, moveAmount(r, m)));
+      else theirMoves(r).forEach(m => add(Store.createdOf({ id: m.i }), m.d, isD ? 'نقل فلوس الدين' : 'نقل أمانتك', moveWords(m), null));
+    });
     ev.sort((x, y) => x.at - y.at || (y.open || 0) - (x.open || 0));
     let run = 0;
     ev.forEach(e => { run += e.change; e.after = run; });
     const after = v => mode === 'a' ? (v > 0 ? `بعدها أمانتك عنده ${moneyText(v)}` : v < 0 ? `بعدها أمانته عندك ${moneyText(-v)}` : 'بعدها مفيش أمانات')
       : (v > 0 ? `بعدها ليك ${moneyText(v)}` : v < 0 ? `بعدها عليك ${moneyText(-v)}` : 'بعدها خالصين');
     return `${topbar({ html: `${esc(mode === 'a' ? 'سجل الأمانات' : 'السجل')} · ${raw(P.name)}` }, true)}
-      ${ev.length ? `<div class="list">${ev.reverse().map(e => `<button class="item" data-a="${e.a}" data-id="${esc(e.id)}"${e.p ? ` data-p="${esc(e.p)}"` : ''}><span class="ico">${e.ico}</span><span class="grow"><span class="t" style="display:block">${e.t[1] ? `<span class="tag ${e.t[1]}">${e.t[0]}</span>` : esc(e.t[0])} ${money(e.amount)}</span><span class="s" style="display:block">${esc(dateLabel(e.date))} · ${esc(e.where)}</span><span class="s" style="display:block">${esc(after(e.after))}</span>${e.note ? `<span class="s" style="display:block">📝 ${raw(e.note)}</span>` : ''}</span></button>`).join('')}</div>` : '<div class="card empty">لسه مفيش حاجة هنا</div>'}`;
+      ${ev.length ? `<div class="list">${ev.reverse().map(e => `<button class="item" data-a="${e.a}" data-id="${esc(e.id)}"${e.p ? ` data-p="${esc(e.p)}"` : ''}><span class="ico">${e.ico}</span><span class="grow"><span class="t" style="display:block">${e.t[1] ? `<span class="tag ${e.t[1]}">${e.t[0]}</span>` : esc(e.t[0])} ${e.amount === null ? '' : money(e.amount)}</span><span class="s" style="display:block">${esc(dateLabel(e.date))} · ${esc(e.where)}</span><span class="s" style="display:block">${esc(after(e.after))}</span>${e.note ? `<span class="s" style="display:block">📝 ${raw(e.note)}</span>` : ''}</span></button>`).join('')}</div>` : '<div class="card empty">لسه مفيش حاجة هنا</div>'}`;
   }
   V.personlog = param => personLogView(param, 'd');
   V.personamlog = param => personLogView(param, 'a');
@@ -1799,7 +1870,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.15</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.16</p>`;
   };
 
   V.outings = () => {
@@ -2400,7 +2471,7 @@
   /* New loan or editing one. The direction locks once a repayment exists, since repayments depend on it. */
   function debtSheet(d) {
     d = d || {};
-    const locked = (d.payments || []).length > 0;
+    const locked = (d.payments || []).length > 0 || movesOf(d).length > 0;
     /* A new debt carried over from an entry or a bank message keeps that entry's account, even "none". */
     const defaultAcc = d.id || d.accountId !== undefined ? (d.accountId || '') : ((accounts().find(a => ['cash', 'debit', 'wallet'].includes(a.kind)) || {}).id || '');
     openSheet(d.id ? 'تعديل الدين' : 'دين جديد', `<form data-f="saveDebt" data-id="${esc(d.id || '')}" data-sms="${esc(d.smsId || '')}" data-from="${esc(d.fromTx || '')}">
@@ -2410,7 +2481,7 @@
       <div class="two"><label class="f">المبلغ<input name="amount" inputmode="decimal" value="${esc(inputAmount(d.amount))}" required></label><label class="f">التاريخ<input type="date" name="date" value="${esc(d.date || today())}" max="${today()}"></label></div>
       <label class="f">النوع<select name="dtype" data-add="debtType"><option value="">عادي</option><option value="qard" ${d.dtype === 'qard' ? 'selected' : ''}>قرض حسن</option>${(hh().debtTypes || []).concat(d.dtype && d.dtype !== 'qard' && !(hh().debtTypes || []).includes(d.dtype) ? [d.dtype] : []).map(t => `<option value="${esc(t)}" ${d.dtype === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="f">ميعاد السداد (اختياري، عشان نفكرك)<input type="date" name="due" value="${esc(d.due || '')}"></label>
-      <label class="f"><span data-acc-label></span><select name="accountId" data-add="account"><option value="">من غير حساب</option>${debtAccOpts(defaultAcc)}</select></label>
+      <label class="f"><span data-acc-label></span><select name="accountId" data-add="account" ${movesOf(d).length ? 'disabled' : ''}><option value="">من غير حساب</option>${debtAccOpts(defaultAcc)}</select></label>
       <p class="limit-msg" data-limit role="status"></p>
       <label class="f">ملاحظة<input name="note" value="${esc(d.note)}"></label>
       <button class="btn block">احفظ</button></form>`, root => {
@@ -2446,7 +2517,7 @@
   }
   /* Repay through the debt's own account; failing that, the account used most with this person; otherwise none. */
   const debtPayAccount = d => {
-    if (d.accountId && Store.get(d.accountId)) return d.accountId;
+    if (Store.get(placeOf(d))) return placeOf(d);
     if (d.fundId) return (accounts().find(a => ['cash', 'debit', 'wallet'].includes(a.kind)) || {}).id || '';
     return usualAccount(personDebts(personKey(d.person)));
   };
@@ -2498,20 +2569,20 @@
       <div class="debt-big">${money(rem)}</div>
       <div class="debt-sub">${rem ? (lent ? 'لسه ليا' : 'لسه عليا') : 'خالصين'} من ${money(d.amount)}${paid ? ` · اتسدد ${money(paid)}` : ''}</div>
       <div class="bartrack"><i style="width:${pct}%"></i></div>
-      ${compact ? '' : `<div class="debt-meta"><span>${esc(dateLabel(d.date))}</span><span>${esc(debtAccName(d.accountId))}</span></div>${d.note ? `<p class="debt-note">${raw(d.note)}</p>` : ''}`}
+      ${compact ? '' : `<div class="debt-meta"><span>${esc(dateLabel(d.date))}</span><span>${canMove(d) ? '' : d.accountId && lent ? `طلعت من ${raw(debtAccName(d.accountId))}` : placeHtml(d, d.accountId)}</span></div>${d.note ? `<p class="debt-note">${raw(d.note)}</p>` : ''}`}
     </section>`;
   }
 
   /* A debt's own page: summary, repayment form and repayment history. */
   function debtDetail(d) {
     const rem = debtRemaining(d);
-    const pays = [...(d.payments || [])].sort((a, b) => Store.createdOf(b) - Store.createdOf(a));
+    const log = [...(d.payments || []).map(p => ({ at: Store.createdOf(p), html: `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${money(p.amount)}</span><span class="s" style="display:block">${esc(dateLabel(p.date))} · ${p.settle ? (p.via ? `تسوية عن طريق ${esc(p.via)}` : 'تسوية') : esc(debtAccName(p.accountId))}${partOf(d, p)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delPay" data-id="${esc(d.id)}" data-p="${esc(p.id || p.date + ':' + p.amount)}" aria-label="احذف السداد ده">✕</button></div>` })), ...moveLog(d)].sort((a, b) => b.at - a.at);
     const canAmana = !d.fundId && !d.outingId && !(d.payments || []).some(p => p.settle || p.moveId);
     openSheet(d.person, `
       ${canAmana ? `<button class="to-amana" data-a="debtToAmana" data-id="${esc(d.id)}"><span>🔐</span><span class="grow">دي أمانة مش دين؟</span><b>حوّلها</b></button>` : ''}
-      ${debtSummary(d)}${shLine(d)}
+      ${debtSummary(d)}${placeRow(d)}${shLine(d)}
       ${rem > 0 ? debtPayForm(d, false) : '<div class="notice info" style="margin:0"><span>🎉</span><span class="grow">الدين ده اتسدد بالكامل.</span></div>'}
-      ${pays.length ? `<details class="log-fold"><summary>📜 السجل (${pays.length})</summary><div class="list flat">${pays.map(p => `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${money(p.amount)}</span><span class="s" style="display:block">${esc(dateLabel(p.date))} · ${p.settle ? (p.via ? `تسوية عن طريق ${esc(p.via)}` : 'تسوية') : esc(debtAccName(p.accountId))}${partOf(d, p)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delPay" data-id="${esc(d.id)}" data-p="${esc(p.id || p.date + ':' + p.amount)}" aria-label="احذف السداد ده">✕</button></div>`).join('')}</div></details>` : ''}
+      ${log.length ? `<details class="log-fold"><summary>📜 السجل (${log.length})</summary><div class="list flat">${log.map(x => x.html).join('')}</div></details>` : ''}
       <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-a="editDebtForm" data-id="${esc(d.id)}">تعديل</button><button class="btn danger" data-a="delDebt" data-id="${esc(d.id)}">احذف</button></div>
       `, root => attachDebtPay(root, d));
   }
@@ -2983,13 +3054,14 @@
       if (rec.txId) Store.del(rec.txId);
       rec.txId = null;
     }
-    return Store.put(rec);
+    return syncMoves(Store.put(rec));
   }
   /* Removes an outing's debt, or just lets go of it when repayments were already recorded on it. */
   function dropOutingDebt(d) {
     if (!d) return;
     if ((d.payments || []).length) { Store.put({ ...d, outingId: null }); return; }
     if (d.txId) Store.del(d.txId);
+    dropMoves(d);
     Store.del(d.id);
   }
   /**
@@ -3433,7 +3505,7 @@
   }
   /* ---------- the printable report (PDF through the phone's print screen) and a tidy Excel file ---------- */
   const TX_KIND = t => t.kind === 'expense' ? (t.commitmentId || t.source === 'commitment' ? 'التزام' : 'مصروف') : t.kind === 'income' ? (t.payoutOf ? 'قبض جمعية' : 'دخل')
-    : t.kind === 'transfer' ? 'تحويل' : t.kind === 'debt' ? (t.role === 'pay' ? 'سداد دين' : 'دين') : t.kind === 'amana' ? (t.role === 'return' ? 'رجوع أمانة' : 'أمانة') : t.kind;
+    : t.role === 'move' || (t.kind === 'transfer' && (t.amanaId || t.debtId)) ? (t.amanaId ? 'نقل أمانة' : 'نقل دين') : t.kind === 'transfer' ? 'تحويل' : t.kind === 'debt' ? (t.role === 'pay' ? 'سداد دين' : 'دين') : t.kind === 'amana' ? (t.role === 'return' ? 'رجوع أمانة' : 'أمانة') : t.kind;
   /* Money that went out (−) or came in (+) for one entry, as the report shows it. */
   const txSign = t => t.kind === 'expense' ? -1 : t.kind === 'income' ? 1 : t.kind === 'transfer' ? 0 : t.flow === 'in' ? 1 : -1;
   function reportData(scope) {
@@ -3447,7 +3519,7 @@
     /* Every account, hidden ones too: its balance, the amanat of others kept in it, what was set aside from it for savings, and what's really yours. */
     const accs = accounts().map(a => {
       const balance = accountBalance(a, tx, moves);
-      const held = sum(amanat().filter(x => amanaDir(x) === 'held' && x.accountId === a.id), x => amanaLeft(x));
+      const held = sum(amanat().filter(x => amanaDir(x) === 'held' && placeOf(x) === a.id), x => amanaLeft(x));
       return { name: a.name, kind: kindInfo(a.kind)[1], balance, held, own: balance - held, hidden: !!a.hideTotal, liab: isLiability(a.kind) };
     });
     const keys = [...new Set([...Store.all('debt').filter(d => !d.fundId && d.person).map(d => personKey(d.person)), ...amanat().map(a => personKey(a.person))])];
@@ -4015,8 +4087,8 @@
       /* A repayment spread over several opens as the one repayment it was. */
       const back = (t.kind === 'debt' || t.kind === 'amana') && payOfTx(t), whole = back && batchOf(Store.get(t.amanaId || t.debtId), payIdOf(back));
       if (whole && whole.parts.length > 1) return payBatchSheet(Store.get(t.amanaId || t.debtId), payIdOf(back));
-      if (t.kind === 'debt') { const loan = Store.get(t.debtId); if (loan) debtDetail(loan); return; }
-      if (t.kind === 'amana') { const am = Store.get(t.amanaId); if (am) amanaDetail(am); return; }
+      if (t.kind === 'debt' || t.debtId) { const loan = Store.get(t.debtId); if (loan) debtDetail(loan); return; }
+      if (t.kind === 'amana' || t.amanaId) { const am = Store.get(t.amanaId); if (am) amanaDetail(am); return; }
       txSheet(t);
     },
     async delTx(d) {
@@ -4350,7 +4422,7 @@
       if (!await confirmBox('تحذف السداد ده؟ المبلغ هيرجع للباقي، ورصيد الحساب هيترجع زي ما كان.' + warn, 'احذف', true)) return;
       if (p.txId) Store.del(p.txId);
       if (p.moveId) Store.del(p.moveId);
-      const next = Store.put({ ...loan, payments: loan.payments.filter(x => x !== p) });
+      const next = syncMoves(Store.put({ ...loan, payments: loan.payments.filter(x => x !== p) }));
       render();
       debtDetail(next);
     },
@@ -4361,12 +4433,14 @@
       const effect = {};
       [[loan.accountId, loan.txId || loan.moveId, loan.dir === 'lent' ? 'out' : 'in', loan.amount], ...(loan.payments || []).map(p => [p.accountId, p.txId || p.moveId, loan.dir === 'lent' ? 'in' : 'out', p.amount])]
         .forEach(([acc, linked, flow, amt]) => { if (acc && linked) effect[acc] = (effect[acc] || 0) + (flow === 'in' ? -amt : amt); });
+      movesOf(loan).filter(m => m.txId).forEach(m => { const n = moveAmount(loan, m); if (m.from) effect[m.from] = (effect[m.from] || 0) + n; if (m.to) effect[m.to] = (effect[m.to] || 0) - n; });
       const negative = Object.keys(effect).filter(id => Store.get(id) && balanceOf(id) + effect[id] < 0).map(id => Store.get(id).name);
       const warn = negative.length ? ` تحذير: رصيد ${negative.join('، ')} هيبقى بالسالب.` : '';
       if (!await confirmBox('تحذف الدين وكل سجل السداد بتاعه؟ رصيد الحسابات هيرجع زي ما كان قبلها.' + warn, 'احذف', true)) return;
       if (loan.txId) Store.del(loan.txId);
       if (loan.moveId) Store.del(loan.moveId);
       (loan.payments || []).forEach(p => { if (p.txId) Store.del(p.txId); if (p.moveId) Store.del(p.moveId); });
+      dropMoves(loan);
       /* A debt that came from an outing: the outing forgets it, so editing the outing later doesn't bring it back. */
       const out = loan.outingId && Store.get(loan.outingId);
       if (out && out.debts) {
@@ -4554,7 +4628,7 @@
       g.parts.forEach(x => {
         if (x.p.txId) Store.del(x.p.txId);
         const cur = Store.get(x.r.id), f = cur.type === 'debt' ? 'payments' : 'returns';
-        Store.put({ ...cur, [f]: paysOf(cur).filter(y => payIdOf(y) !== payIdOf(x.p)) });
+        syncMoves(Store.put({ ...cur, [f]: paysOf(cur).filter(y => payIdOf(y) !== payIdOf(x.p)) }));
       });
       closeSheet(); toast('اتلغى ✓'); render();
     },
@@ -4565,6 +4639,7 @@
       if (!a || !await confirmBox(`تحذف أمانة ${a.person} وكل حركاتها من الحساب؟`, 'احذف', true)) return;
       if (a.txId) Store.del(a.txId);
       (a.returns || []).forEach(r => { if (r.txId) Store.del(r.txId); });
+      dropMoves(a);
       Store.del(a.id); closeSheet(); toast('اتحذفت'); render();
     },
     delAmanaReturn(d) {
@@ -4572,7 +4647,7 @@
       if (!a) return;
       const r = (a.returns || []).find(x => x.id === d.r);
       if (r && r.txId) Store.del(r.txId);
-      const saved = Store.put({ ...a, returns: (a.returns || []).filter(x => x.id !== d.r) });
+      const saved = syncMoves(Store.put({ ...a, returns: (a.returns || []).filter(x => x.id !== d.r) }));
       amanaDetail(saved); render();
     },
     accAllIn() { accounts().filter(a => a.hideTotal).forEach(a => Store.put({ ...a, hideTotal: false })); render(); },
@@ -4752,6 +4827,26 @@
       });
       toast(`اتسجلت دين عليك ${moneyText(u.short)} ✓`, 3500);
       if (sheetOpen) closeSheet(); render();
+    },
+    /* The shortfall wasn't spent: the amana itself went to another account. */
+    amanaUsedMoved(d) {
+      const u = amanaUsed().find(x => x.acc.id === d.id);
+      if (!u) return render();
+      if (u.list.length === 1) return moveSheet(u.list[0], true);
+      openSheet('أنهي أمانة نقلتها؟', `<div class="list">${u.list.map(a => `<button class="item" data-a="moveHeld" data-fix="1" data-id="${esc(a.id)}"><span class="ico">🔐</span><span class="grow"><span class="t" style="display:block">${raw(a.person)}</span><span class="s" style="display:block">${esc(dateLabel(a.date))}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`).join('')}</div>`);
+    },
+    moveHeld(d) { const r = Store.get(d.id); if (r && canMove(r)) moveSheet(r, !!d.fix); },
+    async delMove(d) {
+      const r = Store.get(d.id), m = movesOf(r).slice(-1)[0];
+      if (!m || m.id !== d.m) return;
+      const neg = m.txId ? wouldGoNegative(m.txId, null) : [];
+      if (!await confirmBox(`تلغي النقل ده؟ هترجع في ${placeName(r, m.from)}.` + (neg.length ? ` تحذير: رصيد ${neg.join('، ')} هيبقى بالسالب.` : ''), 'الغيه', true)) return;
+      if (m.txId) Store.del(m.txId);
+      const next = { ...r, moves: movesOf(r).slice(0, -1) };
+      if (!next.moves.length) delete next.moves;
+      const saved = Store.put(next);
+      render();
+      if (saved.type === 'debt') debtDetail(saved); else amanaDetail(saved);
     },
     async amanaToDebt(d) {
       const a = Store.get(d.id);
@@ -5031,14 +5126,38 @@
       if (!amount) return toast('اكتب المبلغ');
       const back = sum((base && base.returns) || [], r => r.amount);
       if (amount < back) return toast(`رجّعت منها ${moneyText(back)} قبل كده، فالمبلغ مينفعش يقل عن كده`, 4000);
-      const accountId = base && (base.returns || []).length ? base.accountId : (v.accountId || null);
-      const dir = base && (base.returns || []).length ? amanaDir(base) : (v.dir === 'given' ? 'given' : 'held');
+      const locked = base && ((base.returns || []).length || movesOf(base).length);
+      if (movesOf(base).some(m => m.date < v.date)) return toast('اتنقلت من حساب لحساب قبل التاريخ ده. غيّر التاريخ.', 4000);
+      const accountId = locked ? base.accountId : (v.accountId || null);
+      const dir = locked ? amanaDir(base) : (v.dir === 'given' ? 'given' : 'held');
       if (dir === 'given' && accountId && !form.dataset.from) { const short = noFunds(accountId, amount, base && base.txId); if (short) return toast(short, 4000); }
       const rec = putAmana(base, { dir, person, amount, date: v.date || today(), accountId, note: String(v.note || '').trim() });
       if (form.dataset.from && Store.get(form.dataset.from)) Store.del(form.dataset.from);
       smsDone(form.dataset.sms, 'amana', rec.id);
       amanaPre = null;
       closeSheet(); toast(shSaved(person, dir === 'given' ? 'اتسجلت ✓ فلوسك عند ' + person : 'اتسجلت الأمانة ✓ ومش هتتحسب من فلوسك'), 3500); render();
+    },
+    /* The money of a debt or an amana goes from one of my accounts to another, and it's still owed to the same person. */
+    moveHeld(v, form) {
+      const r = Store.get(form.dataset.id);
+      if (!r || !canMove(r)) return closeSheet();
+      const from = placeOf(r), to = v.to || null, amount = leftOf(r), fix = !!v.fix;
+      if (to === from) return toast('هي هناك فعلاً');
+      const last = movesOf(r).slice(-1)[0];
+      if (!v.date || v.date > today()) return toast('التاريخ مينفعش يكون في المستقبل');
+      if (v.date < r.date || (last && v.date < last.date)) return toast('التاريخ ده قبل آخر حركة ليها', 3500);
+      const src = from && Store.get(from) ? from : null;
+      if (!fix && src) { const short = noFunds(src, amount); if (short) return toast(`${short}. لو نقلتها قبل كده علّم على «محسوبة هناك أصلًا»`, 5000); }
+      if (fix && to && r.type === 'amana') {
+        const free = balanceOf(to) - amanaHeld(new Set([to]));
+        if (free < amount) return toast(`اللي بتاعك في ${Store.get(to).name} ${moneyText(Math.max(0, free))} بس، يعني الأمانة مش كلها هناك`, 5000);
+      }
+      const link = { source: 'move', [r.type === 'debt' ? 'debtId' : 'amanaId']: r.id, amount, date: v.date, note: r.person };
+      const txId = fix || (!src && !to) ? null
+        : src && to ? Store.put({ type: 'tx', kind: 'transfer', ...link, accountId: src, toAccountId: to }).id
+        : Store.put({ type: 'tx', kind: r.type, role: 'move', ...link, flow: to ? 'in' : 'out', accountId: to || src }).id;
+      const saved = Store.put({ ...r, moves: [...movesOf(r), { id: Store.uid('mv'), date: v.date, from, to, fk: placeKind(from), tk: placeKind(to), paid: paysOf(r).map(payIdOf), txId }] });
+      closeSheet(); toast(`بقت في ${placeName(saved, to)} ✓`, 3000); render();
     },
     payNote(v, form) {
       const rec = Store.get(form.dataset.id), g = rec && batchOf(rec, form.dataset.p), note = String(v.note || '').trim();
@@ -5095,8 +5214,10 @@
       const amount = minorOf(v.amount);
       if (!amount) return toast('اكتب المبلغ');
       const base = form.dataset.id ? Store.get(form.dataset.id) : { id: Store.uid('debt'), type: 'debt', payments: [] };
-      const dir = base.payments.length ? base.dir : v.dir;
+      const moved = movesOf(base).length > 0;
+      const dir = base.payments.length || moved ? base.dir : v.dir;
       const date = v.date || today();
+      if (movesOf(base).some(m => m.date < date)) return toast('اتنقلت من حساب لحساب قبل التاريخ ده. غيّر التاريخ.', 4000);
       const paid = sum(base.payments, p => p.amount);
       if (amount < paid) return toast(`اتسدد منها ${moneyText(paid)}، فمينفعش تبقى أقل من كده`, 4000);
       if (date > today()) return toast('التاريخ مينفعش يكون في المستقبل');
@@ -5107,7 +5228,7 @@
       }
       const person = v.person.trim();
       if (v.due && v.due < date) return toast('ميعاد السداد لازم يكون بعد تاريخ الدين');
-      const rec = { ...base, dir, dtype: v.dtype || null, person, amount, date, due: v.due || null, note: v.note.trim(), accountId: v.accountId || null };
+      const rec = { ...base, dir, dtype: v.dtype || null, person, amount, date, due: v.due || null, note: v.note.trim(), accountId: (moved ? base.accountId : v.accountId) || null };
       const flow = dir === 'lent' ? 'out' : 'in';
       if (rec.accountId) {
         const t = (base.txId && Store.get(base.txId)) || { type: 'tx', kind: 'debt', role: 'open', debtId: rec.id, source: 'debt' };
@@ -5117,7 +5238,7 @@
         rec.txId = null;
       }
       rec.payments.forEach(p => { const t = p.txId && Store.get(p.txId); if (t && t.note !== person) Store.put({ ...t, note: person }); });
-      Store.put(rec);
+      syncMoves(Store.put(rec));
       /* Converted from an entry being edited: the entry goes, the debt takes its place. */
       if (form.dataset.from && Store.get(form.dataset.from)) Store.del(form.dataset.from);
       smsDone(form.dataset.sms, 'debt', rec.id);
@@ -5133,9 +5254,9 @@
       personDebts(key).forEach(x => Store.put({ ...x, person: name }));
       amanat().filter(a => personKey(a.person) === key).forEach(a => {
         Store.put({ ...a, person: name });
-        [a.txId, ...(a.returns || []).map(r => r.txId)].forEach(id => { const t = id && Store.get(id); if (t) Store.put({ ...t, note: name }); });
+        [a.txId, ...(a.returns || []).map(r => r.txId), ...movesOf(a).map(m => m.txId)].forEach(id => { const t = id && Store.get(id); if (t) Store.put({ ...t, note: name }); });
       });
-      Store.all('tx').filter(t => t.kind === 'debt' && personDebts(newKey).some(x => x.id === t.debtId) && t.note !== name).forEach(t => Store.put({ ...t, note: name }));
+      Store.all('tx').filter(t => t.debtId && personDebts(newKey).some(x => x.id === t.debtId) && t.note !== name).forEach(t => Store.put({ ...t, note: name }));
       closeSheet(() => { location.replace('#/person/' + encodeURIComponent(newKey)); });
       toast('اتغير ✓');
     },
@@ -5637,7 +5758,7 @@
   const payKey = p => p.id || p.date + ':' + p.amount;
   const COM_SHARED = ['name', 'kind', 'amount', 'share', 'turns', 'parts', 'turn', 'dueDay', 'freq', 'every', 'wdays', 'startDate', 'startMonth', 'fromMonth', 'fromDate', 'totalCount', 'prePaid'];
   const shareHost = {
-    /* Only this ever leaves: no account names, no balances, no other people's names. */
+    /* Only this and the kind of account (places, below) ever leave: no account names, no balances, no other people's names. */
     view(r) {
       const pays = list => (list || []).map(p => ({ id: payKey(p), date: p.date, amount: p.amount, s: p.settle || p.used ? 1 : 0 })).sort((a, b) => (a.id < b.id ? -1 : 1));
       if (r.type === 'debt') return { k: 'debt', dir: r.dir, amount: r.amount, date: r.date, due: r.due || null, dtype: r.dtype || null, note: r.note || '', pays: pays(r.payments) };
@@ -5652,6 +5773,14 @@
       if (v.k === 'commitment') return { ...v, pays: v.pays.map(p => ({ ...p, who: p.who === 'me' ? 'them' : 'me' })) };
       return { ...v, dir: { lent: 'borrowed', borrowed: 'lent', given: 'held', held: 'given' }[v.dir] };
     },
+    /* Where what I hold for this friend is, by the kind of account only, with its moves. */
+    places(f, agreed) {
+      const out = {};
+      [...Store.all('debt'), ...amanat()].filter(r => r.sh && r.sh.startsWith(f.link + ':') && isHolder(r) && !r.fundId && agreed(r.sh) && (leftOf(r) > 0 || movesOf(r).length)).forEach(r => {
+        out[r.sh.slice(37)] = { at: placeKind(placeOf(r)), mv: movesOf(r).slice(-20).map(m => ({ i: m.id, f: m.fk, t: m.tk, d: m.date })) };
+      });
+      return out;
+    },
     linkOf(r) {
       if (r.type === 'commitment') return r.with ? shareE.friends().find(f => f.link === r.with) || null : null;
       return r.fundId ? null : friendByKey(personKey(r.person));
@@ -5660,8 +5789,9 @@
     /* The same debt already written on both phones: mine takes the shared one's place, keeping its account and money moves. */
     adopt(key, rec, v) {
       const left = [...(rec.type === 'debt' ? rec.payments : rec.returns) || []];
-      const list = [];
-      v.pays.forEach(p => { const i = left.findIndex(x => x.amount === p.amount); if (i >= 0) list.push({ ...left.splice(i, 1)[0], id: p.id, date: p.date }); });
+      const list = [], ids = new Map();
+      v.pays.forEach(p => { const i = left.findIndex(x => x.amount === p.amount); if (i >= 0) { const old = left.splice(i, 1)[0]; ids.set(payIdOf(old), p.id); list.push({ ...old, id: p.id, date: p.date }); } });
+      if (movesOf(rec).length) rec = { ...rec, moves: rec.moves.map(m => ({ ...m, paid: (m.paid || []).map(x => ids.get(x) || x) })) };
       /* Payments only I had stay for a moment: approving then takes the shared version, which removes them properly. */
       return Store.put({ ...rec, sh: key, [rec.type === 'debt' ? 'payments' : 'returns']: [...list, ...left] });
     },
@@ -5694,6 +5824,8 @@
         const txId = accountId ? Store.put({ type: 'tx', ...link, flow: mine ? 'in' : 'out', amount: p.amount, accountId, date: p.date, note: person }).id : null;
         return { id: p.id, date: p.date, amount: p.amount, accountId, txId, ...(p.s ? { settle: true } : {}) };
       });
+      /* The side that holds the money changed: where it was no longer says anything. */
+      if (mine && movesOf(base).length) { dropMoves(base); delete base.moves; }
       const fields = { dir: v.dir, person, amount: v.amount, date: v.date, note: v.note, accountId: base.accountId || null, sh: key };
       if (isD) putDebt(base, { ...fields, due: v.due, dtype: v.dtype, payments: list });
       else putAmana(base, { ...fields, returns: list });
@@ -5701,6 +5833,7 @@
     news(rows) {
       const say = { ask: w => `🤝 @${w} عمل تعديل مستني موافقتك`, yes: w => `✓ @${w} وافق على تعديلك`, no: w => `✕ @${w} ما وافقش على التعديل`, 'link-on': w => `🔗 @${w} وافق على الربط`, 'link-wait': w => `👋 @${w} عايز يتربط بيك` };
       const r = rows[rows.length - 1];
+      if (r.what === 'move') { if (document.visibilityState === 'visible') toast(`🔁 @${r.who} نقل فلوسك ${moveWords(r.mv)}`, 4500); return; }
       if (document.visibilityState === 'visible' && say[r.what]) toast(say[r.what](r.who), 4000);
     },
     changed() { afterRemote(); },
@@ -5714,7 +5847,7 @@
     }
   };
   function dropShared(rec) {
-    if (rec.type !== 'commitment') [rec, ...(rec.payments || rec.returns || [])].forEach(p => { if (p.txId) Store.del(p.txId); });
+    if (rec.type !== 'commitment') [rec, ...(rec.payments || rec.returns || []), ...movesOf(rec)].forEach(p => { if (p.txId) Store.del(p.txId); });
     Store.del(rec.id);
   }
   const SH_TAG = { wait: ['warn', '⏳ لسه ما وافقش'], no: ['bad', '✕ ما وافقش'], ask: ['warn', '❗ مستني موافقتك'], ok: ['', '🔗 مشترك'] };
@@ -5834,7 +5967,7 @@
       ${reqId ? `<p style="margin:0"><b><bdi dir="ltr">@${esc(username)}</bdi></b> عايز يربط الديون والأمانات والالتزامات معاك. وافق لو تعرفه.</p>`
         : `<label class="f">اسم المستخدم بتاعه<span class="sh-user" dir="ltr"><span>@</span><input name="username" value="${esc(username || '')}" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ahmed.ali"></span></label>`}
       <label class="f">اسمه عندك<input name="name" value="${esc(name || '')}" required autocomplete="off" placeholder="زي ما مسجله في الديون"></label>${nameChips(names, 'name')}
-      <p class="muted small" style="margin:0">هيشوف المبلغ والتاريخ والملاحظة والسداد بتاع اللي بينكم بس. مش هيشوف حساباتك ولا أي حاجة تانية. والديون والأمانات المفتوحة باسمه هتروحله يوافق عليها.</p>
+      <p class="muted small" style="margin:0">هيشوف المبلغ والتاريخ والملاحظة والسداد بتاع اللي بينكم، ونوع الحساب اللي فلوسه فيه (كاش أو بنك). مش هيشوف اسم الحساب ولا رصيده ولا أي حاجة تانية. والديون والأمانات المفتوحة باسمه هتروحله يوافق عليها.</p>
       <button class="btn block">${reqId ? '✓ موافق' : 'ابعت طلب ربط'}</button>${reqId ? `<button type="button" class="btn danger block" data-a="shareReqNo" data-id="${esc(reqId)}">✕ ارفض</button>` : ''}</form>`, root => attachNameFilter(root.querySelector('form'), 'name'));
   }
   /* Open items with this person from before linking, not shared yet. */

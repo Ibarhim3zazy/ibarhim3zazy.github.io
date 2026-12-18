@@ -5,6 +5,7 @@
    - Nothing here hooks into the app's forms: after each sync every shared record is compared with what was agreed,
      and any difference (edit, payment, return, delete) becomes one proposal. So no way of editing is ever missed.
    - Content is encrypted with a key only the two people can make (ECDH between their two keys); the server can't read it.
+   - Where the holder keeps the money (the kind of account only) travels beside the items, one list per side: nothing to approve.
    decide() is pure and tested in Node. */
 (function (root) {
   const { same, merge3 } = root.Sync;
@@ -76,7 +77,7 @@
              linkOf(rec) → the friend a record belongs to, apply(key, view, rec, ctx), news(rows), changed() } */
   function Engine(opts) {
     const S = opts.store, sync = opts.sync, host = opts.host;
-    const st = () => { const x = sync.shareState(); x.items = x.items || {}; x.links = x.links || []; return x; };
+    const st = () => { const x = sync.shareState(); x.items = x.items || {}; x.links = x.links || []; x.places = x.places || {}; return x; };
     const me = () => S.get('friend_me');
     const friends = () => S.all('friend').filter(f => f.id !== 'friend_me');
     const ready = () => sync.signedIn() && !!me();
@@ -107,8 +108,37 @@
       return it;
     }
 
+    /* Each side's list of places has its own fixed address under the link, and its own encryption label, so an
+       older version of the app can't open it and leaves it alone. */
+    const sidCache = new Map();
+    async function placesSid(pub) { if (!sidCache.has(pub)) sidCache.set(pub, (await sha('places/' + pub)).slice(0, 32)); return sidCache.get(pub); }
+    async function placesSide(f, sid) { return !live(f) ? '' : sid === await placesSid(me().pub) ? 'me' : sid === await placesSid(f.pub) ? 'them' : ''; }
+    async function takePlaces(f, row, side) {
+      const s = st(), key = row.link + ':' + row.sid, p = s.places[row.link] = s.places[row.link] || {}, was = p[side];
+      let v = {};
+      try { const x = await unlock(await keyFor(f), key + '/places', row.prop); if (x.by === (side === 'me' ? me().pub : f.pub) && x.v) v = x.v; } catch (e) { }
+      delete s.items[key];
+      p[side] = { seq: row.seq, v };
+      if (side === 'me' || !was || was.seq === row.seq) return null;
+      for (const sid of Object.keys(v)) {
+        const had = new Set((((was.v || {})[sid] || {}).mv || []).map(m => m.i)), mv = (v[sid].mv || []).filter(m => !had.has(m.i)).pop();
+        if (mv) return { what: 'move', who: f.username, mv };
+      }
+      return null;
+    }
+    async function sendPlaces(f) {
+      const s = st(), mine = (s.places[f.link] || {}).me;
+      const v = host.places(f, key => { const i = s.items[key]; return !!i && !gone(i.S); });
+      if (same(v, (mine && mine.v) || {})) return;
+      const sid = await placesSid(me().pub), key = f.link + ':' + sid;
+      const res = await sync.rpc('daftari_share_put', { link_id: f.link, item: sid, base: mine ? mine.seq : 0, blob: await lock(await keyFor(f), key + '/places', { by: me().pub, v }) });
+      if (res && res.row) await takePlaces(f, res.row, 'me');
+    }
+
     async function pull() {
       const s = st(), news = [];
+      /* Before 5.16 the other side's places were skipped: read everything once more. */
+      if (!s.pv) { s.cursor = 0; s.pv = 1; }
       for (let g = 0; g < 50; g++) {
         const res = await sync.rpc('daftari_share_pull', { since: s.cursor || 0 });
         s.links = res.links || [];
@@ -125,6 +155,8 @@
         const late = s.links.some(l => l.state === 'on' && !friendOf(l.id));
         for (const row of res.rows || []) {
           if (late && !friendOf(row.link)) return news;
+          const side = await placesSide(friendOf(row.link), row.sid);
+          if (side) { const n = await takePlaces(friendOf(row.link), row, side); if (n) news.push(n); s.cursor = Math.max(s.cursor || 0, row.seq); continue; }
           const was = s.items[row.link + ':' + row.sid], it = await takeRow(row);
           if (it && !it.actMine && it.act !== 'back' && (!was || was.seq !== it.seq)) news.push({ what: it.act, who: friendOf(row.link).username, key: it.key });
           s.cursor = Math.max(s.cursor || 0, row.seq);
@@ -160,6 +192,7 @@
         S.put({ ...r, sh: await addressFor(f, r) });
       }
       Object.keys(s.items).forEach(k => { if (!on.has(parts(k).link)) delete s.items[k]; });
+      Object.keys(s.places).forEach(k => { if (!on.has(k)) delete s.places[k]; });
     }
     /* Made from the record's id, so two of my devices give the same record the same address. */
     const addressFor = async (f, r) => f.link + ':' + (await sha(f.link + '/' + r.id)).slice(0, 32);
@@ -184,7 +217,7 @@
     let busy = null, queued = false;
     async function cycle() {
       const s = st();
-      const look = () => s.links.map(l => l.id + l.seq + l.state).join() + Object.values(s.items).map(i => i.key + i.seq + i.state).join();
+      const look = () => s.links.map(l => l.id + l.seq + l.state).join() + Object.values(s.items).map(i => i.key + i.seq + i.state).join() + Object.values(s.places).map(p => (p.them || {}).seq).join();
       const before = look(), knew = new Set(s.links.map(l => l.id));
       const news = await pull();
       s.links.filter(l => l.state === 'wait' && !l.mine && !knew.has(l.id)).forEach(l => news.push({ what: 'link-wait', who: l.username }));
@@ -196,6 +229,7 @@
       const map = localMap();
       map.forEach((r, key) => { if (!s.items[key]) s.items[key] = { key, B: undefined, S: null, P: null, state: '', seq: 0 }; });
       for (const key of Object.keys(s.items)) { if (s.items[key] && await settle(s.items[key], map)) did = true; }
+      for (const f of friends().filter(live)) await sendPlaces(f);
       sync.saveState();
       if (news.length) host.news(news);
       if (did || look() !== before) host.changed();
@@ -220,7 +254,7 @@
       const res = await sync.rpc('daftari_set_me', { name: username, key: m.pub });
       S.put({ ...m, username: res.username });
       const s = st(); s.username = res.username; s.mePub = m.pub; s.lost = false;
-      if (fresh) { s.cursor = 0; s.items = {}; }
+      if (fresh) { s.cursor = 0; s.items = {}; s.places = {}; }
       sync.saveState();
       return res.username;
     }
@@ -302,6 +336,12 @@
         if (it.state === 'no' && it.mine) return eq(it.P, host.view(rec)) ? 'no' : 'wait';
         /* Edited a second ago and not sent yet: already not what was agreed. */
         return it.S && eq(it.S, host.view(rec)) ? 'ok' : 'wait';
+      },
+      /* Where the other side keeps it: { at: kind, mv: [{ f, t, d }] }, or null when they haven't said. */
+      placeOf(rec) {
+        if (!rec || !rec.sh || rec.sh === 'off' || !ready()) return null;
+        const k = parts(rec.sh), p = (st().places[k.link] || {}).them;
+        return (p && p.v && p.v[k.sid]) || null;
       },
       item: key => st().items[key] || null,
       local: key => localMap().get(key) || null
