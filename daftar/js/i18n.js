@@ -2043,7 +2043,17 @@
     "نزّل العربي": "Download Arabic",
     "النت ضعيف دلوقتي. دوس على المايك تاني.": "The internet is weak right now. Tap the mic again.",
     "اختار العربي ونزّله. بعد ما يخلص المايك هيشتغل من غير نت.": "Choose Arabic and download it. Once it's done, the mic works offline.",
-    "من «التعرّف على الكلام» اختار جوجل، وبعدين اللغات ← العربي ← نزّله أوفلاين.": "In «Speech recognition» choose Google, then Languages → Arabic → download offline."
+    "من «التعرّف على الكلام» اختار جوجل، وبعدين اللغات ← العربي ← نزّله أوفلاين.": "In «Speech recognition» choose Google, then Languages → Arabic → download offline.",
+    "مستنية موافقتك": "Waiting for your approval",
+    "مش شايف الأمانات اللي اتسجلت قبل الربط": "can't see the amanat recorded before linking",
+    "مش شايف الديون اللي اتسجلت قبل الربط": "can't see the debts recorded before linking",
+    "ابعتهاله": "Send them",
+    "ولا أي حاجة تانية. والديون والأمانات المفتوحة باسمه هتروحله يوافق عليها.": "or anything else. Open debts and amanat under their name are sent for their approval.",
+    "مفيش عندك ديون ولا أمانات باسم": "You have no debts or amanat under the name",
+    "فمفيش حاجة هتوصله. لو مسجله باسم تاني اكتبه هنا": "so nothing will reach them. If you recorded them under another name, type it here",
+    "اربطه بالاسم ده": "Link under this name",
+    "مفيش حاجة باسمه عندك": "Nothing under their name",
+    "تمام ✓ اللي مفتوح بينكم هيروحله يوافق عليه": "Done ✓ What's open between you goes to them for approval"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

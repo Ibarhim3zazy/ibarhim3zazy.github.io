@@ -1137,9 +1137,10 @@
     const tabs = `<div class="segs" role="radiogroup" aria-label="الأمانات" style="margin-bottom:12px">${[['all', 'الكل'], ['held', `عندي لناس${nHeld ? ` (${nHeld})` : ''}`], ['given', `ليا عند ناس${nGiven ? ` (${nGiven})` : ''}`]].map(([k, t]) => `<label><input type="radio" name="amanaTab" value="${k}" data-c="setAmanaFilter" ${show === k ? 'checked' : ''}>${t}</label>`).join('')}</div>`;
     const stat = (k, tone) => `<div class="stat"><div class="muted small">${k === 'held' ? '🔐 عندي لناس' : '📤 ليا عند ناس'}</div><div class="v ${tone}">${money(k === 'held' ? held : given)}</div><div class="muted xs">${k === 'held' ? 'ملكهم، مش محسوبة معاك' : 'فلوسك، بس مش معاك'}</div></div>`;
     const head = show === 'all' ? `<div class="stat2">${stat('given', 'good')}${stat('held', 'bad')}</div>` : stat(show, show === 'held' ? 'bad' : 'good');
+    const shared = shareOnPage('amana');
     return `${topbar('الأمانات', true, `<button class="iconbtn" data-a="newAmana" aria-label="أمانة جديدة">${svg('plus')}</button>`)}
-      ${tabs}${head}
-      ${active.length ? `<div class="section list">${active.map(row).join('')}</div>` : `<div class="section card empty"><b>مفيش أمانات${show === 'held' ? ' عندك' : show === 'given' ? ' ليك عند حد' : ''}</b>لو حد ساب معاك فلوس، أو انت سبت فلوسك مع حد، دوس ＋ وسجّلها.</div>`}
+      ${tabs}${head}${shared}
+      ${active.length ? `<div class="section list">${active.map(row).join('')}</div>` : shared ? '' : `<div class="section card empty"><b>مفيش أمانات${show === 'held' ? ' عندك' : show === 'given' ? ' ليك عند حد' : ''}</b>لو حد ساب معاك فلوس، أو انت سبت فلوسك مع حد، دوس ＋ وسجّلها.</div>`}
       ${show === 'all' && doneGroups.length ? `<details class="section more-opts" data-keep="amana-done" ${S.open && S.open.has('amana-done') ? 'open' : ''}><summary>اترجعت كلها (${doneGroups.length})</summary><div class="list">${doneGroups.map(row).join('')}</div></details>` : ''}`;
   };
   function amanaSheet(a) {
@@ -1335,9 +1336,10 @@
     const settled = show === 'all' ? people.filter(p => !p.mine && !p.theirs) : [];
     const funds = show === 'mine' ? [] : fromFunds;
     const empty = show === 'mine' ? 'مفيش حد عليه فلوس ليك' : show === 'theirs' ? 'مش عليك فلوس لحد' : 'دوس ＋ وسجّل اللي ليك واللي عليك عشان ما يضيعش';
+    const shared = shareOnPage('debt');
     return `${topbar('الديون', true, `<div class="row" style="gap:8px">${people.length ? `<button class="iconbtn" data-a="settleAny" aria-label="تسوية بين شخصين">⚖️</button>` : ''}<button class="iconbtn" data-a="newDebt" aria-label="دين جديد">${svg('plus')}</button></div>`)}
-      ${tabs}${head}
-      ${active.length ? `<div class="section list">${active.map(row).join('')}</div>` : (funds.length ? '' : `<div class="section card empty"><b>مفيش ديون هنا</b>${empty}</div>`)}
+      ${tabs}${head}${shared}
+      ${active.length ? `<div class="section list">${active.map(row).join('')}</div>` : (funds.length || shared ? '' : `<div class="section card empty"><b>مفيش ديون هنا</b>${empty}</div>`)}
       ${funds.length ? `<div class="section"><div class="section-head"><h2>عليا لصناديق التحويش</h2></div><div class="list">${[...new Set(funds.map(d => d.fundId))].map(fid => { const ds = funds.filter(d => d.fundId === fid), f = Store.get(fid), n = ds.length, last = ds.map(d => d.date).sort().pop(); return `<button class="item" data-a="fundDebts" data-id="${esc(fid)}"><span class="ico">${esc((f && f.emoji) || '🏦')}</span><span class="grow"><span class="t" style="display:block">${esc(f ? f.name : ds[0].person)}</span><span class="s" style="display:block">${n > 1 ? `${n === 2 ? 'مرتين' : `${n} مرات`} · ` : ''}${esc(dateLabel(last))}</span></span><span class="amt">${money(sum(ds, d => debtRemaining(d)))}</span></button>`; }).join('')}</div></div>` : ''}
       ${settled.length ? `<details class="section more-opts" data-keep="debts-done" ${S.open && S.open.has('debts-done') ? 'open' : ''}><summary>خالصين (${settled.length})</summary><div class="list">${settled.map(p => personRow(p.key, p.name, netTag(0, 0), p.last)).join('')}</div></details>` : ''}`;
   };
@@ -1749,7 +1751,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.13</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px">اظبطها · إصدار 5.14</p>`;
   };
 
   V.outings = () => {
@@ -5598,6 +5600,7 @@
       if (r.type === 'commitment') return r.with ? shareE.friends().find(f => f.link === r.with) || null : null;
       return r.fundId ? null : friendByKey(personKey(r.person));
     },
+    isOpen: r => (r.type === 'debt' ? debtRemaining(r) : r.type === 'amana' ? amanaLeft(r) : 1) > 0,
     /* The same debt already written on both phones: mine takes the shared one's place, keeping its account and money moves. */
     adopt(key, rec, v) {
       const left = [...(rec.type === 'debt' ? rec.payments : rec.returns) || []];
@@ -5711,7 +5714,7 @@
     const v = it.P, f = shareE.friendOf(it.key);
     if (it.S || v.deleted || v.k === 'commitment') return [];
     const amts = list => (list || []).map(p => p.amount).sort((a, b) => a - b).join();
-    return Store.all(v.k).filter(r => !r.fundId && (!r.sh || r.sh === 'off') && personKey(r.person) === personKey(f.name) && (v.k === 'debt' ? r.dir : amanaDir(r)) === v.dir)
+    return Store.all(v.k).filter(r => !r.fundId && (!r.sh || r.sh === 'off' || (r.sh !== it.key && !(shareE.item(r.sh) || {}).S)) && personKey(r.person) === personKey(f.name) && (v.k === 'debt' ? r.dir : amanaDir(r)) === v.dir)
       .map(r => ({ r, exact: r.amount === v.amount && amts(r.payments || r.returns) === amts(v.pays) })).sort((a, b) => b.exact - a.exact);
   }
   function shareSheet(key) {
@@ -5759,7 +5762,7 @@
       ${req.length ? `<div class="section"><div class="section-head"><h2>عايزين يتربطوا بيك</h2></div><div class="list">${req.map(l => `<div class="item"><span class="ico">👋</span><span class="grow"><span class="t" style="display:block"><bdi dir="ltr">@${esc(l.username)}</bdi></span></span><button class="btn sm" data-a="shareReq" data-id="${esc(l.id)}">رد عليه</button></div>`).join('')}</div></div>` : ''}
       ${wait.length ? `<div class="section"><div class="section-head"><h2>محتاج موافقتك (${wait.length})</h2>${wait.length > 1 ? '<button class="linkbtn" data-a="shareYesAll">وافق على الكل</button>' : ''}</div><div class="list">${wait.map(it => row(it, 'shareOpen', '❗')).join('')}</div></div>` : ''}
       ${no.length ? `<div class="section"><div class="section-head"><h2>ما وافقوش عليه</h2></div><div class="list">${no.map(it => row(it, 'shareRefused', '✕')).join('')}</div></div>` : ''}
-      ${ppl.length ? `<div class="section"><div class="section-head"><h2>الناس</h2></div><div class="list">${ppl.map(f => `<button class="item" data-a="shareFriend" data-id="${esc(f.link)}"><span class="avatar" style="width:40px;height:40px;font-size:16px;margin:0" aria-hidden="true">${esc(String(f.name).trim().charAt(0))}</span><span class="grow"><span class="t" style="display:block">${raw(f.name)}</span><span class="s" style="display:block"><bdi dir="ltr">@${esc(f.username)}</bdi> ${stT(f)}</span></span><span class="chev" aria-hidden="true">‹</span></button>`).join('')}</div></div>`
+      ${ppl.length ? `<div class="section"><div class="section-head"><h2>الناس</h2></div><div class="list">${ppl.map(f => `<button class="item" data-a="shareFriend" data-id="${esc(f.link)}"><span class="avatar" style="width:40px;height:40px;font-size:16px;margin:0" aria-hidden="true">${esc(String(f.name).trim().charAt(0))}</span><span class="grow"><span class="t" style="display:block">${raw(f.name)}</span><span class="s" style="display:block"><bdi dir="ltr">@${esc(f.username)}</bdi> ${nameless(f) ? '<span class="tag warn">مفيش حاجة باسمه عندك</span>' : stT(f)}</span></span><span class="chev" aria-hidden="true">‹</span></button>`).join('')}</div></div>`
         : `<div class="section card empty"><b>لسه مش مربوط بحد</b>خد اسم المستخدم من صاحبك واربطه، وكل دين بينكم يبقى متفق عليه من الاتنين.<br><button class="btn" data-a="shareAdd">＋ اربط حد</button></div>`}`;
   };
   /* Whoever already holds this name; a stopped or refused link gives the name up. */
@@ -5775,20 +5778,32 @@
       ${reqId ? `<p style="margin:0"><b><bdi dir="ltr">@${esc(username)}</bdi></b> عايز يربط الديون والأمانات والالتزامات معاك. وافق لو تعرفه.</p>`
         : `<label class="f">اسم المستخدم بتاعه<span class="sh-user" dir="ltr"><span>@</span><input name="username" value="${esc(username || '')}" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ahmed.ali"></span></label>`}
       <label class="f">اسمه عندك<input name="name" value="${esc(name || '')}" required autocomplete="off" placeholder="زي ما مسجله في الديون"></label>${nameChips(names, 'name')}
-      <p class="muted small" style="margin:0">هيشوف المبلغ والتاريخ والملاحظة والسداد بتاع اللي بينكم بس. مش هيشوف حساباتك ولا أي حاجة تانية.</p>
+      <p class="muted small" style="margin:0">هيشوف المبلغ والتاريخ والملاحظة والسداد بتاع اللي بينكم بس. مش هيشوف حساباتك ولا أي حاجة تانية. والديون والأمانات المفتوحة باسمه هتروحله يوافق عليها.</p>
       <button class="btn block">${reqId ? '✓ موافق' : 'ابعت طلب ربط'}</button>${reqId ? `<button type="button" class="btn danger block" data-a="shareReqNo" data-id="${esc(reqId)}">✕ ارفض</button>` : ''}</form>`, root => attachNameFilter(root.querySelector('form'), 'name'));
   }
   /* Open items with this person from before linking, not shared yet. */
   const shareable = f => [...Store.all('debt').filter(d => !d.fundId && debtRemaining(d) > 0), ...amanat().filter(a => amanaLeft(a) > 0)].filter(r => (!r.sh || r.sh === 'off') && personKey(r.person) === personKey(f.name));
   function shareFriendSheet(f) {
     const live = shareE.live(f), open = live ? shareable(f) : [];
+    const lost = nameless(f);
     openSheet(f.name, `<div class="stack"><p style="margin:0"><bdi dir="ltr">@${esc(f.username)}</bdi> ${live ? '<span class="tag good">🔗 مربوط</span>' : ''}</p>
+      ${lost ? `<form data-f="shareFriendName" data-id="${esc(f.link)}" class="stack"><div class="notice" style="margin:0"><span>⚠️</span><span class="grow">مفيش عندك ديون ولا أمانات باسم «${raw(f.name)}»، فمفيش حاجة هتوصله. لو مسجله باسم تاني اكتبه هنا:</span></div><label class="f">اسمه عندك<input name="name" required autocomplete="off" placeholder="زي ما مسجله في الديون"></label>${nameChips(allNames().filter(n => !friendByKey(personKey(n))), 'name')}<button class="btn block">اربطه بالاسم ده</button></form>` : ''}
       ${live ? '<p class="muted small" style="margin:0">أي دين أو أمانة جديدة معاه بتروحله لوحدها يوافق عليها. والالتزام بتختار «مشترك مع» وانت بتسجله.</p>' : shareE.linkState(f) === 'wait' ? '<p class="muted small" style="margin:0">طلبك وصله. أول ما يوافق هتبدأوا.</p>' : ''}
       ${open.length ? `<button class="btn block" data-a="shareSendOpen" data-id="${esc(f.link)}">ابعتله اللي مفتوح بينكم (${open.length})</button>` : ''}
       ${shareE.linkState(f) === 'off' ? `<button class="btn block" data-a="shareAdd" data-name="${esc(f.name)}" data-user="${esc(f.username)}">اربطه تاني</button>` : ''}
       ${personState(personKey(f.name)) ? `<button class="btn ghost block" data-a="sharePerson" data-key="${esc(personKey(f.name))}">افتح صفحته</button>` : ''}
-      <button class="btn danger block" data-a="shareUnlink" data-id="${esc(f.link)}">${live ? 'فك الربط' : 'شيله من هنا'}</button></div>`);
+      <button class="btn danger block" data-a="shareUnlink" data-id="${esc(f.link)}">${live ? 'فك الربط' : 'شيله من هنا'}</button></div>`, root => { const n = root.querySelector('form[data-f="shareFriendName"]'); if (n) attachNameFilter(n, 'name'); });
   }
+  /* On the debts and amanat pages: what the other side sent and waits for my answer, and what of mine they never got. */
+  function shareOnPage(type) {
+    if (!shareE || !shareE.ready()) return '';
+    const wait = shareE.waiting().filter(it => ((it.P.deleted ? it.S : it.P) || {}).k === type);
+    const rows = wait.map(it => { const v = it.P.deleted ? it.S : it.P; return `<button class="item" data-a="shareOpen" data-key="${esc(it.key)}"><span class="ico">❗</span><span class="grow"><span class="t" style="display:block">${raw(shareE.friendOf(it.key).name)} <span class="tag ${SH_DIR[v.dir][0]}">${SH_DIR[v.dir][1]}</span></span><span class="s" style="display:block">${shareTitle(it)}</span></span><span class="chev" aria-hidden="true">‹</span></button>`; });
+    const unsent = liveFriends().map(f => ({ f, n: shareable(f).filter(r => r.type === type && r.sh !== 'off').length })).filter(x => x.n);
+    return `${wait.length ? `<div class="section"><div class="section-head"><h2>مستنية موافقتك (${wait.length})</h2></div><div class="list">${rows.join('')}</div></div>` : ''}${unsent.map(({ f, n }) => `<div class="notice info"><span>🔗</span><span class="grow">${raw(f.name)} مش شايف ${type === 'amana' ? 'الأمانات' : 'الديون'} اللي اتسجلت قبل الربط (${n}). <button data-a="shareSendOpen" data-id="${esc(f.link)}">ابعتهاله</button></span></div>`).join('')}`;
+  }
+  /* Linked under a name that nothing is recorded under: the two never meet, so it's said. */
+  const nameless = f => shareE.live(f) && !personState(personKey(f.name)) && allNames().length > 0;
   const shareAct = async (fn, done) => { try { await fn(); } catch (e) { return shareErr(e); } closeSheet(); if (done) toast(done, 3500); render(); syncE.schedule(300); };
   Object.assign(A, {
     shareOpen: d => shareSheet(d.key),
@@ -5856,6 +5871,13 @@
       try { await shareE.ask(v.username, v.name.trim()); } catch (e) { return shareErr(e); }
       closeSheet(); toast('طلب الربط اتبعت ✓ مستنيين موافقته', 3500); render(); syncE.schedule(300);
     },
+    shareFriendName(v, form) {
+      const f = shareE.friends().find(x => x.link === form.dataset.id), name = v.name.trim(), other = linkedAs(name);
+      if (!f || !name) return;
+      if (other && other.id !== f.id) return toast(`${other.name} مربوط بـ @${other.username} فعلاً. اكتب اسم تاني`, 4000);
+      Store.put({ ...f, name, old: true });
+      closeSheet(); toast('تمام ✓ اللي مفتوح بينكم هيروحله يوافق عليه', 3500); render(); syncE.schedule(200);
+    },
     async shareAccept(v, form) {
       const other = linkedAs(v.name);
       if (other) return toast(`${other.name} مربوط بـ @${other.username} فعلاً. اكتب اسم تاني`, 4000);
@@ -5864,7 +5886,7 @@
       closeSheet(); render(); syncE.schedule(200);
       const f = shareE.friends().find(x => x.link === l.id);
       toast('✓ اتربطتوا', 3000);
-      if (f && shareable(f).length) setTimeout(() => { if (!sheetOpen) shareFriendSheet(f); }, 600);
+      if (f && nameless(f)) setTimeout(() => { if (!sheetOpen) shareFriendSheet(f); }, 600);
     },
     async shareYes(v, form) {
       const it = shareE.item(form.dataset.key);

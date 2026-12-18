@@ -154,8 +154,9 @@
         if (r.sh) { if (!on.has(parts(r.sh).link)) { const x = { ...r }; delete x.sh; S.put(x); } continue; }
         const f = host.linkOf(r);
         if (!f || !live(f) || !f.since) continue;
-        /* Only what's recorded after linking goes by itself; older ones go when the user sends them. */
-        if (t !== 'commitment' && S.createdOf(r) < f.since) continue;
+        /* What was still open between them when they linked goes too (the link form says so); closed ones stay here.
+           Links from before this was said (no f.old) wait until the user sends the older ones. */
+        if (t !== 'commitment' && S.createdOf(r) < f.since && !(f.old && host.isOpen(r))) continue;
         S.put({ ...r, sh: await addressFor(f, r) });
       }
       Object.keys(s.items).forEach(k => { if (!on.has(parts(k).link)) delete s.items[k]; });
@@ -228,7 +229,7 @@
       const l = await sync.rpc('daftari_link_ask', { name: username.trim().toLowerCase().replace(/^@/, '') });
       keep(l);
       if (l.state === 'wait' && !l.mine) return answerLink(l.id, true, name);
-      S.put({ ...(friendOf(l.id) || { id: 'friend_' + l.id, type: 'friend' }), link: l.id, username: l.username, pub: l.pub, name });
+      S.put({ ...(friendOf(l.id) || { id: 'friend_' + l.id, type: 'friend' }), link: l.id, username: l.username, pub: l.pub, name, old: true });
       sync.saveState();
       return l;
     }
@@ -238,7 +239,7 @@
       const cur = linkRow(id);
       const l = yes && cur && cur.state === 'on' ? cur : await sync.rpc('daftari_link_answer', { link_id: id, what: yes ? 'yes' : 'no' });
       keep(l);
-      if (yes) S.put({ id: 'friend_' + id, type: 'friend', link: id, username: l.username, pub: l.pub, name, since: Date.now() });
+      if (yes) S.put({ id: 'friend_' + id, type: 'friend', link: id, username: l.username, pub: l.pub, name, since: Date.now(), old: true });
       sync.saveState();
       return l;
     }
@@ -257,7 +258,10 @@
         const now = await takeRow(res.row);
         if (!res.ok) return { ok: false };
         if (yes) {
+          const was = ctx && ctx.same && ctx.same.sh;
           if (ctx && ctx.same) { const r = host.adopt(key, ctx.same, now.S); now.B = host.view(r); }
+          /* Both had sent the same one: mine is taken back, theirs is the one that stays. */
+          if (was && was !== key && st().items[was]) await settle(st().items[was], localMap(), {});
           await settle(now, localMap(), ctx || {});
         }
         return { ok: true };
