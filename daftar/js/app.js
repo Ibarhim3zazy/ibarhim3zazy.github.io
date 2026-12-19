@@ -1203,11 +1203,12 @@
     const p = leftOf(r) > 0 && theirPlace(r), k = p && (PLACE_KIND[p.at] || PLACE_KIND.other);
     return p ? `<div class="place-row"><span>${k[0]}</span><span class="grow"><small>عنده دلوقتي في</small><span class="place-name">${placesText(theirPlaces(p), x => esc(kindText(x)))}</span></span></div>` : '';
   }
+  const newestLog = (x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : y.at - x.at);
   /* Moves as lines for the item's own log: mine open the whole move, where it can be undone. */
   function moveLog(r) {
     const line = (amount, date, what, more) => `<span class="ico">🔁</span><span class="grow"><span class="t" style="display:block">${what}</span><span class="s" style="display:block">${esc(dateLabel(date))}${amount ? ' · ' + money(amount) : ''}${more || ''}</span></span>`;
-    if (isHolder(r)) return movesOf(r).map(m => ({ at: Store.createdOf(m), html: `<button class="item" data-a="moveBatch" data-id="${esc(r.id)}" data-m="${esc(m.id)}">${line(moveAmount(r, m), m.date, `اتنقلت من ${placeHtml(r, m.from)} لـ ${placeHtml(r, m.to)}`, m.note ? ' · ' + raw(m.note) : '')}</button>` }));
-    return theirMoves(r).map(m => ({ at: Store.createdOf({ id: m.i }), html: `<div class="item">${line(Number(m.n) || 0, m.d, `نقلها ${esc(moveWords(m))}`)}</div>` }));
+    if (isHolder(r)) return movesOf(r).map(m => ({ at: Store.createdOf(m), date: m.date, html: `<button class="item" data-a="moveBatch" data-id="${esc(r.id)}" data-m="${esc(m.id)}">${line(moveAmount(r, m), m.date, `اتنقلت من ${placeHtml(r, m.from)} لـ ${placeHtml(r, m.to)}`, m.note ? ' · ' + raw(m.note) : '')}</button>` }));
+    return theirMoves(r).map(m => ({ at: Store.createdOf({ id: m.i }), date: m.d, html: `<div class="item">${line(Number(m.n) || 0, m.d, `نقلها ${esc(moveWords(m))}`)}</div>` }));
   }
   function allocPart(form, o) {
     const box = form.querySelector('[data-alloc]'), total = form.elements.amount;
@@ -1299,8 +1300,8 @@
     const g = moveBatch(r, m), isD = r.type === 'debt', ids = `data-id="${esc(r.id)}" data-m="${esc(m.id)}"`;
     openSheet(`${isD ? 'نقل دين' : 'نقل أمانة'} ${r.person}`, `<section class="debt-sum"><div class="debt-big">${money(sum(g, x => moveAmount(x.r, x.m)))}</div><div class="debt-meta"><span>${esc(dateLabel(m.date))}</span><span>${placeHtml(r, m.from)} ← ${placeHtml(r, m.to)}</span></div></section>
       <form data-f="moveNote" ${ids} class="stack" style="margin-top:12px"><label class="f">ملاحظة<input name="note" value="${esc(m.note || '')}" autocomplete="off"></label><button class="btn block">احفظ الملاحظة</button></form>
-      <details class="log-fold" ${g.length === 1 ? 'open' : ''}><summary>${g.length > 1 ? partsText(r.type, g.length) : 'من'}</summary><div class="list flat">${g.map(x => `<button class="item" data-a="${isD ? 'editDebt' : 'amanaOpen'}" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}</span></span><span class="amt">${money(moveAmount(x.r, x.m))}</span></button>`).join('')}</div></details>
-      <button class="btn danger block" data-a="delMove" ${ids} style="margin-top:14px">الغي النقل ده</button>`);
+      <details class="log-fold" ${g.length === 1 ? 'open' : ''}><summary>${g.length > 1 ? partsText(r.type, g.length) : 'من'}</summary><div class="list flat">${g.map(x => `<button class="item" data-a="recLog" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}</span></span><span class="amt">${money(moveAmount(x.r, x.m))}</span></button>`).join('')}</div></details>
+      <button class="btn danger block" data-a="delMove" ${ids} style="margin-top:14px">إلغاء</button>`);
   }
   function putAmana(base, fields) {
     const rec = { ...(base || { type: 'amana', returns: [] }), ...fields };
@@ -1366,7 +1367,7 @@
     const left = amanaLeft(a);
     const retAmt = pre.amount ? Math.min(pre.amount, left) : left;
     const accN = id => id ? ((Store.get(id) || {}).name || 'حساب محذوف') : 'برّه الحسابات';
-    const log = [...(a.returns || []).map(r => ({ at: Store.createdOf(r), html: `<div class="item"><span class="ico">↩️</span><span class="grow"><span class="t" style="display:block">${money(r.amount)}</span><span class="s" style="display:block">${esc(dateLabel(r.date))} · ${r.used ? 'اتصرفت ← بقت دين' : r.settle ? (r.via ? `تسوية عن طريق ${esc(r.via)}` : 'تسوية') : esc(accN(r.accountId))}${partOf(a, r)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delAmanaReturn" data-id="${esc(a.id)}" data-r="${esc(r.id)}" aria-label="الغي ده">✕</button></div>` })), ...moveLog(a)].sort((x, y) => y.at - x.at);
+    const log = [...(a.returns || []).map(r => ({ at: Store.createdOf(r), date: r.date, html: `<div class="item"><span class="ico">↩️</span><span class="grow"><span class="t" style="display:block">${money(r.amount)}</span><span class="s" style="display:block">${esc(dateLabel(r.date))} · ${r.used ? 'اتصرفت ← بقت دين' : r.settle ? (r.via ? `تسوية عن طريق ${esc(r.via)}` : 'تسوية') : esc(accN(r.accountId))}${partOf(a, r)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delAmanaReturn" data-id="${esc(a.id)}" data-r="${esc(r.id)}" aria-label="الغي ده">✕</button></div>` })), ...moveLog(a)].sort(newestLog);
     /* The return comes out of (or goes back into) the account the amana was put in, unless told otherwise. */
     const preAcc = pre.accountId !== undefined && pre.accountId !== null ? pre.accountId : Store.get(placeOf(a)) ? placeOf(a) : pre.smsId ? ((accounts().find(x => x.kind === 'debit') || {}).id || '') : '';
     openSheet(T.who(a.person), `
@@ -1566,8 +1567,8 @@
       .filter(x => x[0]).map(([v, t, tone]) => `<span class="pchip ${tone}">${t} <b>${money(v)}</b></span>`).join('');
     const openD = P.debts.filter(d => debtRemaining(d) > 0), openA = P.ams.filter(a => amanaLeft(a) > 0);
     const items = isA
-      ? openA.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(a => `<button class="item" data-a="amanaOpen" data-id="${esc(a.id)}"><span class="ico">${amanaDir(a) === 'given' ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${amanaDir(a) === 'given' ? '<span class="tag good">أمانتي عنده</span>' : '<span class="tag bad">أمانته عندي</span>'}${shTag(a)}</span><span class="s wrap" style="display:block">${esc(dateLabel(a.date))}${placeBit(a)}${a.note ? ' · ' + raw(a.note) : ''}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`)
-      : openD.sort((x, y) => Store.createdOf(y) - Store.createdOf(x)).map(d => `<button class="item" data-a="editDebt" data-id="${esc(d.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${d.dir === 'lent' ? '<span class="tag good">ليا</span>' : '<span class="tag bad">عليا</span>'} ${debtTypeTag(d.dtype)}${shTag(d)}</span><span class="s wrap" style="display:block">${esc(dateLabel(d.date))}${placeBit(d)}${d.note ? ' · ' + raw(d.note) : ''}${d.due ? ' · ' + dueTag(d.due) : ''}</span></span><span class="amt">${money(debtRemaining(d))}</span></button>`);
+      ? openA.sort(byOldest).map(a => `<button class="item" data-a="amanaOpen" data-id="${esc(a.id)}"><span class="ico">${amanaDir(a) === 'given' ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${amanaDir(a) === 'given' ? '<span class="tag good">أمانتي عنده</span>' : '<span class="tag bad">أمانته عندي</span>'}${shTag(a)}</span><span class="s wrap" style="display:block">${esc(dateLabel(a.date))}${placeBit(a)}${a.note ? ' · ' + raw(a.note) : ''}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`)
+      : openD.sort(byOldest).map(d => `<button class="item" data-a="editDebt" data-id="${esc(d.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${d.dir === 'lent' ? '<span class="tag good">ليا</span>' : '<span class="tag bad">عليا</span>'} ${debtTypeTag(d.dtype)}${shTag(d)}</span><span class="s wrap" style="display:block">${esc(dateLabel(d.date))}${placeBit(d)}${d.note ? ' · ' + raw(d.note) : ''}${d.due ? ' · ' + dueTag(d.due) : ''}</span></span><span class="amt">${money(debtRemaining(d))}</span></button>`);
     /* The other side, folded into one quiet line. */
     const oMine = isA ? P.lent : P.given, oTheirs = isA ? P.borrowed : P.held;
     const other = oMine || oTheirs ? `<button class="item other-side" data-a="go" data-to="${isA ? 'person' : 'personam'}/${esc(encodeURIComponent(key))}"><span class="ico">${isA ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isA ? 'ديون' : 'أمانات'} مع ${esc(P.name)}</span><span class="s" style="display:block">${[oMine ? `${isA ? 'ليا' : 'أمانتي عنده'} ${moneyText(oMine)}` : '', oTheirs ? `${isA ? 'عليا' : 'أمانته عندي'} ${moneyText(oTheirs)}` : ''].filter(Boolean).join(' · ')}</span></span><span class="chev" aria-hidden="true">‹</span></button>` : '';
@@ -1600,8 +1601,16 @@
     const { r, p } = g.parts[0], isD = r.type === 'debt', n = g.parts.length, ids = `data-id="${esc(rec.id)}" data-p="${esc(pid)}"`;
     openSheet(`${payTitle(r, p)} · ${r.person}`, `<section class="debt-sum ${payMine(r) ? 'mine' : ''}"><div class="debt-big">${money(g.amount)}</div><div class="debt-meta"><span>${esc(dateLabel(g.date))}</span><span>${esc(payWhere(p))}</span></div></section>
       <form data-f="payNote" ${ids} class="stack" style="margin-top:12px"><label class="f">ملاحظة<input name="note" value="${esc(g.note)}" autocomplete="off"></label><button class="btn block">احفظ الملاحظة</button></form>
-      <details class="log-fold" ${n === 1 ? 'open' : ''}><summary>${n > 1 ? `اتخصم ${partsText(r.type, n)}` : 'اتخصم من'}</summary><div class="list flat">${g.parts.map(x => `<button class="item" data-a="${isD ? 'editDebt' : 'amanaOpen'}" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}${x.r.note ? ' · ' + raw(x.r.note) : ''}</span></span><span class="amt">${money(x.p.amount)}</span></button>`).join('')}</div></details>
-      <button class="btn danger block" data-a="delPayBatch" ${ids} style="margin-top:14px">${isD ? 'احذف السداد ده' : 'الغي الرجوع ده'}</button>`);
+      <details class="log-fold" ${n === 1 ? 'open' : ''}><summary>${n > 1 ? `اتخصم ${partsText(r.type, n)}` : 'اتخصم من'}</summary><div class="list flat">${g.parts.map(x => `<button class="item" data-a="recLog" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}${x.r.note ? ' · ' + raw(x.r.note) : ''}</span></span><span class="amt">${money(x.p.amount)}</span></button>`).join('')}</div></details>
+      <button class="btn danger block" data-a="delPayBatch" ${ids} style="margin-top:14px">إلغاء</button>`);
+  }
+  function recLogSheet(r) {
+    const isD = r.type === 'debt', kind = isD ? 'دين' : 'أمانة', left = leftOf(r);
+    const line = (ico, t, amount, date, more) => `<span class="ico">${ico}</span><span class="grow"><span class="t" style="display:block">${t} ${money(amount)}</span><span class="s wrap" style="display:block">${esc(dateLabel(date))}${more}</span></span>`;
+    const log = [...paysOf(r).map(p => ({ at: Store.createdOf(p), date: p.date, html: `<button class="item" data-a="payBatch" data-id="${esc(r.id)}" data-p="${esc(payIdOf(p))}">${line(isD ? '✅' : '↩️', payTitle(r, p), p.amount, p.date, ' · ' + esc(payWhere(p)) + partOf(r, p))}</button>` })), ...moveLog(r)].sort(newestLog);
+    openSheet(`${kind} ${dateLabel(r.date)} · ${r.person}`, `<section class="debt-sum ${payMine(r) ? 'mine' : ''}"><div class="debt-big">${money(left)}</div><div class="debt-sub">باقي من ${money(r.amount)}</div>${r.note ? `<p class="debt-note">${raw(r.note)}</p>` : ''}</section>
+      ${log.length ? `<div class="list flat" style="margin-top:12px">${log.map(x => x.html).join('')}</div>` : '<div class="card empty">لسه مفيش حاجة هنا</div>'}
+      <button class="linkbtn" data-a="${isD ? 'editDebt' : 'amanaOpen'}" data-id="${esc(r.id)}" style="margin-top:6px">${isD ? 'افتح الدين' : 'افتح الأمانة'}</button>`);
   }
   function personLogView(param, mode) {
     const key = decodeURIComponent(param || '');
@@ -1611,11 +1620,11 @@
     const ev = [];
     if (mode !== 'a') P.debts.forEach(d => {
       const lent = d.dir === 'lent';
-      ev.push({ at: Store.createdOf(d), date: d.date, a: 'editDebt', id: d.id, ico: lent ? '↗️' : '↙️', t: lent ? ['ليا', 'good'] : ['عليا', 'bad'], amount: d.amount, where: d.via ? `عن طريق ${d.via}` : accName(d.accountId), change: lent ? d.amount : -d.amount, open: 1, note: d.note });
+      ev.push({ at: Store.createdOf(d), date: d.date, a: 'recLog', id: d.id, ico: lent ? '↗️' : '↙️', t: lent ? ['ليا', 'good'] : ['عليا', 'bad'], amount: d.amount, where: d.via ? `عن طريق ${d.via}` : accName(d.accountId), change: lent ? d.amount : -d.amount, open: 1, note: d.note });
     });
     if (mode === 'a') P.ams.forEach(a => {
       const given = amanaDir(a) === 'given';
-      ev.push({ at: Store.createdOf(a), date: a.date, a: 'amanaOpen', id: a.id, ico: given ? '📤' : '🔐', t: given ? ['سبت أمانة معاه', 'good'] : ['أمانة سابها عندي', 'bad'], amount: a.amount, where: accName(a.accountId), change: given ? a.amount : -a.amount, open: 1, note: a.note });
+      ev.push({ at: Store.createdOf(a), date: a.date, a: 'recLog', id: a.id, ico: given ? '📤' : '🔐', t: given ? ['سبت أمانة معاه', 'good'] : ['أمانة سابها عندي', 'bad'], amount: a.amount, where: accName(a.accountId), change: given ? a.amount : -a.amount, open: 1, note: a.note });
     });
     payBatches(mode === 'a' ? P.ams : P.debts).forEach(g => {
       const { r, p } = g.parts[0], n = g.parts.length, mine = payMine(r);
@@ -1626,9 +1635,9 @@
       const isD = r.type === 'debt', mine = isHolder(r);
       const add = (key, n, e) => { const g = mvs.get(key); if (g) { g.amount += n; return; } const x = { ico: '🔁', change: 0, amount: n, ...e }; mvs.set(key, x); ev.push(x); };
       if (mine) movesOf(r).forEach(m => add(m.b || m.id, moveAmount(r, m), { at: Store.createdOf(m), date: m.date, a: 'moveBatch', id: r.id, m: m.id, t: [isD ? 'نقلت فلوس الدين' : 'نقلت أمانته', ''], where: `من ${placeName(r, m.from)} لـ ${placeName(r, m.to)}`, note: m.note }));
-      else theirMoves(r).forEach(m => add(m.b || m.i, Number(m.n) || 0, { at: Store.createdOf({ id: m.i }), date: m.d, a: isD ? 'editDebt' : 'amanaOpen', id: r.id, t: [isD ? 'نقل فلوس الدين' : 'نقل أمانتك', ''], where: moveWords(m) }));
+      else theirMoves(r).forEach(m => add(m.b || m.i, Number(m.n) || 0, { at: Store.createdOf({ id: m.i }), date: m.d, a: 'recLog', id: r.id, t: [isD ? 'نقل فلوس الدين' : 'نقل أمانتك', ''], where: moveWords(m) }));
     });
-    ev.sort((x, y) => x.at - y.at || (y.open || 0) - (x.open || 0));
+    ev.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.at - y.at || (y.open || 0) - (x.open || 0)));
     let run = 0;
     ev.forEach(e => { run += e.change; e.after = run; });
     const after = v => mode === 'a' ? (v > 0 ? `بعدها أمانتك عنده ${moneyText(v)}` : v < 0 ? `بعدها أمانته عندك ${moneyText(-v)}` : 'بعدها مفيش أمانات')
@@ -1968,7 +1977,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.18</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.19</p>`;
   };
 
   V.outings = () => {
@@ -2674,7 +2683,7 @@
   /* A debt's own page: summary, repayment form and repayment history. */
   function debtDetail(d) {
     const rem = debtRemaining(d);
-    const log = [...(d.payments || []).map(p => ({ at: Store.createdOf(p), html: `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${money(p.amount)}</span><span class="s" style="display:block">${esc(dateLabel(p.date))} · ${p.settle ? (p.via ? `تسوية عن طريق ${esc(p.via)}` : 'تسوية') : esc(debtAccName(p.accountId))}${partOf(d, p)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delPay" data-id="${esc(d.id)}" data-p="${esc(p.id || p.date + ':' + p.amount)}" aria-label="احذف السداد ده">✕</button></div>` })), ...moveLog(d)].sort((a, b) => b.at - a.at);
+    const log = [...(d.payments || []).map(p => ({ at: Store.createdOf(p), date: p.date, html: `<div class="item"><span class="ico">✅</span><span class="grow"><span class="t" style="display:block">${money(p.amount)}</span><span class="s" style="display:block">${esc(dateLabel(p.date))} · ${p.settle ? (p.via ? `تسوية عن طريق ${esc(p.via)}` : 'تسوية') : esc(debtAccName(p.accountId))}${partOf(d, p)}</span></span><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delPay" data-id="${esc(d.id)}" data-p="${esc(p.id || p.date + ':' + p.amount)}" aria-label="احذف السداد ده">✕</button></div>` })), ...moveLog(d)].sort(newestLog);
     const canAmana = !d.fundId && !d.outingId && !(d.payments || []).some(p => p.settle || p.moveId);
     openSheet(d.person, `
       ${canAmana ? `<button class="to-amana" data-a="debtToAmana" data-id="${esc(d.id)}"><span>🔐</span><span class="grow">دي أمانة مش دين؟</span><b>حوّلها</b></button>` : ''}
@@ -4091,6 +4100,34 @@
 
   /* If the phone's speech service never answers, the mic must not stay red forever. */
   let voiceWait = 0;
+  const speechApi = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+  let webRec = null, webMicOk = false;
+  const webMic = Native || location.port === '47123' ? null : {
+    voiceAvailable: () => !!speechApi(),
+    startVoice() {
+      webMic.drop();
+      const rec = new (speechApi())(), N = window.AppNative;
+      let text = '', err = null;
+      rec.lang = 'ar-EG';
+      rec.interimResults = true;
+      rec.onstart = () => { if (rec === webRec) N.onVoiceState('listening'); };
+      rec.onresult = e => { if (rec !== webRec) return; webMicOk = true; text = [...e.results].map(x => x[0].transcript.trim()).filter(Boolean).join(' '); if (text) N.onVoicePartial(text); };
+      rec.onerror = e => { err = e.error; };
+      rec.onend = () => {
+        if (rec !== webRec) return;
+        webRec = null;
+        if (text) return N.onVoice(text);
+        /* A browser that won't listen again without a tap (iPhone) just ends what was being dictated. */
+        const no = webMicOk ? 7 : null;
+        N.onVoiceError({ 'not-allowed': no || 'webperm', 'service-not-allowed': no || 'webnone', 'language-not-supported': 'webnone', 'audio-capture': 3, network: 'webnet' }[err] || 7);
+      };
+      webRec = rec;
+      try { rec.start(); } catch (e) { webRec = null; N.onVoiceError('webnone'); }
+    },
+    stopVoice() { if (webRec) webRec.stop(); },
+    drop() { const r = webRec; webRec = null; if (r) r.abort(); }
+  };
+  const Mic = Native || webMic;
   const voiceWatch = on => { clearTimeout(voiceWait); if (on) voiceWait = setTimeout(() => window.AppNative.onVoiceError('silent'), 20000); };
   window.AppNative = {
     onVoiceState(state) {
@@ -4111,10 +4148,10 @@
       if (voiceTarget) {
         dictateWrite(text);
         /* The phone stops listening at every pause. For a long story, carry on until the user taps the mic again. */
-        if (voiceTarget && voiceTarget.keep && !voiceTarget.stopped && Native && Native.startVoice) {
+        if (voiceTarget && voiceTarget.keep && !voiceTarget.stopped && Mic && Mic.startVoice) {
           voiceTarget.base = voiceTarget.input.value.trim();
           voiceTarget.misses = 0;
-          voiceWatch(true); Native.startVoice();
+          voiceWatch(true); Mic.startVoice();
           return;
         }
         dictateEnd(); return;
@@ -4128,11 +4165,12 @@
     },
     onVoiceError(code, tried) {
       voiceWatch(false);
+      if (code === 'silent' && webMic) webMic.drop();
       if (code === 'silent' && Native && Native.stopVoice) Native.stopVoice();
       const t = voiceTarget;
       if (t && t.keep && (code === 6 || code === 7)) {
         /* Silence while telling a story: keep listening a little longer, and end quietly once the user stops or goes quiet. */
-        if (!t.stopped && (t.misses = (t.misses || 0) + 1) <= 3 && Native && Native.startVoice) { voiceWatch(true); Native.startVoice(); return; }
+        if (!t.stopped && (t.misses = (t.misses || 0) + 1) <= 3 && Mic && Mic.startVoice) { voiceWatch(true); Mic.startVoice(); return; }
         dictateEnd();
         return;
       }
@@ -4154,6 +4192,9 @@
         : code === 1 || code === 2 || code === 4 || code === 12 || code === 13 ? 'النت ضعيف دلوقتي. دوس على المايك تاني.'
         : code === 3 ? 'فيه تطبيق تاني ماسك المايك (مكالمة أو تسجيل). اقفله ودوس تاني.'
         : code === 8 ? 'خدمة الصوت مشغولة، استنى ثانية وجرّب تاني.'
+        : code === 'webperm' ? 'اسمح للموقع يستخدم المايك من إعدادات المتصفح، ودوس تاني.'
+        : code === 'webnet' ? 'المايك على الموقع محتاج نت. جرّب تاني.'
+        : code === 'webnone' ? 'المايك مش شغال في المتصفح ده. افتح الرابط من Chrome أو Safari، أو استخدم مايك الكيبورد.'
         : code === 'silent' ? 'المايك ما ردّش المرة دي. دوس عليه تاني.'
         : code === 'none' ? 'الموبايل ده مفيهوش خدمة تعرّف على الكلام. استخدم مايك الكيبورد في خانة الكتابة.'
         : 'المايك وقف فجأة. دوس عليه تاني.';
@@ -4275,18 +4316,18 @@
       const input = el.parentElement.querySelector('input, textarea');
       if (!input) return;
       /* Tapping again while listening stops, keeping what was heard. */
-      if (voiceTarget && voiceTarget.btn === el) { if (Native && Native.stopVoice) Native.stopVoice(); return; }
-      if (!Native || !Native.voiceAvailable || !Native.voiceAvailable()) { input.focus(); toast('دوس على مايك الكيبورد واتكلم، والكلام هيتكتب في الملاحظة', 3500); return; }
+      if (voiceTarget && voiceTarget.btn === el) { if (Mic && Mic.stopVoice) Mic.stopVoice(); return; }
+      if (!Mic || !Mic.voiceAvailable || !Mic.voiceAvailable()) { input.focus(); toast('دوس على مايك الكيبورد واتكلم، والكلام هيتكتب في الملاحظة', 3500); return; }
       dictateEnd();
       voiceTarget = { input, btn: el, base: input.value.trim(), ph: input.placeholder };
       el.classList.add('rec');
       voiceWatch(true);
-      Native.startVoice();
+      Mic.startVoice();
     },
     voice(d, el) {
       /* Tapping the mic while it's listening stops it, and whatever was heard is used. */
-      if (el.classList.contains('rec') && Native && Native.stopVoice) { Native.stopVoice(); return; }
-      if (Native && Native.voiceAvailable()) { el.classList.add('rec'); voiceWatch(true); Native.startVoice(); }
+      if (el.classList.contains('rec') && Mic && Mic.stopVoice) { Mic.stopVoice(); return; }
+      if (Mic && Mic.voiceAvailable()) { el.classList.add('rec'); voiceWatch(true); Mic.startVoice(); }
       else { const b = document.getElementById('smartText'); if (b) b.focus(); toast('دوس على مايك الكيبورد واتكلم، والتطبيق هيفهم الجملة', 3500); }
     },
     /* The report: PDF goes through the phone's print screen («حفظ كـ PDF»), Excel is shared as a file. */
@@ -4619,15 +4660,15 @@
     voMic(d, el) {
       const ta = sheetRoot.querySelector('[data-vo-text]');
       if (!ta) return;
-      if (voiceTarget && voiceTarget.btn === el) { voiceTarget.stopped = true; if (Native && Native.stopVoice) Native.stopVoice(); return; }
-      if (!Native || !Native.voiceAvailable || !Native.voiceAvailable()) { ta.focus(); toast('دوس على مايك الكيبورد واحكي، والكلام هيتكتب هنا', 3500); return; }
+      if (voiceTarget && voiceTarget.btn === el) { voiceTarget.stopped = true; if (Mic && Mic.stopVoice) Mic.stopVoice(); return; }
+      if (!Mic || !Mic.voiceAvailable || !Mic.voiceAvailable()) { ta.focus(); toast('دوس على مايك الكيبورد واحكي، والكلام هيتكتب هنا', 3500); return; }
       dictateEnd();
       /* keep: listens through pauses until the user taps again. */
       voiceTarget = { input: ta, btn: el, base: ta.value.trim(), ph: ta.placeholder, keep: true };
       el.classList.add('rec');
       el.querySelector('span').textContent = 'بسمعك… اضغط تاني لما تخلص';
       voiceWatch(true);
-      Native.startVoice();
+      Mic.startVoice();
     },
     voAnswer() {
       const ans = sheetRoot.querySelector('[data-vo-answer]');
@@ -4718,6 +4759,7 @@
     },
     folderClose() { flushGroupName(); S.homeFolder = null; if (!S.homeEdit) tilesRelease(); render(); },
     newAmana: () => amanaSheet(),
+    recLog: d => { const r = Store.get(d.id); if (r) recLogSheet(r); },
     payBatch: d => { const r = Store.get(d.id); if (r) payBatchSheet(r, d.p); },
     async delPayBatch(d) {
       const rec = Store.get(d.id), g = rec && batchOf(rec, d.p);

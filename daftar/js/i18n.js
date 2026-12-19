@@ -2136,7 +2136,12 @@
     "الباقي في اللي معلّم عليه": "The ticked ones only have",
     "الأقدم دول مش في الحساب ده": "These older ones aren't in this account",
     "المبلغ منها": "Amount from this one",
-    "باقي فيها": "Left in it:"
+    "باقي فيها": "Left in it:",
+    "باقي من": "Left of",
+    "افتح الأمانة": "Open the amana",
+    "اسمح للموقع يستخدم المايك من إعدادات المتصفح، ودوس تاني.": "Allow the site to use the mic in your browser settings, then tap again.",
+    "المايك على الموقع محتاج نت. جرّب تاني.": "The mic on the website needs internet. Try again.",
+    "المايك مش شغال في المتصفح ده. افتح الرابط من Chrome أو Safari، أو استخدم مايك الكيبورد.": "The mic doesn't work in this browser. Open the link in Chrome or Safari, or use your keyboard's mic."
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
