@@ -1213,7 +1213,7 @@
   function allocPart(form, o) {
     const box = form.querySelector('[data-alloc]'), total = form.elements.amount;
     let manual = false, typed = !!o.typed;
-    const rows = () => [...box.querySelectorAll('.alloc-row')].map(x => { const c = x.querySelector('[data-rec]'); return { id: c.dataset.rec, max: Number(c.dataset.max), on: c.checked, input: x.querySelector('.alloc-amt') }; });
+    const rows = () => [...box.querySelectorAll('.alloc-row')].map(x => { const c = x.querySelector('[data-rec]'); return { id: c.dataset.rec, max: Number(c.dataset.max), on: c.checked, input: x.querySelector('.alloc-amt') }; }).reverse();
     const paint = () => {
       const rs = rows(), on = rs.filter(r => r.on), can = sum(on, r => r.max);
       if (!manual) {
@@ -1236,7 +1236,7 @@
       manual = false;
       const list = o.rows();
       box.hidden = list.length < 2;
-      box.innerHTML = `<p class="muted small" style="margin:0">بيتخصم من الأقدم الأول. شيل علامة الصح من اللي مش عايزه يتخصم.</p>` + list.map(({ r, max }) => `<div class="alloc-row"><label class="alloc-check"><input type="checkbox" data-rec="${esc(r.id)}" data-max="${max}" checked><span class="grow"><span class="bold">${esc(dateLabel(r.date))}</span><span class="muted xs" style="display:block">${o.left} ${money(max)}${r.note ? ' · ' + raw(r.note) : ''}</span></span></label><input class="input alloc-amt" inputmode="decimal" data-nocalc aria-label="المبلغ منها" placeholder="0"></div>`).join('') + (o.after ? o.after() : '');
+      box.innerHTML = `<p class="muted small" style="margin:0">بيتخصم من الأقدم الأول. شيل علامة الصح من اللي مش عايزه يتخصم.</p>` + list.slice().reverse().map(({ r, max }) => `<div class="alloc-row"><label class="alloc-check"><input type="checkbox" data-rec="${esc(r.id)}" data-max="${max}" checked><span class="grow"><span class="bold">${esc(dateLabel(r.date))}</span><span class="muted xs" style="display:block">${o.left} ${money(max)}${r.note ? ' · ' + raw(r.note) : ''}</span></span></label><input class="input alloc-amt" inputmode="decimal" data-nocalc aria-label="المبلغ منها" placeholder="0"></div>`).join('') + (o.after ? o.after() : '');
       paint();
     };
     form.addEventListener('input', e => {
@@ -1250,7 +1250,7 @@
   /* What was typed on each one, checked again against what's really there. */
   function allocRead(form, room) {
     const out = [];
-    for (const x of form.querySelectorAll('.alloc-row')) {
+    for (const x of [...form.querySelectorAll('.alloc-row')].reverse()) {
       const c = x.querySelector('[data-rec]'), r = Store.get(c.dataset.rec), n = c.checked ? minorOf(x.querySelector('.alloc-amt').value) || 0 : 0;
       if (!r || !n) continue;
       if (n > room(r)) { toast(`اللي من يوم ${dateLabel(r.date)} باقي فيها ${moneyText(room(r))} بس`, 4000); return null; }
@@ -1300,7 +1300,7 @@
     const g = moveBatch(r, m), isD = r.type === 'debt', ids = `data-id="${esc(r.id)}" data-m="${esc(m.id)}"`;
     openSheet(`${isD ? 'نقل دين' : 'نقل أمانة'} ${r.person}`, `<section class="debt-sum"><div class="debt-big">${money(sum(g, x => moveAmount(x.r, x.m)))}</div><div class="debt-meta"><span>${esc(dateLabel(m.date))}</span><span>${placeHtml(r, m.from)} ← ${placeHtml(r, m.to)}</span></div></section>
       <form data-f="moveNote" ${ids} class="stack" style="margin-top:12px"><label class="f">ملاحظة<input name="note" value="${esc(m.note || '')}" autocomplete="off"></label><button class="btn block">احفظ الملاحظة</button></form>
-      <details class="log-fold" ${g.length === 1 ? 'open' : ''}><summary>${g.length > 1 ? partsText(r.type, g.length) : 'من'}</summary><div class="list flat">${g.map(x => `<button class="item" data-a="recLog" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}</span></span><span class="amt">${money(moveAmount(x.r, x.m))}</span></button>`).join('')}</div></details>
+      <details class="log-fold" ${g.length === 1 ? 'open' : ''}><summary>${g.length > 1 ? partsText(r.type, g.length) : 'من'}</summary><div class="list flat">${g.slice().sort((a, b) => byNewest(a.r, b.r)).map(x => `<button class="item" data-a="recLog" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}</span></span><span class="amt">${money(moveAmount(x.r, x.m))}</span></button>`).join('')}</div></details>
       <button class="btn danger block" data-a="delMove" ${ids} style="margin-top:14px">إلغاء</button>`);
   }
   function putAmana(base, fields) {
@@ -1567,8 +1567,8 @@
       .filter(x => x[0]).map(([v, t, tone]) => `<span class="pchip ${tone}">${t} <b>${money(v)}</b></span>`).join('');
     const openD = P.debts.filter(d => debtRemaining(d) > 0), openA = P.ams.filter(a => amanaLeft(a) > 0);
     const items = isA
-      ? openA.sort(byOldest).map(a => `<button class="item" data-a="amanaOpen" data-id="${esc(a.id)}"><span class="ico">${amanaDir(a) === 'given' ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${amanaDir(a) === 'given' ? '<span class="tag good">أمانتي عنده</span>' : '<span class="tag bad">أمانته عندي</span>'}${shTag(a)}</span><span class="s wrap" style="display:block">${esc(dateLabel(a.date))}${placeBit(a)}${a.note ? ' · ' + raw(a.note) : ''}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`)
-      : openD.sort(byOldest).map(d => `<button class="item" data-a="editDebt" data-id="${esc(d.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${d.dir === 'lent' ? '<span class="tag good">ليا</span>' : '<span class="tag bad">عليا</span>'} ${debtTypeTag(d.dtype)}${shTag(d)}</span><span class="s wrap" style="display:block">${esc(dateLabel(d.date))}${placeBit(d)}${d.note ? ' · ' + raw(d.note) : ''}${d.due ? ' · ' + dueTag(d.due) : ''}</span></span><span class="amt">${money(debtRemaining(d))}</span></button>`);
+      ? openA.sort(byNewest).map(a => `<button class="item" data-a="amanaOpen" data-id="${esc(a.id)}"><span class="ico">${amanaDir(a) === 'given' ? '📤' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${amanaDir(a) === 'given' ? '<span class="tag good">أمانتي عنده</span>' : '<span class="tag bad">أمانته عندي</span>'}${shTag(a)}</span><span class="s wrap" style="display:block">${esc(dateLabel(a.date))}${placeBit(a)}${a.note ? ' · ' + raw(a.note) : ''}</span></span><span class="amt">${money(amanaLeft(a))}</span></button>`)
+      : openD.sort(byNewest).map(d => `<button class="item" data-a="editDebt" data-id="${esc(d.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${d.dir === 'lent' ? '<span class="tag good">ليا</span>' : '<span class="tag bad">عليا</span>'} ${debtTypeTag(d.dtype)}${shTag(d)}</span><span class="s wrap" style="display:block">${esc(dateLabel(d.date))}${placeBit(d)}${d.note ? ' · ' + raw(d.note) : ''}${d.due ? ' · ' + dueTag(d.due) : ''}</span></span><span class="amt">${money(debtRemaining(d))}</span></button>`);
     /* The other side, folded into one quiet line. */
     const oMine = isA ? P.lent : P.given, oTheirs = isA ? P.borrowed : P.held;
     const other = oMine || oTheirs ? `<button class="item other-side" data-a="go" data-to="${isA ? 'person' : 'personam'}/${esc(encodeURIComponent(key))}"><span class="ico">${isA ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isA ? 'ديون' : 'أمانات'} مع ${esc(P.name)}</span><span class="s" style="display:block">${[oMine ? `${isA ? 'ليا' : 'أمانتي عنده'} ${moneyText(oMine)}` : '', oTheirs ? `${isA ? 'عليا' : 'أمانته عندي'} ${moneyText(oTheirs)}` : ''].filter(Boolean).join(' · ')}</span></span><span class="chev" aria-hidden="true">‹</span></button>` : '';
@@ -1601,7 +1601,7 @@
     const { r, p } = g.parts[0], isD = r.type === 'debt', n = g.parts.length, ids = `data-id="${esc(rec.id)}" data-p="${esc(pid)}"`;
     openSheet(`${payTitle(r, p)} · ${r.person}`, `<section class="debt-sum ${payMine(r) ? 'mine' : ''}"><div class="debt-big">${money(g.amount)}</div><div class="debt-meta"><span>${esc(dateLabel(g.date))}</span><span>${esc(payWhere(p))}</span></div></section>
       <form data-f="payNote" ${ids} class="stack" style="margin-top:12px"><label class="f">ملاحظة<input name="note" value="${esc(g.note)}" autocomplete="off"></label><button class="btn block">احفظ الملاحظة</button></form>
-      <details class="log-fold" ${n === 1 ? 'open' : ''}><summary>${n > 1 ? `اتخصم ${partsText(r.type, n)}` : 'اتخصم من'}</summary><div class="list flat">${g.parts.map(x => `<button class="item" data-a="recLog" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}${x.r.note ? ' · ' + raw(x.r.note) : ''}</span></span><span class="amt">${money(x.p.amount)}</span></button>`).join('')}</div></details>
+      <details class="log-fold" ${n === 1 ? 'open' : ''}><summary>${n > 1 ? `اتخصم ${partsText(r.type, n)}` : 'اتخصم من'}</summary><div class="list flat">${g.parts.slice().sort((a, b) => byNewest(a.r, b.r)).map(x => `<button class="item" data-a="recLog" data-id="${esc(x.r.id)}"><span class="ico">${isD ? '🤝' : '🔐'}</span><span class="grow"><span class="t" style="display:block">${isD ? 'دين' : 'أمانة'} ${esc(dateLabel(x.r.date))}</span><span class="s" style="display:block">أصلها ${money(x.r.amount)}${x.r.note ? ' · ' + raw(x.r.note) : ''}</span></span><span class="amt">${money(x.p.amount)}</span></button>`).join('')}</div></details>
       <button class="btn danger block" data-a="delPayBatch" ${ids} style="margin-top:14px">إلغاء</button>`);
   }
   function recLogSheet(r) {
@@ -1977,7 +1977,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.19</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.20</p>`;
   };
 
   V.outings = () => {
@@ -2725,6 +2725,7 @@
   }
 
   /* ---------- settling: no money moves through your accounts, only what's between you and people changes ---------- */
+  const byNewest = (a, b) => byOldest(b, a); /* how lists are shown; money still comes off the oldest first */
   const byOldest = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : Store.createdOf(a) - Store.createdOf(b));
   /* One side with a person: give=true is what they have of mine (debts they owe me, my amanat with them), false is what I have of theirs. */
   function sideOf(key, give) {
@@ -2935,7 +2936,7 @@
       const debts = () => openDebtsOf(key, dir());
       const build = () => {
         manual = false; typedTotal = false;
-        list.innerHTML = debts().map(d => `<div class="alloc-row"><label class="alloc-check"><input type="checkbox" data-debt="${esc(d.id)}" checked><span class="grow"><span class="bold">${debtTypeTag(d.dtype) || 'دين'} من يوم ${esc(dateLabel(d.date))}</span><span class="muted xs" style="display:block">باقي ${money(debtRemaining(d))}${d.note ? ' · ' + raw(d.note) : ''}</span></span></label><input class="input alloc-amt" inputmode="decimal" data-nocalc data-debt-amt="${esc(d.id)}" aria-label="المبلغ من الدين ده" placeholder="0"></div>`).join('');
+        list.innerHTML = debts().reverse().map(d => `<div class="alloc-row"><label class="alloc-check"><input type="checkbox" data-debt="${esc(d.id)}" checked><span class="grow"><span class="bold">${debtTypeTag(d.dtype) || 'دين'} من يوم ${esc(dateLabel(d.date))}</span><span class="muted xs" style="display:block">باقي ${money(debtRemaining(d))}${d.note ? ' · ' + raw(d.note) : ''}</span></span></label><input class="input alloc-amt" inputmode="decimal" data-nocalc data-debt-amt="${esc(d.id)}" aria-label="المبلغ من الدين ده" placeholder="0"></div>`).join('');
         decorateCalc(list);
         form.querySelector('[data-acc-label]').firstChild.textContent = dir() === 'lent' ? 'دخلت حساب' : 'من حساب';
         /* The message's amount fills the total once (capped at what's owed); the rest is offered as a new debt. */
@@ -2946,7 +2947,7 @@
         }
         paint();
       };
-      const rows = () => [...list.querySelectorAll('.alloc-row')].map(r => ({ d: Store.get(r.querySelector('[data-debt]').dataset.debt), on: r.querySelector('[data-debt]').checked, input: r.querySelector('.alloc-amt') }));
+      const rows = () => [...list.querySelectorAll('.alloc-row')].reverse().map(r => ({ d: Store.get(r.querySelector('[data-debt]').dataset.debt), on: r.querySelector('[data-debt]').checked, input: r.querySelector('.alloc-amt') }));
       const paint = () => {
         const lent = dir() === 'lent', acc = form.elements.accountId.value;
         const rs = rows(), chosen = rs.filter(r => r.on);
@@ -4952,7 +4953,7 @@
       const ds = Store.all('debt').filter(x => x.fundId === d.id && debtRemaining(x) > 0).sort(byOldest);
       if (!ds.length) return;
       if (ds.length === 1) return A.editDebt({ id: ds[0].id });
-      openSheet('عليك للصندوق', `<p class="muted small" style="margin-top:0">سدد الأقدم الأول.</p><div class="list">${ds.map(x => `<button class="item" data-a="editDebt" data-id="${esc(x.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${esc(dateLabel(x.date))}</span>${x.note ? `<span class="s" style="display:block">${esc(x.note)}</span>` : ''}</span><span class="amt">${money(debtRemaining(x))}</span></button>`).join('')}</div>`);
+      openSheet('عليك للصندوق', `<p class="muted small" style="margin-top:0">سدد الأقدم الأول.</p><div class="list">${ds.reverse().map(x => `<button class="item" data-a="editDebt" data-id="${esc(x.id)}"><span class="ico">🤝</span><span class="grow"><span class="t" style="display:block">${esc(dateLabel(x.date))}</span>${x.note ? `<span class="s" style="display:block">${esc(x.note)}</span>` : ''}</span><span class="amt">${money(debtRemaining(x))}</span></button>`).join('')}</div>`);
     },
     async amanaUsedDebt(d) {
       const u = amanaUsed().find(x => x.acc.id === d.id);
@@ -5519,7 +5520,7 @@
     },
     savePersonPay(v, form) {
       const key = form.dataset.key, dir = v.dir;
-      const rows = [...form.querySelectorAll('.alloc-row')].map(r => ({ d: Store.get(r.querySelector('[data-debt]').dataset.debt), on: r.querySelector('[data-debt]').checked, amount: minorOf(r.querySelector('.alloc-amt').value) || 0 }))
+      const rows = [...form.querySelectorAll('.alloc-row')].reverse().map(r => ({ d: Store.get(r.querySelector('[data-debt]').dataset.debt), on: r.querySelector('[data-debt]').checked, amount: minorOf(r.querySelector('.alloc-amt').value) || 0 }))
         .filter(r => r.d && r.on && r.amount > 0);
       const total = sum(rows, r => r.amount);
       if (!total) return toast('اكتب المبلغ');
