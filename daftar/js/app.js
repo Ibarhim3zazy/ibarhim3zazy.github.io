@@ -665,8 +665,8 @@
     if (planWait.dates.length) notices.push(`<div class="notice info"><span>🗓️</span><span class="grow">توزيع التحويش للشهر ده مستنيك: ${money(planWait.total)} على الصناديق. <button data-a="distribute">وزّع</button></span></div>`);
     amanaUsed().forEach(u => notices.push(usedNotice(u)));
     if (backupOld) notices.push(`<div class="notice info"><span>💾</span><span class="grow">بياناتك على الموبايل ده بس، ولو مسحت التطبيق هتروح. <button data-a="go" data-to="settings">خد نسخة احتياطية</button></span></div>`);
-    /* Latest recorded first, even when it was entered with an older date. */
-    const recent = joinTx(allTx().filter(t => t.date <= today() && t.kind !== 'amana')).sort((a, b) => Store.createdOf(b) - Store.createdOf(a)).slice(0, 6);
+    /* Newest date first; on the same day, the one recorded last. */
+    const recent = joinTx(allTx().filter(t => t.date <= today() && t.kind !== 'amana')).sort(byNewest).slice(0, 6);
     const noticeHtml = homeNotices(notices);
     return `${topbar({ html: `<span class="bn">اظبطها</span>${slogan()}` }, false, cloudBtn() + (notices.length > 1 ? `<button class="iconbtn bell" data-a="showNotices" aria-label="التنبيهات (${notices.length})">🔔<span class="dot"></span></button>` : ''))}
       <section class="hero">
@@ -1006,7 +1006,7 @@
     const notes = [];
     if (c.fromMonth && c.fromMonth > start) notes.push(`الشهور من ${esc(monthLabel(start))} لـ ${esc(monthLabel(shiftMonth(c.fromMonth, -1)))} اتحسبت مدفوعة، لأنها كانت قبل ما تسجله.`);
     if (Number(c.prePaid)) notes.push(`اتدفع ${esc(c.prePaid)} قبل ما يتسجل في التطبيق.`);
-    const payoutsGot = payoutEntries(c).slice().reverse();
+    const payoutsGot = payoutEntries(c).slice().reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     openSheet(`سجل ${c.name}`, `${shLine(c)}
       <div class="info-grid">${info.map(([k, v]) => `<span class="muted">${k}</span><b>${v}</b>`).join('')}</div>
       ${notes.map(t => `<p class="muted small" style="margin-top:8px">${t}</p>`).join('')}
@@ -1321,7 +1321,7 @@
     const held = sum(open.filter(a => amanaDir(a) === 'held'), a => amanaLeft(a)), given = sum(open.filter(a => amanaDir(a) === 'given'), a => amanaLeft(a));
     const show = ['held', 'given'].includes(S.amanaFilter) ? S.amanaFilter : 'all';
     /* One line per person, however many times they left something; their page has each one and the history. */
-    const groups = arr => { const m = new Map(); arr.forEach(a => { const k = personKey(a.person); const g = m.get(k) || { key: k, name: a.person, held: 0, given: 0, last: '' }; if (amanaDir(a) === 'given') g.given += amanaLeft(a); else g.held += amanaLeft(a); if (a.date > g.last) g.last = a.date; m.set(k, g); }); return [...m.values()].sort((x, y) => (y.last > x.last ? 1 : -1)); };
+    const groups = arr => { const m = new Map(); arr.forEach(a => { const k = personKey(a.person); const g = m.get(k) || { key: k, name: a.person, held: 0, given: 0, last: '' }; if (amanaDir(a) === 'given') g.given += amanaLeft(a); else g.held += amanaLeft(a); if (a.date > g.last) g.last = a.date; m.set(k, g); }); return [...m.values()].sort((x, y) => (y.last > x.last ? 1 : y.last < x.last ? -1 : 0)); };
     const all = groups(open);
     const active = all.filter(g => show === 'held' ? g.held > 0 : show === 'given' ? g.given > 0 : true);
     const nHeld = all.filter(g => g.held > 0).length, nGiven = all.filter(g => g.given > 0).length;
@@ -1492,14 +1492,15 @@
       const p = map.get(key) || { key, name: d.person, mine: 0, theirs: 0, last: '', lastAt: 0, count: 0 };
       const rem = debtRemaining(d);
       if (d.dir === 'lent') p.mine += rem; else p.theirs += rem;
-      /* The person you recorded something with most recently goes on top. */
+      /* The person with the newest date goes on top; on the same day, the one recorded last. */
       const steps = [{ at: Store.createdOf(d), date: d.date }, ...(d.payments || []).map(x => ({ at: Store.createdOf(x), date: x.date }))];
       const latest = steps.reduce((m, s) => (s.at > m.at ? s : m));
-      if (latest.at > p.lastAt) { p.lastAt = latest.at; p.last = latest.date; p.name = d.person; }
+      if (latest.at > p.lastAt) { p.lastAt = latest.at; p.name = d.person; }
+      steps.forEach(s => { if (s.date > p.last) p.last = s.date; });
       p.count++;
       map.set(key, p);
     });
-    return [...map.values()].sort((a, b) => b.lastAt - a.lastAt);
+    return [...map.values()].sort((a, b) => (a.last < b.last ? 1 : a.last > b.last ? -1 : b.lastAt - a.lastAt));
   }
 
   const netTag = (mine, theirs) => {
@@ -1512,7 +1513,7 @@
     const open = Store.all('debt').filter(d => debtRemaining(d) > 0);
     const lent = sum(open.filter(d => d.dir === 'lent'), d => debtRemaining(d));
     const owed = sum(open.filter(d => d.dir === 'borrowed'), d => debtRemaining(d));
-    const fromFunds = open.filter(d => d.fundId).sort((a, b) => Store.createdOf(b) - Store.createdOf(a));
+    const fromFunds = open.filter(d => d.fundId).sort(byNewest);
     const people = peopleSummary();
     const show = S.debtFilter || 'all';
     const active = people.filter(p => show === 'mine' ? p.mine > 0 : show === 'theirs' ? p.theirs > 0 : (p.mine || p.theirs));
@@ -1977,11 +1978,11 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.20</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.21</p>`;
   };
 
   V.outings = () => {
-    const list = Store.all('outing').sort((a, b) => Store.createdOf(b) - Store.createdOf(a));
+    const list = Store.all('outing').sort(byNewest);
     return `${topbar('خروجاتي', true, `<button class="iconbtn" data-a="newOuting" aria-label="خروجة جديدة">${svg('plus')}</button>`)}
       ${list.length ? `<div class="list">${list.map(o => {
         const c = computeOuting(o), others = (o.people || []).filter(p => p.id !== 'me');
@@ -3121,8 +3122,7 @@
   function fundLog(fundId) {
     const f = Store.get(fundId);
     if (!f) return closeSheet();
-    const moves = Store.all('fundmove').filter(m => m.fundId === fundId)
-      .sort((a, b) => Store.createdOf(b) - Store.createdOf(a));
+    const moves = Store.all('fundmove').filter(m => m.fundId === fundId).sort(byNewest);
     const accName = id => id ? ((Store.get(id) || {}).name || 'حساب محذوف') : 'من غير حساب';
     openSheet(`سجل ${f.name}`, `<div class="stat" style="background:var(--sunk);box-shadow:none;margin-bottom:12px"><div class="muted small">في الصندوق</div><div class="v">${money(fundTotal(fundId))}</div></div>
       ${moves.length ? `<div class="list" style="box-shadow:none;background:var(--sunk)">${moves.map(m => `<div class="item"><button class="grow" ${m.debtId ? `data-a="editDebt" data-id="${esc(m.debtId)}" aria-label="افتح الدين"` : `data-a="editFundMove" data-id="${esc(m.id)}" aria-label="عدّل الحركة"`}><span class="t" style="display:block"><span class="amt ${m.amount > 0 ? 'in' : ''}">${money(Math.abs(m.amount), m.amount > 0 ? '+' : '−')}</span>${m.debtId ? ' <span class="tag">🤝 دين</span>' : ''}</span><span class="s" style="display:block">${esc(dateLabel(m.date))} · ${esc(accName(m.accountId))}${m.debtId ? ' · ' + (m.amount < 0 ? 'دين من التحويش' : 'سداد دين') : m.note ? ' · ' + esc(m.note) : ''}</span></button>${m.debtId ? '' : `<button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:none" data-a="delFundMove" data-id="${esc(m.id)}" aria-label="الغي الحركة">✕</button>`}</div>`).join('')}</div><p class="muted small" style="margin-top:8px">دوس على أي حركة تعدّلها، أو ✕ تلغيها.</p>` : '<p class="muted small">لسه مفيش حركات.</p>'}`);
@@ -3618,7 +3618,7 @@
   const txSign = t => t.kind === 'expense' ? -1 : t.kind === 'income' ? 1 : t.kind === 'transfer' ? 0 : t.flow === 'in' ? 1 : -1;
   function reportData(scope) {
     const all = scope === 'all', p = curP();
-    const inP = allTx().filter(t => all || inPeriod(t.date, p)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : Store.createdOf(a) - Store.createdOf(b)));
+    const inP = allTx().filter(t => all || inPeriod(t.date, p)).sort(byNewest);
     const isCom = t => t.kind === 'expense' && (t.commitmentId || t.source === 'commitment');
     const exp = inP.filter(t => t.kind === 'expense' && !isCom(t)), com = inP.filter(isCom), inc = inP.filter(t => t.kind === 'income');
     const group = list => { const m = new Map(); list.forEach(t => { const c = catOf(t.catId); const g = m.get(t.catId) || { name: `${c.emoji || ''} ${c.name}`.trim(), total: 0, count: 0 }; g.total += t.amount; g.count++; m.set(t.catId, g); }); return [...m.values()].sort((a, b) => b.total - a.total); };
@@ -4352,7 +4352,7 @@
       const p = curP(), everything = d.scope === 'all';
       const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
       const rows = [['التاريخ', 'النوع', 'البند', 'المبلغ', 'الحساب', 'ملاحظة'].map(q).join(',')];
-      allTx().filter(t => everything || inPeriod(t.date, p)).sort((a, b) => (a.date > b.date ? 1 : -1)).forEach(t => {
+      allTx().filter(t => everything || inPeriod(t.date, p)).sort(byNewest).forEach(t => {
         rows.push([t.date, { expense: 'مصروف', income: 'دخل', transfer: 'تحويل', debt: 'دين', amana: 'أمانة' }[t.kind], t.catId ? catOf(t.catId).name : '', (t.amount / 100).toFixed(2), (Store.get(t.accountId) || {}).name || '', t.note || ''].map(q).join(','));
       });
       shareFile(`daftar-${everything ? 'all' : p.start}.csv`, '﻿' + rows.join('\r\n'));

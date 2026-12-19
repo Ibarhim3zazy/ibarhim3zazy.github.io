@@ -326,8 +326,8 @@
       run, ready, setup, profile, ask, answerLink, unlink, answer, revert, again, keepPrivate, send, live,
       me, friends, friendOf: key => friendOf(parts(key).link), username: () => st().username || (me() || {}).username || '',
       lost: () => !!st().lost, error: () => st().error || '',
-      waiting: () => items().filter(it => it.state === 'wait' && !it.mine && it.P),
-      refused: () => items().filter(it => it.state === 'no' && it.mine && it.P),
+      waiting: () => items().filter(it => it.state === 'wait' && !it.mine && it.P).sort((a, b) => { const d = it => String(((it.P.deleted ? it.S : it.P) || {}).date || ''); return d(a) < d(b) ? 1 : d(a) > d(b) ? -1 : 0; }),
+      refused: () => items().filter(it => it.state === 'no' && it.mine && it.P).sort((a, b) => { const d = it => String(((it.P.deleted ? it.S : it.P) || {}).date || ''); return d(a) < d(b) ? 1 : d(a) > d(b) ? -1 : 0; }),
       requests: () => (ready() ? st().links.filter(l => (l.state === 'wait' && !l.mine) || (l.state === 'on' && !friendOf(l.id))) : []),
       linkState: f => (linkRow(f.link) || {}).state || 'off',
       /* '' private, 'wait' not approved yet, 'no' refused, 'ask' they changed it, 'ok' both agree */
