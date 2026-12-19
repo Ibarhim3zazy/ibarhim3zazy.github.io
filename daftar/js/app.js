@@ -1,6 +1,6 @@
 /* UI layer. All user text goes through esc(), including restored backups. */
 (function () {
-  const { today, addDays, periodOf, shiftPeriod, inPeriod, periodLabel, shortMonth, dateLabel, sum, accountBalance, commitmentNext, computeOuting, monthKey, shiftMonth, daysBetween, dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, monthLabel, debtRemaining, placeOf, placesOf, moveAmt } = Logic;
+  const { today, addDays, periodOf, shiftPeriod, inPeriod, periodLabel, shortMonth, dateLabel, sum, accountBalance, commitmentNext, computeOuting, monthKey, shiftMonth, daysBetween, dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, monthLabel, debtRemaining, partsOf, moveAmt } = Logic;
   const Native = window.AndroidApp || null;
   const app = document.getElementById('app'), nav = document.getElementById('nav'), sheetRoot = document.getElementById('sheet-root'), toastEl = document.getElementById('toast');
 
@@ -1130,7 +1130,7 @@
       const held = amanaHeld(new Set([acc.id]));
       if (!held) return null;
       const all = heldAmanat().filter(a => amanaLeft(a) > 0), here = new Set(all.filter(a => heldIn(all.filter(x => personKey(x.person) === personKey(a.person)), new Set([acc.id]))).map(a => personKey(a.person)));
-      const list = all.filter(a => here.has(personKey(a.person))).sort((x, y) => partAt(y, acc.id) - partAt(x, acc.id) || byOldest(x, y));
+      const list = all.filter(a => here.has(personKey(a.person))).sort(byOldest);
       const bal = accountBalance(acc, tx, moves), short = Math.min(held, held - bal);
       return short > 0 ? { acc, short, list, held, bal } : null;
     }).filter(Boolean);
@@ -1161,6 +1161,15 @@
   const noPlace = r => (r.type === 'debt' ? 'من غير حساب' : 'برّه الحسابات');
   const placeName = (r, id) => (id ? (Store.get(id) || {}).name || 'حساب محذوف' : noPlace(r));
   const placeHtml = (r, id) => (id ? raw(placeName(r, id)) : noPlace(r));
+  /* Where one debt or amana sits, worked out together with the rest of that person's. */
+  function placesOf(r) {
+    if (Array.isArray(r)) return Logic.placesOf(r);
+    if (!isHolder(r) || r.fundId) return Logic.placesOf(r);
+    const k = personKey(r.person), all = r.type === 'debt' ? Store.all('debt').filter(d => d.dir === 'borrowed' && !d.fundId) : heldAmanat();
+    const same = all.filter(x => x.id !== r.id && personKey(x.person) === k);
+    return partsOf([...same, r].sort(byOldest)).get(r);
+  }
+  const placeOf = r => placesOf(r).reduce((a, b) => (b[1] > a[1] ? b : a), [null, 0])[0];
   const partAt = (r, id) => sum(placesOf(r).filter(x => x[0] === (id || null)), x => x[1]);
   const moveAmount = (r, m) => moveAmt(m, r);
   function syncMoves(r) {
@@ -1200,14 +1209,65 @@
     if (isHolder(r)) return movesOf(r).map(m => ({ at: Store.createdOf(m), html: `<button class="item" data-a="moveBatch" data-id="${esc(r.id)}" data-m="${esc(m.id)}">${line(moveAmount(r, m), m.date, `اتنقلت من ${placeHtml(r, m.from)} لـ ${placeHtml(r, m.to)}`, m.note ? ' · ' + raw(m.note) : '')}</button>` }));
     return theirMoves(r).map(m => ({ at: Store.createdOf({ id: m.i }), html: `<div class="item">${line(Number(m.n) || 0, m.d, `نقلها ${esc(moveWords(m))}`)}</div>` }));
   }
+  function allocPart(form, o) {
+    const box = form.querySelector('[data-alloc]'), total = form.elements.amount;
+    let manual = false, typed = !!o.typed;
+    const rows = () => [...box.querySelectorAll('.alloc-row')].map(x => { const c = x.querySelector('[data-rec]'); return { id: c.dataset.rec, max: Number(c.dataset.max), on: c.checked, input: x.querySelector('.alloc-amt') }; });
+    const paint = () => {
+      const rs = rows(), on = rs.filter(r => r.on), can = sum(on, r => r.max);
+      if (!manual) {
+        if (!typed) total.value = can ? inputAmount(can) : '';
+        let left = minorOf(total.value) || 0;
+        rs.forEach(r => { const n = r.on ? Math.min(r.max, left) : 0; left -= n; r.input.value = n ? inputAmount(n) : ''; });
+      } else {
+        rs.forEach(r => { if (!r.on) r.input.value = ''; });
+        const t = sum(on, r => minorOf(r.input.value) || 0);
+        total.value = t ? inputAmount(t) : '';
+      }
+      rs.forEach(r => { r.input.disabled = !r.on; });
+      total.dataset.max = can;
+      const n = minorOf(total.value) || 0, over = on.find(r => (minorOf(r.input.value) || 0) > r.max);
+      const err = (o.check && o.check()) || (!on.length ? 'علّم على واحدة على الأقل' : over ? `باقي فيها ${moneyText(over.max)} بس` : n > can ? `الباقي في اللي معلّم عليه ${moneyText(can)} بس` : '');
+      form.querySelector('[data-limit]').textContent = err;
+      form.querySelector('[data-save]').disabled = !!err || !n;
+    };
+    const build = () => {
+      manual = false;
+      const list = o.rows();
+      box.hidden = list.length < 2;
+      box.innerHTML = `<p class="muted small" style="margin:0">بيتخصم من الأقدم الأول. شيل علامة الصح من اللي مش عايزه يتخصم.</p>` + list.map(({ r, max }) => `<div class="alloc-row"><label class="alloc-check"><input type="checkbox" data-rec="${esc(r.id)}" data-max="${max}" checked><span class="grow"><span class="bold">${esc(dateLabel(r.date))}</span><span class="muted xs" style="display:block">${o.left} ${money(max)}${r.note ? ' · ' + raw(r.note) : ''}</span></span></label><input class="input alloc-amt" inputmode="decimal" data-nocalc aria-label="المبلغ منها" placeholder="0"></div>`).join('') + (o.after ? o.after() : '');
+      paint();
+    };
+    form.addEventListener('input', e => {
+      if (e.target === total) { manual = false; typed = true; }
+      else if (e.target.classList.contains('alloc-amt')) manual = true;
+      paint();
+    });
+    form.addEventListener('change', e => { if (o.rebuild && e.target.name === o.rebuild) { typed = false; build(); } else paint(); });
+    build();
+  }
+  /* What was typed on each one, checked again against what's really there. */
+  function allocRead(form, room) {
+    const out = [];
+    for (const x of form.querySelectorAll('.alloc-row')) {
+      const c = x.querySelector('[data-rec]'), r = Store.get(c.dataset.rec), n = c.checked ? minorOf(x.querySelector('.alloc-amt').value) || 0 : 0;
+      if (!r || !n) continue;
+      if (n > room(r)) { toast(`اللي من يوم ${dateLabel(r.date)} باقي فيها ${moneyText(room(r))} بس`, 4000); return null; }
+      out.push({ r, n });
+    }
+    if (!out.length) { toast('اكتب المبلغ'); return null; }
+    return out;
+  }
   /* Moving a person's money between my accounts, filled in like a return: one amount, taken off the oldest first. */
   function moveSheet(recs, pre) {
     pre = pre || {};
     recs = recs.filter(canMove).sort(byOldest);
     if (!recs.length) return toast('مفيش فلوس تتنقل');
     const r = recs[0], isD = r.type === 'debt', linked = recs.find(x => x.sh && x.sh !== 'off'), f = linked && shareE && shareE.friendOf(linked.sh);
-    const places = placesOf(recs), at = id => (places.find(x => (x[0] || '') === id) || [0, 0])[1];
-    const from0 = pre.from !== undefined && at(pre.from) ? pre.from : (places.slice().sort((a, b) => b[1] - a[1])[0][0] || '');
+    const by = new Map();
+    recs.forEach(x => placesOf(x).forEach(([id, n]) => by.set(id || '', (by.get(id || '') || 0) + n)));
+    const places = [...by].map(([id, n]) => [id || null, n]), at = id => (places.find(x => (x[0] || '') === id) || [0, 0])[1];
+    const from0 = pre.from !== undefined && at(pre.from) ? pre.from : (placeOf(r) || ''); /* starts where the oldest one is */
     const accs = accounts().filter(a => ['cash', 'debit', 'wallet'].includes(a.kind)), to0 = (accs.find(a => a.id !== from0) || {}).id || '';
     openSheet(`${isD ? 'نقل دين' : 'نقل أمانة'} ${r.person}`, `<form data-f="moveHeld" data-ids="${esc(recs.map(x => x.id).join(','))}" class="stack">
       <p class="muted small" style="margin:0">من حساب لحساب عندك، مش ${isD ? 'سداد' : 'رجوع'}: ${isD ? 'الدين هيفضل زي ما هو' : 'أمانته هتفضل عندك زي ما هي'}.</p>
@@ -1216,25 +1276,22 @@
       <div class="two"><label class="f">المبلغ<input name="amount" inputmode="decimal" required autocomplete="off" value="${esc(inputAmount(Math.min(pre.amount || at(from0), at(from0))))}"></label>
       <label class="f">التاريخ<input type="date" name="date" value="${today()}" min="${esc(r.date)}" max="${today()}" required></label></div>
       <p class="limit-msg" data-limit role="status"></p>
+      <div class="alloc-list" data-alloc></div>
       ${payNoteField}
       <label class="check"><input type="checkbox" name="fix" ${pre.fix ? 'checked' : ''}><span class="grow">الفلوس محسوبة هناك أصلًا<span class="muted small" style="display:block;font-weight:500">علّم عليها لو نقلتها قبل كده: المكان بس هيتغير، ورصيد حساباتك مش هيتحرك</span></span></label>
       ${f ? `<p class="muted small" style="margin:0">🔗 ${raw(f.name)} هيشوف نوع الحساب بس (كاش أو بنك)، من غير اسمه ولا رصيده.</p>` : ''}
       <button class="btn block" data-save>انقل</button></form>`, root => {
       const form = root.querySelector('form'), el = form.elements;
-      let typed = !!pre.amount;
-      el.amount.addEventListener('input', () => { typed = true; });
-      const paint = () => {
-        const max = at(el.from.value);
-        if (!typed) el.amount.value = inputAmount(max);
-        el.amount.dataset.max = max;
-        const n = minorOf(el.amount.value) || 0;
-        const err = el.from.value === el.to.value ? 'اختار حساب تاني غير اللي هي فيه' : n > max ? `اللي هناك ${moneyText(max)} بس` : '';
-        form.querySelector('[data-limit]').textContent = err;
-        form.querySelector('[data-save]').disabled = !!err || !n;
-      };
-      form.addEventListener('input', paint);
-      form.addEventListener('change', paint);
-      paint();
+      allocPart(form, {
+        typed: !!pre.amount, rebuild: 'from', left: isD ? 'منه' : 'فيها',
+        rows: () => recs.map(x => ({ r: x, max: partAt(x, el.from.value) })).filter(x => x.max),
+        /* Older ones that aren't in this account, so it's clear why they were passed over. */
+        after: () => {
+          const here = recs.filter(x => partAt(x, el.from.value)), last = here[here.length - 1], off = recs.slice(0, recs.indexOf(last)).filter(x => !here.includes(x));
+          return off.length ? `<p class="muted xs" style="margin:0">الأقدم دول مش في الحساب ده: ${off.slice(0, 3).map(x => `${esc(dateLabel(x.date))} (${placesOf(x).map(p => placeHtml(x, p[0])).join(' + ')})`).join('، ')}${off.length > 3 ? ' …' : ''}</p>` : '';
+        },
+        check: () => (el.from.value === el.to.value ? 'اختار حساب تاني غير اللي هي فيه' : '')
+      });
     });
   }
   /* One move as it happened: its amount, note, what it was made of, and undoing all of it. */
@@ -1342,23 +1399,15 @@
     /* Same account the amanat were put in (the oldest one first, since that's what's returned first). */
     const defAcc = pre.accountId !== undefined && pre.accountId !== null ? (pre.accountId || '') : (list.map(a => placeOf(a)).find(id => id && Store.get(id)) || '');
     openSheet(`${given ? 'رجعتلي أمانة من' : 'رجّعت أمانة لـ'} ${name}`, `<form data-f="returnAmanaAll" data-key="${esc(key)}" data-dir="${dir}" data-sms="${esc(pre.smsId || '')}" data-from="${esc(pre.fromTx || '')}" class="pay-form">
-      <p class="muted small" style="margin:0">${given ? 'أمانتك عنده' : 'أمانته عندك'} ${money(total)} على ${list.length === 2 ? "مرتين" : `${list.length} مرات`}. اللي يرجع بيتخصم من الأقدم للأحدث.</p>
+      <p class="muted small" style="margin:0">${given ? 'أمانتك عنده' : 'أمانته عندك'} ${money(total)} على ${list.length === 2 ? "مرتين" : `${list.length} مرات`}.</p>
       <label class="f">المبلغ<input name="amount" inputmode="decimal" required autocomplete="off" value="${esc(inputAmount(Math.min(pre.amount || total, total)))}"></label>
-      <div data-split></div>
+      <p class="limit-msg" data-limit role="status"></p>
+      <div class="alloc-list" data-alloc></div>
       <div class="two"><label class="f">${given ? 'دخلت حساب' : 'طلعت من'}<select name="accountId" data-add="account"><option value="">من غير حساب</option>${accounts().map(a => `<option value="${esc(a.id)}" ${defAcc === a.id ? 'selected' : ''}>${esc(accLabel(a))}</option>`).join('')}</select></label>
       <label class="f">التاريخ<input type="date" name="date" value="${esc(pre.date || today())}" max="${today()}" required></label></div>
       ${payNoteField}
       <button class="btn block" data-save>سجّل</button></form>`, root => {
-      const form = root.querySelector('form');
-      const paint = () => {
-        const x = minorOf(form.elements.amount.value) || 0;
-        let left = x;
-        const rows = list.map(a => { const was = amanaLeft(a), t = Math.min(left, was); left -= t; return t ? `<div class="pl-row"><span class="grow">${esc(dateLabel(a.date))}</span><span class="num">${moneyText(was)}</span><span class="pl-arrow">←</span><b class="num">${was - t ? moneyText(was - t) : '0'}</b></div>` : ''; }).join('');
-        form.querySelector('[data-split]').innerHTML = x > total ? `<p class="limit-msg">الباقي ${moneyText(total)} بس</p>` : rows ? `<div class="pl-card">${rows}</div>` : '';
-        form.querySelector('[data-save]').disabled = !x || x > total;
-      };
-      form.addEventListener('input', paint);
-      paint();
+      allocPart(root.querySelector('form'), { typed: !!pre.amount, left: 'باقي', rows: () => list.map(a => ({ r: a, max: amanaLeft(a) })) });
     });
   }
   function amanaFrom(pre) {
@@ -1919,7 +1968,7 @@
         <div class="btnrow"><button class="btn ghost" data-a="reportXlsx" data-scope="all">📊 كله في Excel</button><button class="btn ghost" data-a="reportPdf" data-scope="all">🖨️ كله PDF</button></div></div>`)}
       ${sec('wipe', '🗑️', 'مسح البيانات', 'من الموبايل ده', '<button class="btn danger block" data-a="wipe">امسح كل البيانات من الموبايل ده</button>')}
       </div>
-      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.17</p>`;
+      <p class="muted xs" style="text-align:center;margin-top:14px" data-a="voiceInfo">اظبطها · إصدار 5.18</p>`;
   };
 
   V.outings = () => {
@@ -5201,11 +5250,11 @@
     moveHeld(v, form) {
       const recs = String(form.dataset.ids).split(',').map(id => Store.get(id)).filter(r => r && canMove(r)).sort(byOldest);
       if (!recs.length) return closeSheet();
-      const from = v.from || null, to = v.to || null, amount = minorOf(v.amount), fix = !!v.fix, r0 = recs[0];
+      const from = v.from || null, to = v.to || null, fix = !!v.fix, r0 = recs[0];
       if (to === from) return toast('اختار حساب تاني غير اللي هي فيه');
-      if (!amount) return toast('اكتب المبلغ');
-      const there = (placesOf(recs).find(x => x[0] === from) || [0, 0])[1];
-      if (amount > there) return toast(`اللي هناك ${moneyText(there)} بس`);
+      const take = allocRead(form, r => partAt(r, from));
+      if (!take) return;
+      const amount = sum(take, x => x.n);
       if (!v.date || v.date > today()) return toast('التاريخ مينفعش يكون في المستقبل');
       const src = from && Store.get(from) ? from : null;
       if (!fix && src) { const short = noFunds(src, amount); if (short) return toast(`${short}. لو نقلتها قبل كده علّم على «محسوبة هناك أصلًا»`, 5000); }
@@ -5213,13 +5262,9 @@
         const free = balanceOf(to) - amanaHeld(new Set([to]));
         if (free < amount) return toast(`اللي بتاعك في ${Store.get(to).name} ${moneyText(Math.max(0, free))} بس، يعني الأمانة مش كلها هناك`, 5000);
       }
-      /* Off the ones kept in that account first, oldest first. */
-      const take = new Map();
-      let left = amount;
-      [r => partAt(r, from), r => leftOf(r) - (take.get(r.id) || 0)].forEach(room => recs.forEach(r => { const n = Math.min(left, room(r)); if (n > 0) { take.set(r.id, (take.get(r.id) || 0) + n); left -= n; } }));
       const b = Store.uid('mb');
-      recs.filter(r => take.get(r.id)).forEach(r => {
-        const n = take.get(r.id), date = v.date < r.date ? r.date : v.date;
+      take.forEach(({ r, n }) => {
+        const date = v.date < r.date ? r.date : v.date;
         const link = { source: 'move', batch: b, [r.type === 'debt' ? 'debtId' : 'amanaId']: r.id, amount: n, date, note: r.person };
         const txId = fix || (!src && !to) ? null
           : src && to ? Store.put({ type: 'tx', kind: 'transfer', ...link, accountId: src, toAccountId: to }).id
@@ -5246,23 +5291,20 @@
     returnAmanaAll(v, form) {
       const key = form.dataset.key, dir = form.dataset.dir, given = dir === 'given';
       const list = amanat().filter(a => personKey(a.person) === key && amanaDir(a) === dir && amanaLeft(a) > 0).sort(byOldest);
-      const total = sum(list, a => amanaLeft(a)), amount = minorOf(v.amount);
       if (!list.length) return closeSheet();
-      if (!amount) return toast('اكتب المبلغ');
-      if (amount > total) return toast(`الباقي ${moneyText(total)} بس`);
+      const take = allocRead(form, amanaLeft);
+      if (!take) return;
+      const total = sum(list, a => amanaLeft(a)), amount = sum(take, x => x.n);
       const date = v.date && v.date <= today() ? v.date : today();
       const accountId = v.accountId || null;
       if (!given && accountId && !form.dataset.from) { const short = noFunds(accountId, amount); if (short) return toast(short, 4000); }
-      let left = amount;
-      list.forEach(a => {
-        if (!left) return;
-        const t = Math.min(left, amanaLeft(a)), day = date < a.date ? a.date : date;
-        left -= t;
+      take.forEach(({ r: a, n: t }) => {
+        const day = date < a.date ? a.date : date;
         const txId = accountId ? Store.put({ type: 'tx', kind: 'amana', role: 'return', amanaId: a.id, source: 'amana', flow: given ? 'in' : 'out', amount: t, accountId, date: day, note: a.person }).id : null;
         Store.put({ ...a, returns: [...(a.returns || []), { id: Store.uid('ret'), date: day, amount: t, accountId, txId, ...noteOf(v) }] });
       });
       if (form.dataset.from && Store.get(form.dataset.from)) Store.del(form.dataset.from);
-      smsDone(form.dataset.sms, 'amana', list[0].id);
+      smsDone(form.dataset.sms, 'amana', take[0].r.id);
       amanaPre = null;
       closeSheet();
       toast(amount === total ? 'رجعت كلها ✓' : `اتسجل ✓ فاضل ${given ? 'عنده' : 'عندك'} ${moneyText(total - amount)}`, 3500);

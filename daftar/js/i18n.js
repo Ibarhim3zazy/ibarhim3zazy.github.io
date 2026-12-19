@@ -2130,7 +2130,13 @@
     "مفيش فلوس تتنقل": "There's no money to move",
     "أمانة مين اللي نقلتها؟": "Whose amana did you move?",
     "من فلوسك من": "of your money from",
-    "من فلوسك": "of your money"
+    "من فلوسك": "of your money",
+    "بيتخصم من الأقدم الأول. شيل علامة الصح من اللي مش عايزه يتخصم.": "Taken from the oldest first. Untick any you want left alone.",
+    "علّم على واحدة على الأقل": "Tick at least one",
+    "الباقي في اللي معلّم عليه": "The ticked ones only have",
+    "الأقدم دول مش في الحساب ده": "These older ones aren't in this account",
+    "المبلغ منها": "Amount from this one",
+    "باقي فيها": "Left in it:"
 };
   const AR = '\u0621-\u064A\u0660-\u0669\u0671-\u06D3';
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');

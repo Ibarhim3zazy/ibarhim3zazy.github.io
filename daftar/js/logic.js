@@ -303,6 +303,20 @@
     d.forEach((n, id) => { const t = Math.min(n, short); short -= t; d.set(id, n - t); });
     return [...d].filter(x => x[1] > 0).map(([id, n]) => [id || null, n]);
   }
+  /** The same places shared out over the records (given oldest first): each keeps its own place as far as the money is really
+      still there, so a return counted on one amana but paid from another's account doesn't leave the two disagreeing. */
+  function partsOf(recs, date) {
+    const room = new Map(placesOf(recs, date).map(([id, n]) => [id, n]));
+    const out = new Map(recs.map(r => [r, new Map()])), need = new Map();
+    const give = (r, id, n) => { if (n <= 0) return; out.get(r).set(id, (out.get(r).get(id) || 0) + n); room.set(id, room.get(id) - n); need.set(r, need.get(r) - n); };
+    recs.forEach(r => {
+      const own = placesOf(r, date);
+      need.set(r, sum(own, x => x[1]));
+      own.forEach(([id, n]) => give(r, id, Math.min(n, room.get(id) || 0)));
+    });
+    recs.forEach(r => [...room.keys()].forEach(id => give(r, id, Math.min(need.get(r), room.get(id)))));
+    return new Map([...out].map(([r, m]) => [r, [...m]]));
+  }
   /** The account holding most of it. */
   const placeOf = (r, date) => placesOf(r, date).reduce((a, b) => (b[1] > a[1] ? b : a), [null, 0])[0];
 
@@ -327,7 +341,7 @@
   root.Logic = {
     ymd, today, addDays, daysBetween, monthKey, shiftMonth, MONTHS, periodOf, shiftPeriod, inPeriod,
     periodLabel, shortMonth, dateLabel, sum, accountBalance, commitmentNext, computeOuting,
-    dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, gameyaTurns, monthLabel, debtRemaining, placeOf, placesOf, moveAmt,
+    dayInMonth, recurringDue, netWorth, tagsIn, gameyaPayout, gameyaTurns, monthLabel, debtRemaining, placeOf, placesOf, partsOf, moveAmt,
     schedOf, isPlainMonthly, onSchedule, nextOn, afterOn, commitmentDueUntil, perMonth, weekday
   };
 })(typeof window !== 'undefined' ? window : globalThis);
